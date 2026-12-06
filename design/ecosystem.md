@@ -12,8 +12,11 @@ flowchart TB
     cli[naxus CLI]
     rt[runtime C]
   end
-  subgraph future [将来]
+  subgraph lsp_repo [naxus-lsp]
     lsp[naxus-lsp]
+    vscode[editors/vscode]
+  end
+  subgraph future [将来]
     dbms[DBMS 独立]
   end
   docs --> compiler
@@ -25,7 +28,7 @@ flowchart TB
 | コンポーネント | リポジトリ | 設計ドキュメント |
 |---------------|-----------|------------------|
 | 言語・コンパイラ | naxus-compiler | adr/compiler |
-| 言語サーバ | naxus-lsp（未） | adr/lsp |
+| 言語サーバ | naxus-lsp | adr/lsp |
 | 横断方針 | — | adr/common |
 | DBMS | org 外でも可 | adr/dbms |
 

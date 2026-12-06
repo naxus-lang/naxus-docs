@@ -8,7 +8,7 @@
 |-----------|------|
 | [**naxus-docs**](https://github.com/naxus-lang/naxus-docs)（このリポジトリ） | ADR、`design/`、`.agents/skills` |
 | [**naxus-compiler**](https://github.com/naxus-lang/naxus-compiler) | `.nx` → LLVM IR、`naxus-syntax`、runtime、mise |
-| **naxus-lsp** | （未作成）Language Server |
+| **naxus-lsp** | Language Server + [`editors/vscode`](https://github.com/naxus-lang/naxus-lsp/tree/main/editors/vscode) |
 | **DBMS** | 独立プロダクト。連携時は `adr/dbms/` を追加 |
 
 ## ディレクトリ

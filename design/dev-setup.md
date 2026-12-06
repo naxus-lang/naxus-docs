@@ -5,7 +5,8 @@
 ```text
 ~/Projects/naxus-lang/
 ├── naxus-docs      # このリポジトリ — ADR・GLOSSARY・スキル
-└── naxus-compiler  # mise + cargo。実行ファイル名は naxus
+├── naxus-compiler  # mise + cargo。実行ファイル名は naxus
+└── naxus-lsp       # Language Server + editors/vscode
 ```
 
 ```sh
@@ -13,6 +14,7 @@ mkdir -p ~/Projects/naxus-lang
 cd ~/Projects/naxus-lang
 git clone https://github.com/naxus-lang/naxus-docs.git
 git clone https://github.com/naxus-lang/naxus-compiler.git
+git clone https://github.com/naxus-lang/naxus-lsp.git
 ```
 
 **Grok Build / VS Code**: `naxus-docs` 内の [`naxus-lang.code-workspace`](../naxus-lang.code-workspace) を開くと docs と compiler の両方が載る（compiler は sibling 必須）。

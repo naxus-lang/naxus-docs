@@ -5,6 +5,7 @@ Status: Accepted
 repos:
 
 - naxus-compiler#ad32438
+- naxus-lsp#8db91f2
 
 **naxus-lsp** は Language Server プロセスとしてエディタと JSON-RPC で通信する。言語理解（パース・ロード・DI・意味解析）は **`naxus-syntax` を path / Git タグで依存**し、parser や診断ロジックを LSP 側に複製しない。
 
