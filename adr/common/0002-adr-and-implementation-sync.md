@@ -14,7 +14,7 @@ Status: Accepted
 
    ```yaml
    repos:
-     - naxus-compiler#deb3219
+     - naxus-compiler#6745cec
    ```
 
 3. **設計先行**  

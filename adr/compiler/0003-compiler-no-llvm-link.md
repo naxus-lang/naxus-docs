@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#deb3219
+- naxus-compiler#6745cec
 
 **naxus コンパイラ（Rust）は LLVM ライブラリにリンクしない。** `.nx` から **テキストの LLVM IR（`.ll`）** を生成するだけとする。
 

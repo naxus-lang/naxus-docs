@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#deb3219
+- naxus-compiler#6745cec
 
 `crates/naxus-syntax` は **LLVM 非依存**のパース・ロード・DI 解析クレートで、コンパイラと将来の **naxus-lsp** の共有境界になる。
 

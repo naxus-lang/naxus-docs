@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#deb3219
+- naxus-compiler#6745cec
 
 - **エントリファイル名は常に `main.nx`**。コンパイルコマンドの入力も `main.nx` を指す。
 - **エントリのクラス名は常に `App`**。起動メソッドは **`run()`** 必須。

@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#deb3219
+- naxus-compiler#6745cec
 
 ランタイム DI コンテナ（反射・サービスロケータ）は **使わない**。`App` からコンストラクタ引数の型をたどった **推移閉包**だけをコンパイル時に new し、LLVM IR に展開する。循環依存はコンパイルエラー。
 
