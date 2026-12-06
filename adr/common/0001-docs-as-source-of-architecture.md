@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#deb3219
+- naxus-compiler#8263749
 
 [naxus-lang](https://github.com/naxus-lang) では、**ADR・用語集・組織共有エージェントスキル**を **`naxus-docs` リポジトリに集約**する。コードは用途別リポジトリ（`naxus-compiler`、`naxus-lsp` など）に分ける。
 
