@@ -15,6 +15,8 @@ git clone https://github.com/naxus-lang/naxus-docs.git
 git clone https://github.com/naxus-lang/naxus-compiler.git
 ```
 
+**Grok Build / VS Code**: `naxus-docs` 内の [`naxus-lang.code-workspace`](../naxus-lang.code-workspace) を開くと docs と compiler の両方が載る（compiler は sibling 必須）。
+
 ## コンパイラ
 
 [`naxus-compiler` README](https://github.com/naxus-lang/naxus-compiler) のとおり `mise install` → `mise run build` → `mise run aot`。
