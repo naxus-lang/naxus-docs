@@ -1,0 +1,33 @@
+# naxus-docs
+
+[naxus-lang](https://github.com/naxus-lang) エコシステムの **設計・ADR・共有エージェントスキル** の正本です。コンパイルやテストの手順は各コードリポジトリの README を見てください。
+
+## リポジトリ一覧
+
+| リポジトリ | 役割 |
+|-----------|------|
+| [**naxus-docs**](https://github.com/naxus-lang/naxus-docs)（このリポジトリ） | ADR、`design/`、`.agents/skills` |
+| [**naxus-compiler**](https://github.com/naxus-lang/naxus-compiler) | `.nx` → LLVM IR、`naxus-syntax`、runtime、mise |
+| **naxus-lsp** | （未作成）Language Server |
+| **DBMS** | 独立プロダクト。連携時は `adr/dbms/` を追加 |
+
+## ディレクトリ
+
+| パス | 内容 |
+|------|------|
+| [`design/`](design/) | 用語集、推奨 clone レイアウト、エコシステム概要 |
+| [`adr/common/`](adr/common/) | 組織横断の決定（docs 正本、semver、同期ルール） |
+| [`adr/compiler/`](adr/compiler/) | 言語・コンパイラ・`naxus-syntax` |
+| [`adr/lsp/`](adr/lsp/) | LSP（着手時に増やす） |
+| [`adr/dbms/`](adr/dbms/) | DBMS 連携（着手時に増やす） |
+| [`.agents/skills/`](.agents/skills/) | 組織共有 Cursor / エージェントスキル |
+
+## 決定を記録するとき
+
+1. 置き場所は [`adr/README.md`](adr/README.md) の表に従う。
+2. 言語仕様やコンパイラ境界を変えるときは、**同じ変更セット（または同日）で** [naxus-compiler](https://github.com/naxus-lang/naxus-compiler) の PR とセットにするのが理想。
+3. ADR には任意で `repos: [naxus-compiler#<sha>]` をメモする（[`adr/common/0002-adr-and-implementation-sync.md`](adr/common/0002-adr-and-implementation-sync.md)）。
+
+## エージェント向け
+
+[`AGENTS.md`](AGENTS.md) を参照。

@@ -1,0 +1,32 @@
+# エコシステム概要
+
+```mermaid
+flowchart TB
+  subgraph docs [naxus-docs]
+    adr[adr common compiler lsp]
+    design[design GLOSSARY]
+    skills[.agents/skills]
+  end
+  subgraph compiler [naxus-compiler]
+    syntax[naxus-syntax]
+    cli[naxus CLI]
+    rt[runtime C]
+  end
+  subgraph future [将来]
+    lsp[naxus-lsp]
+    dbms[DBMS 独立]
+  end
+  docs --> compiler
+  docs --> future
+  lsp --> syntax
+  dbms -.-> adr
+```
+
+| コンポーネント | リポジトリ | 設計ドキュメント |
+|---------------|-----------|------------------|
+| 言語・コンパイラ | naxus-compiler | adr/compiler |
+| 言語サーバ | naxus-lsp（未） | adr/lsp |
+| 横断方針 | — | adr/common |
+| DBMS | org 外でも可 | adr/dbms |
+
+依存の向き: **LSP → naxus-syntax**（parser 複製なし）。詳細は [adr/common/0003-naxus-syntax-release-policy.md](../adr/common/0003-naxus-syntax-release-policy.md)。

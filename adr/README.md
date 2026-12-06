@@ -1,0 +1,53 @@
+# Architecture Decision Records
+
+各 ADR は **`NNNN-kebab-slug.md`**（4 桁連番 + スラッグ）。**番号はディレクトリごと**に振る（`compiler/0002` と `lsp/0002` は別物）。
+
+## どこに書くか
+
+| ディレクトリ | 書くこと |
+|--------------|----------|
+| **common** | マルチリポジトリ方針、`naxus-syntax` の公開契約、横断運用、DBMS 連携の是非 |
+| **compiler** | `.nx` 規約、compile-time DI、IR・runtime、LLVM ツールとの境界 |
+| **lsp** | 診断の出どころ、index、LSP プロトコル範囲 |
+| **dbms** | 独立 DBMS と naxus の連携（着手時） |
+
+言語仕様の改定は **compiler**（または **common** に影響が大きいとき）。LSP 固有は **lsp** に書き、compiler へはリンクだけ。
+
+## テンプレート
+
+```markdown
+# 短いタイトル
+
+Status: Accepted | Proposed | Superseded
+
+<!-- 任意
+repos:
+  - naxus-compiler#abcdef1
+-->
+
+{1〜3 文: 文脈、決定、理由。}
+```
+
+任意セクション: **Considered Options**、**Consequences**（本当に価値があるときだけ）。
+
+## 索引
+
+### common
+
+- [0001 — 設計の正本は naxus-docs](common/0001-docs-as-source-of-architecture.md)
+- [0002 — ADR と実装の同期](common/0002-adr-and-implementation-sync.md)
+- [0003 — naxus-syntax のリリース方針](common/0003-naxus-syntax-release-policy.md)
+
+### compiler
+
+- [0001 — コンパイル時 DI](compiler/0001-compile-time-di.md)
+- [0002 — main.nx エントリとファイル布局](compiler/0002-main-nx-entry-and-layout.md)
+- [0003 — コンパイラは LLVM にリンクしない](compiler/0003-compiler-no-llvm-link.md)
+
+### lsp
+
+（未作成 — リポジトリ着手時に追加）
+
+### dbms
+
+（未作成）
