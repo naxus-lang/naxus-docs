@@ -43,10 +43,13 @@ repos:
 - [0001 — コンパイル時 DI](compiler/0001-compile-time-di.md)
 - [0002 — main.nx エントリとファイル布局](compiler/0002-main-nx-entry-and-layout.md)
 - [0003 — コンパイラは LLVM にリンクしない](compiler/0003-compiler-no-llvm-link.md)
+- [0004 — 意味解析は naxus-syntax](compiler/0004-semantics-in-naxus-syntax.md)
+- [0005 — console.log の複数引数](compiler/0005-console-log-variadic.md)
+- [0006 — naxus.toml（提案）](compiler/0006-naxus-toml-proposed.md)
 
 ### lsp
 
-（未作成 — リポジトリ着手時に追加）
+- [0001 — 診断は naxus-syntax のみ](lsp/0001-diagnostics-from-naxus-syntax.md)
 
 ### dbms
 

@@ -23,7 +23,7 @@ description: Work on naxus-lang repositories. Use when changing language rules, 
 
 ## コードマップ（コンパイラ）
 
-- 構文・ロード・DI: `crates/naxus-syntax/`（`load.rs`, `di.rs`, `parser.rs`）
+- 構文・ロード・DI・意味解析: `crates/naxus-syntax/`（`load.rs`, `di.rs`, `check.rs`, `parser.rs`）
 - IR 生成: `src/codegen.rs`
 - 診断回帰: `crates/naxus-syntax/tests/errors.rs`
 

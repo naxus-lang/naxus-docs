@@ -28,7 +28,7 @@ naxus エコシステムの用語（実装詳細・ファイルパスは書か�
 
 ## console.log
 
-TypeScript と同様の組み込み。クラス import とは別。現状は `double` 1 引数。
+TypeScript と同様の組み込み。クラス import とは別。引数は 1 個以上の `double`（同一行・スペース区切りで出力）。
 
 ## arena（DI 配置）
 
