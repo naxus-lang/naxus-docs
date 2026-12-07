@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#ef66594
+- naxus-compiler#d88e3ec
 
 **`string`** をプリミティブ型として追加する。MVP の範囲は **文字列リテラル・`let` ローカル・メソッドの `return`・`this.フィールド` 経由の依存メソッド呼び出し**まで。`+` による連結・`constructor` の `string` 注入・`console.log` の string 引数は後続。
 
