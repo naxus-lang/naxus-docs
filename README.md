@@ -9,6 +9,7 @@
 | [**naxus-docs**](https://github.com/naxus-lang/naxus-docs)（このリポジトリ） | ADR、`design/`、`.agents/skills` |
 | [**naxus-compiler**](https://github.com/naxus-lang/naxus-compiler) | `.nx` → LLVM IR、`naxus-syntax`、runtime、mise |
 | **naxus-lsp** | Language Server + [`editors/vscode`](https://github.com/naxus-lang/naxus-lsp/tree/main/editors/vscode) |
+| [**naxus-kickstart**](https://github.com/naxus-lang/naxus-kickstart) | `Http.serve` スターター（Controller / Service / curl） |
 | **DBMS** | 独立プロダクト。連携時は `adr/dbms/` を追加 |
 
 ## ディレクトリ

@@ -47,6 +47,8 @@ repos:
 - [0005 — console.log の複数引数](compiler/0005-console-log-variadic.md)
 - [0006 — naxus.toml（提案）](compiler/0006-naxus-toml-proposed.md)
 - [0007 — 文字列型 MVP](compiler/0007-string-type-mvp.md)
+- [0008 — Http.serve MVP](compiler/0008-http-serve-mvp.md)
+- [0009 — インメモリ KV MVP](compiler/0009-in-memory-kv-mvp.md)
 
 ### lsp
 
