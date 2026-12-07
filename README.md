@@ -15,7 +15,7 @@
 
 | パス | 内容 |
 |------|------|
-| [`design/`](design/) | 用語集、推奨 clone レイアウト、エコシステム概要 |
+| [`design/`](design/) | 用語集、推奨 clone レイアウト、エコシステム概要、[戦略・マイルストーン メモ](design/strategy-and-milestones-memo.md) |
 | [`adr/common/`](adr/common/) | 組織横断の決定（docs 正本、semver、同期ルール） |
 | [`adr/compiler/`](adr/compiler/) | 言語・コンパイラ・`naxus-syntax` |
 | [`adr/lsp/`](adr/lsp/) | LSP（着手時に増やす） |

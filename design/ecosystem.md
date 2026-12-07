@@ -33,3 +33,7 @@ flowchart TB
 | DBMS | org 外でも可 | adr/dbms |
 
 依存の向き: **LSP → naxus-syntax**（parser 複製なし）。詳細は [adr/common/0003-naxus-syntax-release-policy.md](../adr/common/0003-naxus-syntax-release-policy.md)。
+
+## 戦略・ロードマップ（メモ）
+
+層分け（std / 公式 FW / kickstart）、マネタイズの型、課題100、インメモリ KV の順序などは [strategy-and-milestones-memo.md](strategy-and-milestones-memo.md)（ADR ではない）。
