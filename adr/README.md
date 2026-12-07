@@ -46,6 +46,7 @@ repos:
 - [0004 — 意味解析は naxus-syntax](compiler/0004-semantics-in-naxus-syntax.md)
 - [0005 — console.log の複数引数](compiler/0005-console-log-variadic.md)
 - [0006 — naxus.toml（提案）](compiler/0006-naxus-toml-proposed.md)
+- [0007 — 文字列型 MVP](compiler/0007-string-type-mvp.md)
 
 ### lsp
 
