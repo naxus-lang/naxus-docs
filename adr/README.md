@@ -49,6 +49,10 @@ repos:
 - [0007 — 文字列型 MVP](compiler/0007-string-type-mvp.md)
 - [0008 — Http.serve MVP](compiler/0008-http-serve-mvp.md)
 - [0009 — インメモリ KV MVP](compiler/0009-in-memory-kv-mvp.md)
+- [0010 — struct MVP（データ専用）](compiler/0010-struct-mvp.md)
+- [0011 — struct メソッド仮引数（参照渡し）](compiler/0011-struct-method-params-by-ref.md)
+- [0012 — std Map 検証（所有権と struct 参照）](compiler/0012-std-map-ownership-and-struct-refs.md)
+- [0013 — 所有権の静的チェック MVP](compiler/0013-ownership-static-check-mvp.md)
 
 ### lsp
 
