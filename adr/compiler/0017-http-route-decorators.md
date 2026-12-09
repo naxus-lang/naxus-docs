@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#e716134
+- naxus-compiler#e329830
 
 [0016](0016-compile-time-decorators.md) の第一 consumer。ルート定義の**正**は stdlib のデコレータ定義 class、**効果**はコンパイラ同梱の HTTP handler。
 
@@ -14,8 +14,10 @@ repos:
 |----------|-------|------------------|
 | [`stdlib/http/get.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/get.nx) | `Get` | `path: string` |
 | [`stdlib/http/controller.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/controller.nx) | `Controller` | `prefix: string`（適用は 0〜1 引数。handler が 0 個を空プレフィックスとして解釈） |
+| [`stdlib/http/post.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/post.nx) | `Post` | `path: string` |
+| [`stdlib/http/http-compose.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/http-compose.nx) | `HttpCompose` | 引数なし |
 
-利用側は `import { Get } from '.../get.nx'` のうえ、メソッドに **`@Get("/path")`**。任意で class に **`@Controller("prefix")`**。
+利用側は `import { Get } from '.../get.nx'` のうえ、メソッドに **`@Get("/path")`** / **`@Post("/path")`**。任意で class に **`@Controller("prefix")`**。複数 controller を 1 台の `Http.serve` に載せるときは gateway class に **`@HttpCompose()`** し、ctor で各 controller を DI 注入する。
 
 ## handler の効果
 
@@ -23,15 +25,17 @@ repos:
 - 手書き **`handle(req: HttpRequest)`** と **同一 class 上の `@Get`** は**排他**
 - ルートが 1 本以上あれば、コンパイラが **`handle(req)` を合成**（AST → 既存 codegen / `FnEmit`）。中身は `naxus_string_eq` による分岐（従来の `HttpMatch` 相当）
 - 不一致時は **404 + `"Not Found"`**（コンパイラ固定）
-- `@Get` 付きメソッド: 仮引数なし・戻り **`HttpResponse`**（[0014](0014-http-request-response-handler.md)）
+- `@Get` 付きメソッド: 通常は仮引数なし・戻り **`HttpResponse`**（[0014](0014-http-request-response-handler.md)）。パス末尾が **`/:name` のときだけ** 同名の **`int` 仮引数 1 個**（ランタイムは `naxus_http_route_param_*`）。
+- `@Post` 付きメソッド: **`req: HttpRequest` 1 個**・戻り `HttpResponse`。
+- **`@HttpCompose`**: 自身に HTTP デコレータを付けず、ctor 注入された各 controller のルート表を**先勝ち順にマージ**し、合成 `handle` から **`this.<field>.<method>(…)`** で委譲する。
 - `Http.serve` の第 2 引数 class は、手書き `handle` **または** 非空ルート表のどちらか必須
 
-`naxus_string_eq` はルート合成利用時に [0014](0014-http-request-response-handler.md) と同様に `extern` 注入。
+`naxus_string_eq` / `naxus_http_route_param_*` はルート合成利用時に [0014](0014-http-request-response-handler.md) と同様に `extern` 注入。
 
 ## 例
 
-- [`examples/http/http-controller.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/examples/http/http-controller.nx) + [`main.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/examples/http/main.nx)
-- `mise run aot-http` — `GET /` → `hello`、`GET /health` → `ok`、その他 404
+- [`examples/http/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/http) — `HealthController` + `@Controller("/api")` の `UserController` + `@HttpCompose()` の `HttpGateway`（`UserService` に JSON 業務）
+- `mise run aot-http` — `GET /`・`/health`、`POST /api/users`（`Json.decode` / `Json.peekDecodeOk`）、`GET /api/users/42`、不正 JSON → `bad json`、未知パス → 404
 
 ## 手書きルータ
 
@@ -39,5 +43,5 @@ repos:
 
 ## 後続
 
-- `@Post`、パスパラメータ、複数 Controller の 1 ルータへのマージ
+- パスパラメータの複数セグメント・`string` 型、クエリ・ヘッダ（[0014](0014-http-request-response-handler.md)）
 - HTTP handler の **別 crate 化**（[0016](0016-compile-time-decorators.md) の registry 分離）
