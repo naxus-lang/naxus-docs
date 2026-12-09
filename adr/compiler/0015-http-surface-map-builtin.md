@@ -4,17 +4,19 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#163984e
+- naxus-compiler#8c22567
 
 ## HTTP
 
 | 層 | 方針 |
 |----|------|
-| **表層** | `.nx` — [`stdlib/http/`](https://github.com/naxus-lang/naxus-compiler/tree/main/stdlib/http) の `HttpRequest` / `HttpResponse`、Controller（DI + `handle(req)`） |
+| **表層** | `.nx` — [`stdlib/http/`](https://github.com/naxus-lang/naxus-compiler/tree/main/stdlib/http)。**Router** が `handle(req)` で振り分け、**Controller** はエンドポイント別メソッド（例: `getHello()`） |
 | **入口（当面）** | 組み込み **`Http.serve`**（[0014](0014-http-request-response-handler.md)）。**別 repo の std 化は急がない** |
 | **床** | C — `runtime/naxus_http.c`、ABI で struct をやり取り |
 
 将来 `Http.serve` を `.nx` の薄いラッパに移しても、**表層 nx・床 C** は変えない。
+
+振り分け例: [`examples/http/app-router.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/examples/http/app-router.nx) + `HttpMatch` / `HttpResponses`。`mise run aot-http`（`/`・`/health`・404）。
 
 ## Map
 
