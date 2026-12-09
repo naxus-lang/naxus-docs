@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#abc0a57
+- naxus-compiler#e716134
 
 [0016](0016-compile-time-decorators.md) の第一 consumer。ルート定義の**正**は stdlib のデコレータ定義 class、**効果**はコンパイラ同梱の HTTP handler。
 

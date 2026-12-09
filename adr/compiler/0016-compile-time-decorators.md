@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#abc0a57
+- naxus-compiler#e716134
 
 Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compile-time DI・AOT のため、デコレータの**効果**もコンパイルパイプラインで扱う。一方で **Nest 風の見た目**（`@Foo(...)`）と **stdlib / ユーザーによる定義 class** は許可する。
 
