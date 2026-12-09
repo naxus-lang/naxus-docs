@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#a345ab4
+- naxus-compiler#88da70c
 
 [0008](0008-http-serve-mvp.md) の `handle()` 無引数 + `string` 戻りを **廃止**し、受信モデルを言語に出す。
 
@@ -12,7 +12,7 @@ repos:
 
 - **`Http.serve(port, this.<controller>)`** — 変更なし（組み込み）。
 - Controller: **`handle(req: HttpRequest) -> HttpResponse`**
-  - `HttpRequest`: `method: string`, `path: string`（ランタイムがリクエスト行から詰める）
+  - `HttpRequest`: `method` / `path`（`?` より前）/ `query`（`?` 以降・先頭 `?` なし）/ `body` / `headers: Map<string, string>`（キーは小文字。床は `naxus_http.c`）
   - `HttpResponse`: `status: double`, `body: string`
 - 1 ファイル 1 struct のため型は `http-request.nx` / `http-response.nx` などに分割して import。
 
@@ -33,6 +33,12 @@ repos:
 
 - 手書き `handle` 内で `HttpMatch` 等を使う従来方式に加え、**`@Get` / `@Controller`** による compile-time ルート合成がある（[0017](0017-http-route-decorators.md)）。`Http.serve` の契約（`handle(req) -> HttpResponse`）は合成 `handle` でも同じ。
 
+## 追記（query / headers）
+
+- `path` はクエリを含まない。`query` は空文字可。
+- `headers` はリクエストヘッダを `Map<string, string>` に詰める（MVP: キー小文字化のみ）。
+- `@Get` でも `req: HttpRequest` 仮引数 1 個ならクエリ／ヘッダを読める（[0017](0017-http-route-decorators.md)）。
+
 ## 後続
 
-POST / body、ヘッダ、クライアント `Http.fetch`。表層／床の分離方針は [0015](0015-http-surface-map-builtin.md)。
+クエリのパース、ヘッダの case 保持、クライアント `Http.fetch`。表層／床の分離方針は [0015](0015-http-surface-map-builtin.md)。
