@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#88da70c
+- naxus-compiler#3dacfbd
 
 [0016](0016-compile-time-decorators.md) の第一 consumer。ルート定義の**正**は stdlib のデコレータ定義 class、**効果**はコンパイラ同梱の HTTP handler。
 
@@ -25,7 +25,7 @@ repos:
 - 手書き **`handle(req: HttpRequest)`** と **同一 class 上の `@Get`** は**排他**
 - ルートが 1 本以上あれば、コンパイラが **`handle(req)` を合成**（AST → 既存 codegen / `FnEmit`）。中身は `naxus_string_eq` による分岐（従来の `HttpMatch` 相当）
 - 不一致時は **404 + `"Not Found"`**（コンパイラ固定）
-- `@Get` 付きメソッド: 仮引数なし、`req: HttpRequest` 1 個、またはパス末尾 **`/:name` と同名の `int` 1 個**（いずれか）。戻りは **`HttpResponse`**（[0014](0014-http-request-response-handler.md)）。`:name` ルートは `naxus_http_route_param_*`。
+- `@Get` 付きメソッド: 仮引数なし、`req: HttpRequest` 1 個、またはパス末尾 **`/:name` と同名の `int` / `string` 1 個**（いずれか）。戻りは **`HttpResponse`**（[0014](0014-http-request-response-handler.md)）。`:name` は `naxus_http_route_param_int` / `_string`；一致は `int` 用 `_match_int`（数値のみ）と `string` 用 `_match`。
 - `@Post` 付きメソッド: **`req: HttpRequest` 1 個**・戻り `HttpResponse`。
 - **`@HttpCompose`**: 自身に HTTP デコレータを付けず、ctor 注入された各 controller のルート表を**先勝ち順にマージ**し、合成 `handle` から **`this.<field>.<method>(…)`** で委譲する。
 - `Http.serve` の第 2 引数 class は、手書き `handle` **または** 非空ルート表のどちらか必須
@@ -35,7 +35,7 @@ repos:
 ## 例
 
 - [`examples/http/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/http) — `HealthController` + `@Controller("/api")` の `UserController` + `@HttpCompose()` の `HttpGateway`（`UserService` に JSON 業務）
-- `mise run aot-http` — `GET /`・`/health`、`POST /api/users`（`Json.decode` / `Json.peekDecodeOk`）、`GET /api/users/42`、不正 JSON → `bad json`、未知パス → 404
+- `mise run aot-http` — 上記に加え `GET /api/echo-q`、`GET /api/tags/:name`（string パラメータ）、`GET /api/users/42` の `contentType: application/json`
 
 ## 手書きルータ
 
@@ -43,5 +43,5 @@ repos:
 
 ## 後続
 
-- パスパラメータの複数セグメント・`string` 型、クエリ・ヘッダ（[0014](0014-http-request-response-handler.md)）
+- パスパラメータの複数セグメント、ミドルセグメントの `:param`
 - HTTP handler の **別 crate 化**（[0016](0016-compile-time-decorators.md) の registry 分離）

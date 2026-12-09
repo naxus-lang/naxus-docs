@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#88da70c
+- naxus-compiler#3dacfbd
 
 [0008](0008-http-serve-mvp.md) の `handle()` 無引数 + `string` 戻りを **廃止**し、受信モデルを言語に出す。
 
@@ -13,12 +13,13 @@ repos:
 - **`Http.serve(port, this.<controller>)`** — 変更なし（組み込み）。
 - Controller: **`handle(req: HttpRequest) -> HttpResponse`**
   - `HttpRequest`: `method` / `path`（`?` より前）/ `query`（`?` 以降・先頭 `?` なし）/ `body` / `headers: Map<string, string>`（キーは小文字。床は `naxus_http.c`）
-  - `HttpResponse`: `status: double`, `body: string`
+  - `HttpResponse`: `status: double`, `body: string`, `contentType: string`（空なら応答は `text/plain`）
+  - 組み込み: **`Http.parseQuery(query: string) -> Map<string, string>`**（`&` 区切り MVP）、**`Http.get(url: string) -> string`**（同期クライアント・`http://host:port/path`）
 - 1 ファイル 1 struct のため型は `http-request.nx` / `http-response.nx` などに分割して import。
 
 ## ランタイム
 
-[`runtime/naxus_http.c`](https://github.com/naxus-lang/naxus-compiler/blob/main/runtime/naxus_http.c) がリクエスト行をパース → `handle(inst, &req)` → 返却 `HttpResponse` の `status` / `body` で HTTP 応答。`HttpResponse` の戻りはシングルスレッド用 **スクラッチ**にコピー（codegen）。
+[`runtime/naxus_http.c`](https://github.com/naxus-lang/naxus-compiler/blob/main/runtime/naxus_http.c) がリクエスト行をパース → `handle(inst, &req)` → 返却 `HttpResponse` の `status` / `body` / `contentType` で HTTP 応答。`HttpResponse` の戻りはシングルスレッド用 **スクラッチ**にコピー（codegen）。
 
 ## 付随
 
@@ -39,6 +40,12 @@ repos:
 - `headers` はリクエストヘッダを `Map<string, string>` に詰める（MVP: キー小文字化のみ）。
 - `@Get` でも `req: HttpRequest` 仮引数 1 個ならクエリ／ヘッダを読める（[0017](0017-http-route-decorators.md)）。
 
+## 追記（parseQuery / get / Content-Type）
+
+- `Http.parseQuery` は `naxus_http_parse_query` → 新規 `Map`（URL decode・`+` は未対応）。
+- `Http.get` は同一プロセス同期 GET のみ（`Http.serve` と**同じスレッド**で自己呼び出しするとデッドロックするため、ハンドラ内でのループバックは避ける）。
+- `mise run aot-http` — `GET /api/echo-q?q=`（parseQuery）、`Content-Type: application/json`（`contentType` フィールド）。
+
 ## 後続
 
-クエリのパース、ヘッダの case 保持、クライアント `Http.fetch`。表層／床の分離方針は [0015](0015-http-surface-map-builtin.md)。
+ヘッダの case 保持、非同期クライアント、クエリの URL decode。表層／床の分離方針は [0015](0015-http-surface-map-builtin.md)。
