@@ -53,6 +53,7 @@ repos:
 - [0011 — struct メソッド仮引数（参照渡し）](compiler/0011-struct-method-params-by-ref.md)
 - [0012 — std Map 検証（所有権と struct 参照）](compiler/0012-std-map-ownership-and-struct-refs.md)
 - [0013 — 所有権の静的チェック MVP](compiler/0013-ownership-static-check-mvp.md)
+- [0014 — Http Request/Response ハンドラ](compiler/0014-http-request-response-handler.md)
 
 ### lsp
 

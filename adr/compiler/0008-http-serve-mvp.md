@@ -1,6 +1,6 @@
 # Http.serve MVP（builtin）
 
-Status: Accepted
+Status: Superseded by [0014](0014-http-request-response-handler.md)（`handle()` 無引数 API）
 
 repos:
 
