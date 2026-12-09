@@ -40,7 +40,23 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## Http（組み込み入口）
 
-**`Http.serve`** は組み込み（`import` 不要）。表層は `.nx` の Controller と **`HttpRequest` / `HttpResponse` struct**（DI・`handle(req)`・所有権はここ）。ソケット等の床は C runtime。
+**`Http.serve`** は組み込み（`import` 不要）。表層は `.nx` の Controller と **`HttpRequest` / `HttpResponse` struct**（DI・`handle(req)`・所有権はここ）。ソケット等の床は C runtime。ルートは **`@Get` 等のデコレータ**（定義は stdlib class・効果は compile-time handler）または手書き `handle` のどちらか。
+
+## compile-time decorator（コンパイル時デコレータ）
+
+`@Name(...)` 構文で付ける静的アノテーション。ランタイム反射は使わず、**`compile-time decorator handler`**（コンパイラ側）が意味を解釈する。Nest の `@Injectable` のような DI 変更は行わない（[0001](../adr/compiler/0001-compile-time-di.md)）。
+
+## メタデコレータ `@decorator()`
+
+組み込み唯一の特権デコレータ。その class を**デコレータ定義**として登録する（他の `@Foo` はすべてこの定義 class を import して使う）。
+
+## デコレータ定義 class
+
+`@decorator()` 付き class。ctor が `@Foo(...)` の引数形の正。stdlib の `Get` / `Controller` など。
+
+## compile-time decorator handler
+
+デコレータ適用を集めて副作用（例: HTTP ルート表・合成 `handle`）を生成するコンパイラ登録処理。未定義の handler は warning（効果なし）。
 
 ## Map（組み込み）
 

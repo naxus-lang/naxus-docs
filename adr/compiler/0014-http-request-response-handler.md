@@ -29,6 +29,10 @@ repos:
 
 [`examples/http/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/http) + `mise run aot-http`（`GET /` → `hello`、`GET /nope` → `Not Found`）。
 
+## ルーティング（追記）
+
+- 手書き `handle` 内で `HttpMatch` 等を使う従来方式に加え、**`@Get` / `@Controller`** による compile-time ルート合成がある（[0017](0017-http-route-decorators.md)）。`Http.serve` の契約（`handle(req) -> HttpResponse`）は合成 `handle` でも同じ。
+
 ## 後続
 
-POST / body、ヘッダ、Router、クライアント `Http.fetch`。表層／床の分離方針は [0015](0015-http-surface-map-builtin.md)。
+POST / body、ヘッダ、クライアント `Http.fetch`。表層／床の分離方針は [0015](0015-http-surface-map-builtin.md)。
