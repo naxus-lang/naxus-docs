@@ -31,4 +31,4 @@ repos:
 
 ## 後続
 
-POST / body、ヘッダ、Router、クライアント `Http.fetch`。
+POST / body、ヘッダ、Router、クライアント `Http.fetch`。表層／床の分離方針は [0015](0015-http-surface-map-builtin.md)。

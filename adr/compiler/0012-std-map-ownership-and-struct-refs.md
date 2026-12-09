@@ -6,7 +6,7 @@ repos:
 
 - naxus-compiler#194d3f4
 
-**目的**: 組み込み [0009](0009-in-memory-kv-mvp.md) をのち **DI 可能な std Map** に置き換える前に、[0011](0011-struct-method-params-by-ref.md) の **参照渡し** と **Map 内データの所有** を両立する規則を固定する。
+**目的**: [0011](0011-struct-method-params-by-ref.md) の **参照渡し** と **組み込み Map 内データの所有** を両立する規則を固定する（spike 名称の「std」は検証時の呼び方。**製品方針は組み込みのまま** — [0015](0015-http-surface-map-builtin.md)）。
 
 ## 規則（spike 時点）
 

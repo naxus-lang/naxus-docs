@@ -38,6 +38,14 @@ naxus エコシステムの用語（実装詳細・ファイルパスは書か�
 
 TypeScript と同様の組み込み。クラス import とは別。引数は 1 個以上の `double`（同一行・スペース区切りで出力）。
 
+## Http（組み込み入口）
+
+**`Http.serve`** は組み込み（`import` 不要）。表層は `.nx` の Controller と **`HttpRequest` / `HttpResponse` struct**（DI・`handle(req)`・所有権はここ）。ソケット等の床は C runtime。
+
+## Map（組み込み）
+
+TypeScript の **`Map`** と同様の組み込みコレクション。`new Map<K,V> { … }`。**class import とは別**。実装は runtime（C）。後から `.nx` の std へ移さない方針。
+
 ## arena（DI 配置）
 
 既定の DI インスタンス配置。1 回のヒープ確保に載せ、`run()` 後に解放する方式。
