@@ -1,0 +1,52 @@
+# nullable フィールド（`field?: T`）
+
+Status: Accepted
+
+repos:
+
+- naxus-compiler#6aaa55c
+
+## 構文
+
+```nx
+struct User {
+  id: int;
+  nickname?: string;
+}
+```
+
+- **`?` は optional 型ではなく nullable**（値があるか / `null`）。
+- 言語に **`undefined` はない**。`null` リテラルのみ。
+- **非 nullable フィールド**は struct リテラルで必須。
+
+## JSON 正規化（`sem/json.rs`）
+
+ルート body は **`{ ... }` のオブジェクトのみ**（キーは JSON 上常に string）。**`List` / `Map` フィールド**の JSON 規則は [0023](0023-json-collections-and-db-updates.md)。
+
+API（コンパイラ共有・HTTP body 正本）:
+
+- `parse_json_object` — 厳密オブジェクトパース（未知・ネストオブジェクト値はエラー）
+- `coerce_json_object_to_struct` / `parse_json_body_for_struct` — struct 宣言どおりに正規化
+
+`Json.decode` は HTTP body 等から呼ぶ（規則の正本は依然 `sem/json.rs`）。**`string?` の `""` → null** は DB で NULL に揃えたい optional 文字列向け（空と未設定を同じ意味にする）。
+
+| 状況 | `string?` | `int?` / `boolean?` / `double?` |
+|------|-----------|----------------------------------|
+| キー無し | **null** | **null** |
+| JSON `null` | **null** | **null** |
+| `""` | **null** | **エラー** |
+| 型不一致（例: `int?` に `"1"`） | — | **エラー** |
+
+- struct 定義に**無いキー** → **エラー**（未知プロパティ禁止）。
+- 非 nullable フィールドに欠損・null・`""`（string）→ **エラー**。
+
+## 実装メモ
+
+- LLVM: `string?` は `ptr`（null pointer）。その他は `{ i8 present, T }`。
+- MVP: **nullable フィールドの読み取り**は `string?` のみ（`== null` 含む）。数値 nullable の読み取りは後続。
+
+## 関連
+
+- [0018](0018-int-boolean-primitives.md) — 内側の `T`
+- [0010](0010-struct-mvp.md) — struct 本体
+- [0023](0023-json-collections-and-db-updates.md) — `List?` / `Map?` と `[]` / `{}`

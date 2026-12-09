@@ -57,10 +57,14 @@ repos:
 - [0015 — HTTP 表層 .nx + 床 C／Map は組み込み](compiler/0015-http-surface-map-builtin.md)
 - [0016 — コンパイル時デコレータ基盤](compiler/0016-compile-time-decorators.md)
 - [0017 — HTTP ルートデコレータ（Get / Controller）](compiler/0017-http-route-decorators.md)
+- [0018 — int / boolean プリミティブ](compiler/0018-int-boolean-primitives.md)
+- [0021 — nullable フィールド（`field?: T`）](compiler/0021-nullable-struct-fields.md)
+- [0023 — JSON List/Map と DB 部分更新](compiler/0023-json-collections-and-db-updates.md)
 
 ### lsp
 
 - [0001 — 診断は naxus-syntax のみ](lsp/0001-diagnostics-from-naxus-syntax.md)
+- [0002 — 構文ハイライト（組み込み・List/Map）](lsp/0002-syntax-highlighting-builtins.md)
 
 ### dbms
 

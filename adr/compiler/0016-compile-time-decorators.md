@@ -19,7 +19,7 @@ Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compil
 | handler 未登録 | **warning**（コンパイルは継続。効果なし） |
 | DI | デコレータは **provider グラフを変えない**（[0001](0001-compile-time-di.md)） |
 
-定義 class の ctor に `string` / `double` だけ書ける（スキーマ用）。通常 class の ctor 制約（クラス型 DI）とは別扱い（`load` で除外）。
+定義 class の ctor に `string` / `double` / `int` / `boolean` だけ書ける（スキーマ用。[0018](0018-int-boolean-primitives.md)）。通常 class の ctor 制約（クラス型 DI）とは別扱い（`load` で除外）。
 
 ## パイプライン
 

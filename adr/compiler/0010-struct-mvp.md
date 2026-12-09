@@ -6,7 +6,7 @@ repos:
 
 - naxus-compiler#194d3f4
 
-**`struct`** をデータ専用のユーザー定義型として追加する。**フィールドのみ**（メソッド不可）。フィールド型 MVP は **`double` | `string`**。生成は **リテラル** `Point { x: 1.0, y: 2.0 }`、参照は **`p.field`**。
+**`struct`** をデータ専用のユーザー定義型として追加する。**フィールドのみ**（メソッド不可）。フィールド型は **`double` | `int` | `boolean` | `string`**（[0018](0018-int-boolean-primitives.md)）。**`field?: T`**（nullable・プリミティブのみ）は [0021](0021-nullable-struct-fields.md)。生成は **リテラル** `Point { x: 1.0, y: 2.0 }`、参照は **`p.field`**。
 
 **`class`** は従来どおり **compile-time DI** と **メソッド**（振る舞い）。ctor は **クラス型依存のみ** — **struct を ctor に書くことはエラー**。
 
