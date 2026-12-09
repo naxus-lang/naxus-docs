@@ -1,5 +1,7 @@
 # adr/dbms
 
-独立 DBMS プロダクトと naxus の連携に関する決定（着手時に追加）。
+独立 DBMS プロダクトと naxus の連携に関する決定。
+
+- [0001 — PostgreSQL 接続（libpq MVP）](0001-postgresql-libpq-connect.md)
 
 横断方針は [adr/common](../common/) に短く書き、詳細はここに置く。
