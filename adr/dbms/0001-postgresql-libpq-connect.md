@@ -4,34 +4,33 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#d59d4e5
-
-naxus から **PostgreSQL へ初回接続**する。ORM・マイグレーション・プールは対象外。
+- naxus-compiler#pending
 
 ## 方針
 
-- **床**: [`libpq`](https://www.postgresql.org/docs/current/libpq.html)（`runtime/naxus_pg.c`、AOT で `-lpq`）。
-- **表層**: 組み込み **`Pg`**（`import` 不要）。接続は不透明 **`native`**（`PGconn *`）。
-- **スコープ**: 同期・単一スレッド・1 接続を `connect` → クエリ → `close` で明示管理。
-- **JSON / repository**: 部分更新・`Json.patch` は [compiler 0023](../compiler/0023-json-collections-and-db-updates.md) のまま**別フェーズ**。
+- **床**: `runtime/naxus_pg.c`（libpq）。
+- **表層**: **`Pg`**（[`stdlib/db/pg`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/db/pg.nx)）+ アプリの **`PgAdapter`**（lifecycle）+ 組み込み **`PgConnection`**（低レベル／内部）。
+- **import**: `stdlib/db/pg` など（リポジトリ `stdlib/` ルートから解決）。
+- **txn / lifecycle**: [dbms 0002](0002-pg-request-transaction.md)、[compiler 0024](../compiler/0024-pg-datasource-lifecycle.md)、[common 0004](../common/0004-io-stream-open-close.md)。
 
-## API（MVP）
+## 表層 API
 
-| メソッド | 引数 | 戻り | 意味 |
-|----------|------|------|------|
-| `Pg.connect` | `conninfo: string` | `native` | `PQconnectdb`。失敗は null 相当（`native` 0） |
-| `Pg.scalar` | `conn: native`, `sql: string` | `double` | 1 行 1 列を数値化（例: `SELECT 1`）。失敗は `-1` |
-| `Pg.close` | `conn: native` | `double` | `PQfinish` |
+**`Pg`**（stdlib）— 接続 owner（`this` が床のキー）。
 
-`conninfo` は libpq の接続文字列（`host=… port=… dbname=…` または URI）。
+| メソッド | 意味 |
+|----------|------|
+| `connect()` | `PgSettings.conninfo()` で接続確保（通常は `PgAdapter.open` 経由） |
+| `disconnect()` | 接続解放 |
+| `select(sql)` | MVP: 数値 1 列 → **`double`**（将来: SQL から行型推論） |
+
+**`PgAdapter`**（examples）— Nest の Adapter 相当。bootstrap が `open` / `close` を呼ぶ。
+
+**アプリ**は `constructor(private pg: Pg)` と **`this.pg.select`** のみ。`naxus_pg_*` は stdlib 内のみ。
+
+## 床（`PgConnection` / `naxus_pg_ds_*`）
+
+ランタイムが **`Pg` の `this`** をキーに接続を保持。txn は `naxus_pg_ds_begin_request_txn` / `end_request_txn`。
 
 ## 検証
 
-- [`examples/pg/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/pg)
-- `mise run aot-pg` — ローカル `127.0.0.1:5432` で Postgres が起動しているとき `SELECT 1` → exit **1**（`App.run` の戻り `double` 1.0 の下位 8 ビット）。未起動時は **skip**（exit 0）。
-
-## 後続
-
-- パラメータ化クエリ・文字列行の取得・エラーメッセージの表層化
-- 接続プール・`DATABASE_URL` 読み取り（プロセス env）
-- repository / `Json.patch` と組み合わせた CRUD 例
+- `mise run aot-pg` — `SELECT 1` → exit **1**（未起動時 skip）

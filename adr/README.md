@@ -37,6 +37,7 @@ repos:
 - [0001 — 設計の正本は naxus-docs](common/0001-docs-as-source-of-architecture.md)
 - [0002 — ADR と実装の同期](common/0002-adr-and-implementation-sync.md)
 - [0003 — naxus-syntax のリリース方針](common/0003-naxus-syntax-release-policy.md)
+- [0004 — I/O ストリーム（open / close と DI）](common/0004-io-stream-open-close.md)
 
 ### compiler
 
@@ -60,6 +61,7 @@ repos:
 - [0018 — int / boolean プリミティブ](compiler/0018-int-boolean-primitives.md)
 - [0021 — nullable フィールド（`field?: T`）](compiler/0021-nullable-struct-fields.md)
 - [0023 — JSON List/Map と DB 部分更新](compiler/0023-json-collections-and-db-updates.md)
+- [0024 — PgDataSource lifecycle（compile-time DI）](compiler/0024-pg-datasource-lifecycle.md)
 
 ### lsp
 
@@ -69,3 +71,4 @@ repos:
 ### dbms
 
 - [0001 — PostgreSQL 接続（libpq MVP）](dbms/0001-postgresql-libpq-connect.md)
+- [0002 — リクエスト txn と `@Transactional`](dbms/0002-pg-request-transaction.md)
