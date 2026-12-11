@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#pending
+- naxus-compiler#24fa807
 
 ## 方針
 
