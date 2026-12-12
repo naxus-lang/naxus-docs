@@ -15,8 +15,8 @@ repos:
 
 | 項目 | 内容 |
 |------|------|
-| **class 型パラメータ** | `class Query<Table> { … }` の単態化（`Query_Users` 等）— [0025](0025-generics-monomorph-route-a-orm.md) |
-| **可変長 `select`** | `select(...col: Column<Table, ?>)` のように、**仮引数型は通常のジェネリクス型参照**として解釈（`Column<Users, int>` などに単態化）。組み込み `column` キーワードは **ない**。 |
+| **object 型パラメータ** | `object Query<Name, Row> { … }` で所属と行型を保持する — [0031](0031-struct-field-expansion.md) |
+| **可変長 `select`** | `select(...col: Column<Name, ?>)` は所属を固定し、列ごとに異なる値型を許す。組み込み `column` キーワードは **ない**。 |
 | **フィールド参照** | `schema.id` は **そのオブジェクトの struct / ブランド型のフィールドアクセス**として型付け（ドメイン名 `users` はコンパイラ非依存）。 |
 | **タプル** | 組み込み **`Tuple<T0, T1, …>`** と `(e1, e2, …)`。ORM 戻りの主役ではない。 |
 | **`many()` の推論** | メソッド戻り型がジェネリクスで決まれば **`List<{ id: int, … }>`**（匿名 struct）や **`List<UserRow>`**（注釈＋構造一致）— **ORM 専用 IR を挟まない**。 |
@@ -28,9 +28,9 @@ Postgres 公式パッケージが選んだ名前だけ。コンパイラはこ�
 
 | パッケージ上の概念 | 典型的な型の書き方 |
 |--------------------|-------------------|
-| 接続 | `class Pg { from(t: Users): Query<Users> }` |
-| テーブル記述 | `let users = defineTable(...)` → export 型 **`Users`** |
-| 列 | `users.id` → **`Column<Users, int>`** 等（`column.nx` の struct） |
+| 接続 | `class Pg { from<Name, Row>(t: PgTable<Name, Row>): PgQuery<Name, Row> }` |
+| テーブル記述 | `let users = Schema.table("users", …)` → `PgTable<"users", Row>` |
+| 列 | `users.id` → **`Column<"users", int>`** 等（`column.nx` の struct） |
 | チェイン | `pg.from(users).select(users.id, users.name).many()` |
 
 ## 採用しないもの（コンパイラ）

@@ -67,6 +67,9 @@ repos:
 - [0027 — 公式スタック Third-party 化（ORM + HTTP + txn、路線 A）](compiler/0027-official-stack-third-party-route-a.md)
 - [0028 — DI のスコープ宣言と依存方向の静的検査](compiler/0028-di-scope-dependencies.md)
 - [0029 — 同期の子 DI スコープの開閉](compiler/0029-lexical-child-di-boundaries.md)
+- [0030 — 所有者と振る舞いで class・struct・object・namespace を分ける](compiler/0030-class-struct-object-namespace.md)
+- [0031 — ジェネリック struct のフィールド展開と型の逆推論](compiler/0031-struct-field-expansion.md)
+- [0032 — 所有値の移動とスコープ終了時の自動解放](compiler/0032-lexical-ownership-and-cleanup.md)
 
 ### lsp
 

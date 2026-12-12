@@ -1,6 +1,6 @@
 # Postgres ORM — 目標アプリ API とコンパイラの役割
 
-Status: **設計メモ**（実装の北極星）。コンパイラ仕様は [adr/compiler/0025](../adr/compiler/0025-generics-monomorph-route-a-orm.md) / [0026](../adr/compiler/0026-tuples-orm-projection.md)。アプリの書き方パターンは [adr/dbms/0003](../adr/dbms/0003-schema-catalog-query-builder.md)。
+Status: **設計メモ**。初版で使える `namespace` / `object` とフィールド展開の範囲は [0031](../adr/compiler/0031-struct-field-expansion.md)、アプリの書き方は [dbms 0003](../adr/dbms/0003-schema-catalog-query-builder.md) を参照。
 
 repos（目標記述の正本）:
 
@@ -9,7 +9,7 @@ repos（目標記述の正本）:
 ## 進め方（方針）
 
 1. **先にアプリ層** — Spring Boot（サービス + `@Transactional`）、Drizzle（`from` / `select` / `many`）、Nest（DI・lifecycle）を参考に、**`.nx` の見た目と型の物語**を `examples` + パッケージで固定する。
-2. **後からコンパイラ** — その物語を **`Pg` 特化なし**の一般機能（class ジェネリクス、型検査、匿名投影）で実現する。移行期の `sem/pg_*` は **撤去対象**。
+2. **後からコンパイラ** — その物語を **`Pg` 特化なし**の一般機能（`object` とメソッドのジェネリクス、型検査、匿名投影）で実現する。移行期の `sem/pg_*` は **撤去対象**。
 3. **床と FFI** — SQL 実行・libpq は C + `extern`。言語 `unsafe` はパッケージ作者向けで **後回し可**。
 
 `Pg` / `Table` / `Column` は Postgres パッケージの **普通の型名**。`Header` / `Cell` に置き換えても同じ仕組みでよい。
@@ -38,8 +38,11 @@ repos（目標記述の正本）:
 
 ```nx
 // schema/users.nx — パッケージ API
-import { pgTable, integer, text } from 'packages/naxus-db-orm/schema-ffi.nx';
-let users = pgTable("users", { id: integer(), name: text() });
+import { Schema } from 'packages/naxus-db-orm/schema.nx';
+let users = Schema.table("users", {
+  id: Schema.integer(),
+  name: Schema.text(),
+});
 
 // user-row.nx — アプリ側行型（任意・手書き）
 struct UserRow { id: int; name: string; }
@@ -63,38 +66,38 @@ class PgService {
 }
 ```
 
-**`pg-query.nx:2` だけでは足りない。** 上記はスキーマ export・`Pg.from`・`Column` 型・サービス注釈・床 FFI の **セット**。
+`namespace Schema` はインスタンスを作らず、`struct ColumnDef<Value>` で列の値型を表す。`Schema.table` が列をテーブルに結び付ける。ここまでに接続も FFI も必要ない。
 
 ---
 
 ## 型の物語（チェイン 1 行ずつ）
 
-記法: `users` は `pgTable` が export する **テーブルハンドル**（実行時値 + コンパイル時 **型 `Users`** 相当。実装では記述子 struct 名と一致させる想定）。
-
-| 式 | 目標の型（コンパイラが一般規則で出す） |
-|----|----------------------------------------|
-| `users` | テーブルハンドル型（例: struct `users` または alias `Users`） |
-| `users.id` | `Column<Users, int>`（`column.nx` のブランド） |
-| `this.pg` | `Pg` |
-| `this.pg.from(users)` | `PgQuery<Users>`（**class 型引数を単態化**） |
-| `.select(users.id, users.name)` | `PgQuery<Users>`（各引数が `Column<Users, ?>` に assignable） |
-| `.many()` 推論 | `List<{ id: int, name: string }>` |
-| `let a: List<UserRow> = …many()` | 注釈 OK ⇔ 投影フィールドと `UserRow` が構造一致 |
-
-`select` の表面宣言（パッケージ／stdlib）:
+以下では `{ id: int, name: string }` を `Row` と略す。同じ列を持つ `"posts"` とはテーブル名のリテラル型で区別する。
 
 ```nx
-class PgQuery<Table> {
-  private columns: string;
-  select(...col: Column<Table, ?>): PgQuery<Table> {
-    this.columns = col.join(", ");
-    return this;
-  }
-  many() { … }
+struct ColumnDefs<Row> {
+  ...Row: ColumnDef<_>;
+}
+
+struct PgTable<Name, Row> {
+  sqlIdentifier: Name;
+  ...Row: Column<Name, _>;
 }
 ```
 
-- `Table` / `Column` は **ジェネリクス型パラメータ**。コンパイラは識別子 `Pg` / `PgQuery` を特判しない。
+`Schema.table` に渡す各 `ColumnDef<T>` から `Row` のフィールド型 `T` を逆推論する。`...Row` は名前と順序を保ち、`_` はフィールドごとの型に置き換わる。値側では `columns.mapFields` の式を検査する。`Column` に渡すのは `Name` なので `PgTable` の自己参照はない。
+
+| 式 | 目標の型（コンパイラが一般規則で出す） |
+|----|----------------------------------------|
+| `users` | `PgTable<"users", Row>` |
+| `users.id` | `Column<"users", int>`（`column.nx` のブランド） |
+| `this.pg` | `Pg` |
+| `this.pg.from(users)` | `PgQuery<"users", Row>`（呼び出すたびに別の `object`） |
+| `.select(users.id, users.name)` | `PgQuery<"users", Row>`（各引数が `Column<"users", ?>` に適合） |
+| `.many()` 推論 | `List<{ id: int, name: string }>` |
+| `let a: List<UserRow> = …many()` | 注釈 OK ⇔ 投影フィールドと `UserRow` が構造一致 |
+
+- `Name` と `Row` は型パラメータ、`Column` はパッケージのジェネリック `struct`。同じ名前・行構造の別 DB のテーブルは区別できない。
 - `?` は「任意の Value 型引数」（残余用ワイルドカード）。**組み込み型 `column` は使わない**。
 
 ---
@@ -119,29 +122,33 @@ class Pg {
     this.handle = null;
     return result;
   }
-  from(table: table): PgQuery {
-    return new PgQuery { handle: this.handle, table: table };
+  from<Name, Row>(table: PgTable<Name, Row>): PgQuery<Name, Row> {
+    return new PgQuery<Name, Row> { pg: this, table: table, columns: "" };
+  }
+  query(sql: string) {
+    return Json.decode(naxus_pg_ds_query_json(this.handle, sql));
   }
 }
 
-// stdlib/db/pg-query.nx — 1 ファイル 1 クラス
-class PgQuery<Table> {
-  private handle: native;
-  private table: table;
+// stdlib/db/pg-query.nx
+object PgQuery<Name, Row> {
+  private pg: Pg;
+  private table: PgTable<Name, Row>;
   private columns: string;
-  select(...columns: Column<Table, ?>): PgQuery<Table> {
+  select(...columns: Column<Name, ?>): PgQuery<Name, Row> {
     this.columns = columns.join(", ");
     return this;
   }
   many() {
     let sql = "SELECT " + this.columns + " FROM " + this.table.sqlIdentifier;
-    return Json.decode(naxus_pg_ds_query_json(this.handle, sql));
+    return this.pg.query(sql);
   }
 }
 ```
 
 - **lifecycle** — `PgAdapter.open` は接続の成否を bootstrap に返す。`close` で解放する。
-- **コンパイル時** — 現在は `from` → `select` → `many` の 1 式だけを対象とする。列とテーブルの識別子を引用し、`.nx` の文字列式から SQL を確定する。クエリの状態は式ごとに独立し、DI で共有しない。この制限付き評価は一般的な class 生成やジェネリクスの実装ではない。
+- **コンパイル時** — 最初は `from` → `select` → `many` の 1 式だけを対象とする。列とテーブルの識別子を引用し、`.nx` の文字列式から SQL を確定する。`PgQuery` は式の間だけ `Pg` 自体を借り、接続ハンドルを保持しない。`Pg.query` はこの式の実行にだけ使用する。
+- **寿命** — ビルダーはコンパイル時に畳み込まれる。結果の `List` は独立した所有値で、式やローカルの寿命に応じて行・文字列も含めて自動解放する（[0032](../adr/compiler/0032-lexical-ownership-and-cleanup.md)）。
 - **実行時** — C に渡すのは接続情報、接続ハンドル、SQL、トランザクション制御値のみ。クラスのレイアウトや行型は渡さない。
 - 表層に **`PgConnection` 型は置かない**（[dbms 0001](../adr/dbms/0001-postgresql-libpq-connect.md)）。
 
@@ -159,9 +166,9 @@ class PgQuery<Table> {
 
 | 層 | 置き場 | 責務 |
 |----|--------|------|
-| スキーマ | `packages/naxus-db-orm` | `pgTable`、列ビルダー、export ハンドル |
-| 列ブランド struct | `packages/naxus-db-orm/column.nx` | `Column<Table, Value>` |
-| 接続・チェイン class | `stdlib/db/pg.nx`, `pg-query.nx` | `Pg`, `PgQuery<Table>`（見た目の正本） |
+| スキーマ | `packages/naxus-db-orm/schema.nx` | `Schema.table`、`Schema.integer`、`Schema.text` |
+| 列ブランド struct | `packages/naxus-db-orm/column.nx` | `Column<Name, Value>` |
+| 接続・チェイン | `stdlib/db/pg.nx`, `pg-query.nx` | `class Pg`、`object PgQuery<Name, Row>` |
 | トランザクション | `stdlib/db/transactional.nx` | `@Transactional`（compile-time；境界は床 txn FFI） |
 | アプリ | `examples/pg/*` | `PgSettings` / `PgAdapter` / `*Service` / `UserRow` |
 | SQL 実行 | `runtime/naxus_pg.c` 等 | libpq、**`naxus_pg_ds_query_json` + JSON**（ORM 成功経路） |
@@ -169,23 +176,11 @@ class PgQuery<Table> {
 
 ---
 
-## コンパイラが足す一般機能（順序）
+## 現在の実装と残る制約
 
-| 順 | 機能 | 満たすアプリ要件 |
-|----|------|------------------|
-| 1 | **class 型パラメータの単態化** | `PgQuery<Users>`、メソッド戻り・チェインの伝播 |
-| 2 | **メソッド仮引数のジェネリクス解釈** | `Column<Table, ?>` を文字列特判せず `Column<Users, int>` 等に |
-| 3 | **テーブルハンドル struct のフィールド型** | `users.id` → `Column<Users, int>`（**catalog 特化に依存しない**） |
-| 4 | **匿名 struct + `List` 投影戻り** | `many()` 推論、`List<UserRow>` 構造一致 |
-| 5 | **SQL 定数・畳み込み** | パッケージ／`extern`／将来 compile-time `.nx`（**B**）。Rust の `from.select.many` AST 特化は **やめる** |
-
-## コンパイラが持たないもの（非交渉）
-
-- 識別子 `Pg` / `PgQuery` / `pgTable` の Rust 分岐
-- `ValType::TableHandle` / `ColumnBrand` / 組み込み `table`・`column`
-- `sem/pg_*` を恒久 API にすること
-
-移行期: 現行 `78242f3` は `register_pg_tables` + `plan_pg_many_call` で **目標 API に先行して通している**。上表の 1〜3 が効いたら削除する。
+- スキーマ専用の登録処理とテーブル・列の専用型は廃止した。モジュール定数から具体的な struct を作り、メソッド名は宣言から解決する。列の選択順に匿名行型を構成し、`List<UserRow>` とはフィールド名・型・順序を照合する。
+- `namespace` は定数を作る `return new`、`object` は式内で完結するクエリに限定している。任意のメソッドや実行時インスタンスを扱う仕組みではない。
+- `sem/pg_query` はまだチェインの形と SQL の組み立てを検査し、JSON 取得用 FFI に結び付ける。接続の lifecycle とトランザクションにも専用処理が残る。これらをパッケージに移す方針は [0027](../adr/compiler/0027-official-stack-third-party-route-a.md) を参照。
 
 ---
 
@@ -199,8 +194,8 @@ class PgQuery<Table> {
 
 ## リグレッション
 
-- `mise run aot-pg` — `examples/pg/main.nx`
-- `mise run aot-pg-http` — スカラー SQL + HTTP（別経路）
+- `mise run nx-pg` — `examples/pg/main.nx` のコンパイル。`mise run aot-pg` はテスト用 DB の `users` を初期化して実行する。
+- `mise run build` 後の `mise exec -- target/debug/naxus compile examples/pg-http/main.nx` — スカラー SQL + HTTP（別経路）
 
 ---
 

@@ -16,7 +16,7 @@ repos:
 
 | 領域 | 正本（`.nx` パッケージ） | コンパイラから **撤去する**もの（目標） |
 |------|---------------------------|----------------------------------------|
-| **ORM** | `packages/naxus-db-orm`（`Pg` / `Column` / `pgTable` 等は **パッケージ内の名前**） | `sem/pg_*`、`TableHandle`/`ColumnBrand`、組み込み `table`/`column`、チェイン名 `many` 特化、`pgTable` Rust registrar |
+| **ORM** | `packages/naxus-db-orm` と `stdlib/db` | クエリの形に依存する `sem/pg_query` と SQL 生成。専用のテーブル・列型とスキーマ登録は [0031](0031-struct-field-expansion.md) で廃止 |
 | **HTTP** | 将来 `packages/naxus-http` | `sem/decorators/http.rs` のルート直書き特化（段階的） |
 | **txn** | 将来 ORM / txn パッケージの `@Transactional` | `transactional.rs` の `Pg` 直結（段階的） |
 
@@ -35,7 +35,7 @@ repos:
 
 | 順 | 内容 |
 |----|------|
-| 1 | **class ジェネリクス単態化** + 可変長 `select` の型が **一般ジェネリクス**で動く |
+| 1 | [0030](0030-class-struct-object-namespace.md) の `namespace` と `object`、メソッドの型引数、可変長 `select` が一般機能で動く |
 | 2 | `sem/pg_*` 撤去 → `aot-pg` をパッケージ型だけで維持 |
 | 3 | HTTP / txn の host 特化を同様に縮小 |
 

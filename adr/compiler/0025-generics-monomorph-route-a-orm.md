@@ -20,7 +20,7 @@ repos:
 | MVP | **struct の型パラメータ** `struct Box<T> { … }` + コンパイル時 **単態化** |
 | 名前 | 単態化名は `Base_Arg1_Arg2`（例: `Box_Point`） |
 | 束縛 | trait / upper bound **なし**（第一版） |
-| **class 型パラメータ** | ORM チェイン（`Query<Table>`、`select(...)`）に必要 — **後続で必須** |
+| **クエリの型パラメータ** | `object Query<Name, Row>` と `from<Name, Row>` で名前のリテラル型と行型を伝播する（[0031](0031-struct-field-expansion.md)）。 |
 | 可変長仮引数 | メソッド `...args` — 残余引数の型は **宣言されたジェネリクス型**で検査 |
 | タプル / 匿名 struct | 投影戻り・注釈互換 — [0026](0026-tuples-orm-projection.md) |
 
@@ -38,7 +38,7 @@ repos:
 
 ## コンパイラ非交渉（ORM）
 
-- 識別子 **`Pg` / `PgQuery` / `Table` / `Column` / `pgTable`** を Rust で検索・分岐しない。
+- 識別子 **`Pg` / `PgQuery` / `Table` / `Column` / `Schema.table`** を Rust で検索・分岐しない。
 - **`from` / `select` / `many`** のメソッド名やチェイン形状を硬い契約にしない（パッケージがメソッドを定義するだけ）。
 - ドメイン専用 `ValType` 列挙を増やさない。
 
