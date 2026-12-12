@@ -20,22 +20,24 @@ repos:
 
 | メソッド | 意味 |
 |----------|------|
-| `connect(): void` | `PgSettings.conninfo()` で接続確保（通常は `PgAdapter.open` 経由） |
-| `disconnect(): void` | 接続解放 |
+| `connect()` | `PgSettings.conninfo()` で接続確保。接続済みなら再利用。成功 0、失敗 -1 |
+| `disconnect()` | 接続解放後にハンドルを `null` に戻す。未接続でも安全 |
+| `scalar(sql)` | 数値 1 件を取得 |
 | `from(table)` | `PgQuery` を開始（クエリチェイン；[dbms 0003](0003-schema-catalog-query-builder.md)） |
 
 **`PgAdapter`**（examples）— Nest の Adapter 相当。bootstrap が `open` / `close` を呼ぶ。
 
-**アプリ**は `constructor(private pg: Pg)` と **`this.pg.from(…).select(…).many()`** のみ。`naxus_pg_*` は stdlib 内のみ。
+**アプリ**は `constructor(private pg: Pg)` と **`this.pg.from(…).select(…).many()`** または `this.pg.scalar(sql)` を使う。`naxus_pg_*` を直接呼ばない。
 
 ## 床（`naxus_pg_*` / `Pg.handle`）
 
-- 正本: 接続は **`Pg.handle` の `native`**。クエリは `naxus_pg_query_begin(handle, table)` 等（`PgQuery` は床側 `NaxusPgQuery { ds, table }`）。
-- **移行期**: `naxus_pg_ds_open(pg_inst, conninfo)` のように **`Pg` インスタンスを渡して `handle` を埋める** FFI があり得る（runtime／コンパイラは当面そのまま）。目標は **`native` 返却 + stdlib が `handle` を保持**し、床が class レイアウトを知らない形。
+- `naxus_pg_connect(conninfo)` が返す不透明な libpq ハンドルを `Pg` 自身が保持し、`naxus_pg_close(handle)` で解放する。**C は `.nx` のクラスを受け取らず、生成も返却もしない**。フィールド配置の変更で C の読み書き先が変わらないようにする。
+- `PgQuery` は `from` ごとのクエリ記述であり、接続の所有者でも DI プロバイダでもない。`many()` までをコンパイル時に畳み、`naxus_pg_ds_query_json(handle, sql)` の結果を呼び出し側で行に変換する。JSON バッファはパース後に呼び出し側が解放する。
 - txn: `naxus_pg_ds_begin_request_txn` / `end_request_txn`（`@Transactional` から注入された `Pg` の handle 基準）。
 
 **レガシー**: コンパイラ組み込み **`PgConnection.open` / `scalar`** は ORM ルート外（旧スカラー）。新規アプリ・`examples/pg` では使わない。
 
 ## 検証
 
-- `mise run aot-pg` — `SELECT 1` → exit **1**（未起動時 skip）
+- `mise run aot-pg` — `users` を取得して `1` / `alice`、exit **0**（未起動時 skip。`pg-init` がテスト用の `users` を初期化する）。
+- `mise exec -- cargo test --bin naxus pg_handle_lifecycle -- --ignored` — ローカル DB で二重接続・切断・再接続を確認する（テーブル初期化なし）。

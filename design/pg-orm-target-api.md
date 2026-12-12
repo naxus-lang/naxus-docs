@@ -85,7 +85,9 @@ class PgService {
 
 ```nx
 class PgQuery<Table> {
+  private columns: string;
   select(...col: Column<Table, ?>): PgQuery<Table> {
+    this.columns = col.join(", ");
     return this;
   }
   many() { … }
@@ -97,33 +99,50 @@ class PgQuery<Table> {
 
 ---
 
-## 想定 stdlib（**表層 `.nx` の正本**。床・codegen は後追い）
+## stdlib とランタイムの境界
 
-naxus-compiler の `stdlib/db/*.nx` は **常にこの見た目**に揃える。コンパイラ／runtime が未追従でも、空メソッド・abort・移行用の別形に **表層を合わせない**。
+接続とクエリ記述の正本は `naxus-compiler/stdlib/db/pg.nx` と `pg-query.nx`。空メソッド・abort・クラスを装った `native` で代用しない。
 
 ```nx
 // stdlib/db/pg.nx
 class Pg {
   private handle: native;
   constructor(private settings: PgSettings) {}
-  connect(): void { naxus_pg_ds_open(this, this.settings.conninfo()); }
-  disconnect(): void { naxus_pg_ds_close(this); }
+  connect() {
+    if (this.handle == null) {
+      this.handle = naxus_pg_connect(this.settings.conninfo());
+    }
+    return this.handle == null ? -1.0 : 0.0;
+  }
+  disconnect() {
+    let result = naxus_pg_close(this.handle);
+    this.handle = null;
+    return result;
+  }
   from(table: table): PgQuery {
-    return naxus_pg_query_begin(this.handle, table);
+    return new PgQuery { handle: this.handle, table: table };
   }
 }
 
 // stdlib/db/pg-query.nx — 1 ファイル 1 クラス
 class PgQuery<Table> {
-  private ds: native;
-  private table: native;
-  select(...col: Column<Table, ?>): PgQuery<Table> { return this; }
-  many() { return naxus_pg_query_many(this); }
+  private handle: native;
+  private table: table;
+  private columns: string;
+  select(...columns: Column<Table, ?>): PgQuery<Table> {
+    this.columns = columns.join(", ");
+    return this;
+  }
+  many() {
+    let sql = "SELECT " + this.columns + " FROM " + this.table.sqlIdentifier;
+    return Json.decode(naxus_pg_ds_query_json(this.handle, sql));
+  }
 }
 ```
 
-- **lifecycle**（`PgAdapter.open` / `close`）も `void`。
-- **移行期の床** — `connect` は `naxus_pg_ds_open(this, …)` で `handle` を埋める（正本は `native` 返却 + `this.handle = …`）。`query_begin` の `native` を `PgQuery` に載せるのは **型の物語用**；正本の実行は **`many()` 畳み込み**（床は class インスタンスを生成しない）。
+- **lifecycle** — `PgAdapter.open` は接続の成否を bootstrap に返す。`close` で解放する。
+- **コンパイル時** — 現在は `from` → `select` → `many` の 1 式だけを対象とする。列とテーブルの識別子を引用し、`.nx` の文字列式から SQL を確定する。クエリの状態は式ごとに独立し、DI で共有しない。この制限付き評価は一般的な class 生成やジェネリクスの実装ではない。
+- **実行時** — C に渡すのは接続情報、接続ハンドル、SQL、トランザクション制御値のみ。クラスのレイアウトや行型は渡さない。
 - 表層に **`PgConnection` 型は置かない**（[dbms 0001](../adr/dbms/0001-postgresql-libpq-connect.md)）。
 
 ## 接続モデル（`Connection` は分けない）
@@ -145,7 +164,7 @@ class PgQuery<Table> {
 | 接続・チェイン class | `stdlib/db/pg.nx`, `pg-query.nx` | `Pg`, `PgQuery<Table>`（見た目の正本） |
 | トランザクション | `stdlib/db/transactional.nx` | `@Transactional`（compile-time；境界は床 txn FFI） |
 | アプリ | `examples/pg/*` | `PgSettings` / `PgAdapter` / `*Service` / `UserRow` |
-| SQL 実行 | `runtime/naxus_pg.c` 等 | libpq、**`naxus_pg_ds_query_json` + JSON**（ORM 成功経路）。移行 FFI `query_begin` / `query_many` は表層宣言と一時リンク用 |
+| SQL 実行 | `runtime/naxus_pg.c` 等 | libpq、**`naxus_pg_ds_query_json` + JSON**（ORM 成功経路） |
 | スカラー SQL escape | `packages/naxus-db-orm/pg-ffi.nx` | `extern` のみ |
 
 ---
@@ -173,7 +192,7 @@ class PgQuery<Table> {
 ## `unsafe` / FFI
 
 - **アプリ**（`PgService`）: `unsafe` 不要。Drizzle/Spring と同様、ドライバは見えない。
-- **パッケージ / stdlib**: `extern function` + `native` 所有者（`Pg` インスタンス）。
+- **パッケージ / stdlib**: `extern function` + `Pg` が所有する `native` 接続ハンドル。
 - **言語キーワード `unsafe`**: パッケージ作者が FFI を安全に包む段階で検討。ORM MVP の前条件ではない。
 
 ---
