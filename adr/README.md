@@ -62,6 +62,11 @@ repos:
 - [0021 — nullable フィールド（`field?: T`）](compiler/0021-nullable-struct-fields.md)
 - [0023 — JSON List/Map と DB 部分更新](compiler/0023-json-collections-and-db-updates.md)
 - [0024 — PgDataSource lifecycle（compile-time DI）](compiler/0024-pg-datasource-lifecycle.md)
+- [0025 — ジェネリクス単態化と路線 A ORM](compiler/0025-generics-monomorph-route-a-orm.md)
+- [0026 — タプル・匿名投影・ジェネリック select（路線 A、コンパイラ一般機能）](compiler/0026-tuples-orm-projection.md)
+- [0027 — 公式スタック Third-party 化（ORM + HTTP + txn、路線 A）](compiler/0027-official-stack-third-party-route-a.md)
+- [0028 — DI のスコープ宣言と依存方向の静的検査](compiler/0028-di-scope-dependencies.md)
+- [0029 — 同期の子 DI スコープの開閉](compiler/0029-lexical-child-di-boundaries.md)
 
 ### lsp
 
@@ -72,3 +77,4 @@ repos:
 
 - [0001 — PostgreSQL 接続（libpq MVP）](dbms/0001-postgresql-libpq-connect.md)
 - [0002 — リクエスト txn と `@Transactional`](dbms/0002-pg-request-transaction.md)
+- [0003 — Drizzle 型クエリ（パッケージパターン）](dbms/0003-schema-catalog-query-builder.md)

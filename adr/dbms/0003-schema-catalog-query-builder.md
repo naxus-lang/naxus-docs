@@ -1,43 +1,45 @@
-# Drizzle 型スキーマ — `@Table` とクエリビルダー
+# Drizzle 型クエリ — パッケージ上のパターン（コンパイラ非仕様）
 
 Status: Accepted
 
 repos:
 
-- naxus-compiler#24fa807
+- naxus-compiler#pending
 
-## 方針
+## 位置づけ
 
-- **B（スキーマを .nx に書く）** を正本とする。Typed SQL だけを先にする **C** はスコープ外。
-- **`@Table("users")` + `struct UsersRow { … }`** が catalog の正本。ユーザーは **`users` / `users.id` を手書きしない**（compile-time handler が合成）。
-- クエリ: `pg.from(users).select([users.id, users.name]).many()`（**MVP は配列 1 引数**）。
-- **投影ごとに別 SQL**（例: `SELECT id, name FROM users`）。戻りは **`List<合成投影 struct>`**；全列と一致するときだけ **`List<UsersRow>`**。
-- **`@Table` 無し**では `users` / `users.id` は使えない。同一 SQL テーブルに `@Table` 二重は **エラー**。
-- 第三方的拡張は [0016](../compiler/0016-compile-time-decorators.md) の **registry**（`@Table` と同契約の ColumnRef + `parse_projection_args`）を想定。
+本 ADR は **Postgres アプリが `.nx` パッケージでどう書くか**のパターン記述である。**コンパイラ仕様ではない。**
 
-## `@Table`
+- **`Pg` / `Table` / `Column` / `pgTable` はドメイン語**。コンパイラはこれらを識別・特判しない（[0025](../compiler/0025-generics-monomorph-route-a-orm.md)）。
+- 型安全（未知の列・テーブルでコンパイルエラー）は **ジェネリクス単態化と通常の型検査**で達成する。Rust 側の「catalog」は **恒久手段にしない**。
 
-- 定義: `stdlib/db/table.nx` の `@decorator()` class `Table`（`tableName: string`）。
-- 適用: **struct 直前**のみ（0016 の struct デコレータ例外として `@Table` のみ）。
-- handler: `TableCatalog` に SQL 名・行 struct 名・列を登録し、**合成ハンドル** `users`（`@Table` 引数と同じ識別子）を export。
+## 推奨パターン（公式 `naxus-db-orm`）
 
-## 戻り型
+| 層 | 内容 |
+|----|------|
+| スキーマ | モジュールでテーブルを定義し **export**（例: `let users = pgTable("users", { … })`）。実体はパッケージの API。 |
+| 行 | アプリの **`struct UserRow { … }`**（任意）。`List<UserRow>` 注釈で投影と突き合わせ。 |
+| クエリ形 | `pg.from(users).select(users.id, users.name).many()` — **可変長 `select`**（Drizzle 固定形）。 |
+| 推論戻り | **`List<{ id: int, name: string }>`**（[0026](../compiler/0026-tuples-orm-projection.md)） |
+| SQL | コンパイル時に確定（パッケージ＋FFI／生成コードの責務。[0025](../compiler/0025-generics-monomorph-route-a-orm.md) の **B**） |
 
-| `select` | 戻り（`many()`） |
-|----------|------------------|
-| 列の真部分集合 | `List<UsersRow_sel_…>`（合成 struct） |
-| catalog 全列と一致 | `List<UsersRow>` |
+## 別ドメインでの同型性
 
-将来 `let x: List<T> =` を足すとき、**T のフィールド集合が投影と一致**することのみ許可（`List<UsersRow>` に部分投影を代入するのは NG）。
+テーブル／列の名前を **`Header` / `Cell`** に変え、パッケージが `Query<Header>` と `select(...Column<Header, ?>)` を定義すれば、**コンパイラに追加知識なし**で同じ検証が効くべきである（路線 A の判定基準）。
 
-## ランタイム
+## 床（I/O）
 
-- `naxus_pg_ds_query_json` — 多行を JSON 配列文字列で返す。
-- codegen が投影 struct 用の **List 詰め**を生成する。
+- libpq・DS・txn — [0001](0001-postgresql-libpq-connect.md) / [0002](0002-pg-request-transaction.md)。
+- 多行取得の C 床（JSON 等）は **runtime**。どの SQL を送るかは表層パッケージ。
+
+## 採用しないもの
+
+- コンパイラ組み込みの **`table` / `column`**。
+- コンパイラ内 **ORM catalog**（`pgTable` 専用 registrar、`sem/pg_*`）を正本とすること。
+- デコレータ **`@Table`**（過去案・撤去済み）。
 
 ## 関連
 
-- [0001](0001-postgresql-libpq-connect.md) — libpq
-- [0002](0002-pg-request-transaction.md) — txn
-- [0016](../compiler/0016-compile-time-decorators.md) — デコレータ基盤
-- [0021](../compiler/0021-nullable-struct-fields.md) — nullable 列
+- [設計: 目標アプリ API とコンパイラの役割](../../design/pg-orm-target-api.md) — 具体例・実装順
+- [0016](../compiler/0016-compile-time-decorators.md)
+- [0021](../compiler/0021-nullable-struct-fields.md)

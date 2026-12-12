@@ -20,11 +20,15 @@ naxus エコシステムの用語（実装詳細・ファイルパスは書か�
 
 ## provider（DI）
 
-コンパイル時 DI で、`App` からコンストラクタ型をたどって到達するクラスの集合。ランタイムの DI コンテナとは無関係。
+コンパイル時 DI が生成・所有するクラス。起動時の `App` または子スコープの入口から必要になり、所有スコープ内で共有される。
 
 ## compile-time DI
 
 コンストラクタ引数の型に沿って、コンパイラが new 順序とグラフを静的に解決すること。
+
+## DI スコープ
+
+DI でインスタンスを共有する寿命の単位。スコープの**種類**（例：HTTP リクエスト）と、その**一回の境界**（例：リクエスト A）は異なる。
 
 ## import 推移閉包
 
@@ -56,7 +60,11 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## compile-time decorator（コンパイル時デコレータ）
 
-`@Name(...)` 構文で付ける静的アノテーション。ランタイム反射は使わず、**`compile-time decorator handler`**（コンパイラ側）が意味を解釈する。Nest の `@Injectable` のような DI 変更は行わない（[0001](../adr/compiler/0001-compile-time-di.md)）。
+`@Name(...)` 構文で付ける静的アノテーション。ランタイム反射は使わず、**`compile-time decorator handler`**（コンパイラ側）が意味を解釈する。`@Scoped` は所有スコープを宣言するが、provider を登録しない。
+
+## 公式スタック Third-party（路線 A）
+
+公式の **ORM / HTTP ルート（`@Get` 等）/ `@Transactional`** は、サードパーティと同様 **`.nx` パッケージを import** して使う。`Pg`・`Table`・`Column` は **Postgres パッケージの型名**であり、コンパイラの予約語・組み込み型ではない（`Header`・`Row` に置き換えても同じ）。**Postgres 接続**は表層で **`Pg` 1 型に集約**し、別 `Connection` 型はアプリに出さない（プールも `Pg` lifecycle；[pg-orm-target-api.md](pg-orm-target-api.md)）。コンパイラ core は **ジェネリクス・型検査・一般 codegen** のみ；ORM 用 catalog / `sem/pg_*` は持たない（[0025](../adr/compiler/0025-generics-monomorph-route-a-orm.md) / [0027](../adr/compiler/0027-official-stack-third-party-route-a.md)）。目標の書き方と実装順は [pg-orm-target-api.md](pg-orm-target-api.md)。
 
 ## メタデコレータ `@decorator()`
 
@@ -84,7 +92,7 @@ TypeScript の **`Map`** と同様の組み込みコレクション。`new Map<K
 
 ## arena（DI 配置）
 
-既定の DI インスタンス配置。1 回のヒープ確保に載せ、`run()` 後に解放する方式。
+寿命を共にする DI インスタンスをまとめて置く領域。アプリ全体の領域と、個々の子スコープの領域は別々に寿命を終える。
 
 ## naxus-syntax
 

@@ -19,11 +19,11 @@ Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compil
 | handler 未登録 | **warning**（コンパイルは継続。効果なし） |
 | DI | デコレータは **provider グラフを変えない**（[0001](0001-compile-time-di.md)） |
 
-定義 class の ctor に `string` / `double` / `int` / `boolean` だけ書ける（スキーマ用。[0018](0018-int-boolean-primitives.md)）。通常 class の ctor 制約（クラス型 DI）とは別扱い（`load` で除外）。
+定義 class の ctor はリテラル用の `string` / `double` / `int` / `boolean`（[0018](0018-int-boolean-primitives.md)）と、宣言された class 名を受け取る `ClassRef`（[0028](0028-di-scope-dependencies.md)）に対応する。通常 class の ctor 制約（クラス型 DI）とは別扱い。
 
 ## パイプライン
 
-`load` → `resolve`（DI 閉包）→ **`process_decorators`**（定義収集・適用検証・handler 実行）→ `check` → codegen。
+`load` → `resolve`（デコレータの収集・適用検証・handler 実行、DI スコープ検査、起動時の DI 閉包の解決）→ `check` → codegen。
 
 成果物は `ResolvedDi.decorator_artifacts` と `ResolvedDi.warnings` に載せる。warning は `naxus compile` が `>?` で表示。
 
