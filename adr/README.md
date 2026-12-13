@@ -70,6 +70,8 @@ repos:
 - [0030 — 所有者と振る舞いで class・struct・object・namespace を分ける](compiler/0030-class-struct-object-namespace.md)
 - [0031 — ジェネリック struct のフィールド展開と型の逆推論](compiler/0031-struct-field-expansion.md)
 - [0032 — 所有値の移動とスコープ終了時の自動解放](compiler/0032-lexical-ownership-and-cleanup.md)
+- [0033 — 実行時 object はヒープに置き、所有者を一つにする](compiler/0033-runtime-object.md)
+- [0034 — Map と List はコピーで読み書きする](compiler/0034-map-list-copy-api.md)
 
 ### lsp
 

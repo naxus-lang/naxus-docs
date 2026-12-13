@@ -12,7 +12,11 @@ naxus エコシステムの用語（実装詳細・ファイルパスは書か�
 
 ## object
 
-コードが `new` で生成し、状態とメソッドを持つ型。**class** と異なり DI では共有せず、生成した値の所有者が寿命を管理する。
+コードが `new` で生成し、状態とメソッドを持つ型。**class** と異なり DI では共有せず、生成した値の所有者が寿命を管理する。フィールドは外から読めない。
+
+## チェーンメソッド
+
+`return this;` で受け手自身を返す **object** のメソッド。結果は受け手の **借用** で、所有者を増やさない。
 
 ## 所有権の移動（ムーブ）
 
@@ -96,11 +100,11 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## List（組み込み）
 
-struct フィールド向けの組み込み **`List<T>`**（MVP: `T` はプリミティブまたは struct）。式での生成 API は未整備。JSON `[]` は空 List。
+組み込み **`List<T>`**。`T` は `double` / `int` / `boolean` / `string` / struct。`object` は要素にできない。`add` は末尾へコピーし、`remove` は最初に等しい要素を外して真偽値を返す。`pop` は末尾を移動して返し、空なら停止する。`at` は `T?` で、負の添字は末尾から数える。`list[i]` はコピーで、範囲外は停止する。JSON `[]` は空 List。
 
 ## Map（組み込み）
 
-TypeScript の **`Map`** と同様の組み込みコレクション。`new Map<K,V> { … }` または struct フィールド **`Map<string,V>`**（キーは string のみ）。**class import とは別**。実装は runtime（C）。後から `.nx` の std へ移さない方針。
+組み込みコレクション。`new Map<string, V> { … }` または struct フィールド **`Map<string, V>`**（キーは string のみ）。`V` は `double` / `int` / `boolean` / `string` / struct。`object` は値にできない。`set` はコピーして格納し、`get` と `delete` は `V?`、`map[key]` はコピーで欠けると停止する。**class import とは別**。実装は runtime（C）。後から `.nx` の std へ移さない方針。
 
 ## Json.decode
 

@@ -1,6 +1,6 @@
 # 所有者と振る舞いで class・struct・object・namespace を分ける
 
-Status: Accepted（`object` / `namespace` の初版の範囲は [0031](0031-struct-field-expansion.md)）
+Status: Accepted（`namespace` の初版の範囲は [0031](0031-struct-field-expansion.md)、実行時の `object` は [0033](0033-runtime-object.md)）
 
 repos:
 

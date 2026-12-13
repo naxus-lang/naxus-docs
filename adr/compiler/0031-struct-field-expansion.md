@@ -32,6 +32,6 @@ struct Wrapped<Row> {
 
 ## 初版の範囲
 
-[0030](0030-class-struct-object-namespace.md) の `namespace` は、引数なしの記述子生成と、名前リテラル・フィールド集合を受け取る `return new` と `mapFields` に限定する。`object` は一つの式で完結するクエリビルダーのみ。任意の関数のコンパイル時実行や汎用の所有権管理は含まない。
+[0030](0030-class-struct-object-namespace.md) の `namespace` は、引数なしの記述子生成と、名前リテラル・フィールド集合を受け取る `return new` と `mapFields` に限定する。`object` は一つの式で完結するクエリビルダーのみ（実行時の `object` は [0033](0033-runtime-object.md)）。任意の関数のコンパイル時実行や汎用の所有権管理は含まない。
 
 旧スキーマ登録と専用のテーブル・列型は廃止した。チェインの形の検査、SQL の畳み込み、JSON 取得と接続処理にはまだ Postgres 専用の実装が残る。これらを汎用機能へ移す方針は [0027](0027-official-stack-third-party-route-a.md) に従う。

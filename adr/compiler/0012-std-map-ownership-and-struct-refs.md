@@ -29,6 +29,8 @@ repos:
 | `getPoint` が内部 `ptr` を返す案 | NG |
 | メソッド仮引数に Map エントリ内部を直接渡す | NG |
 
+メソッド名と欠落時の扱いは [0034](0034-map-list-copy-api.md) に置き換わった。以下はこの検証時点の記録である。
+
 ## spike API
 
 組み込み **`Map`**（`new Map<K,V> { (key, value), … }` で生成、`this` `ptr` 単位の表。`import` 不要。MVP: `K` は `string`、`V` は `string` または struct）。実装 [`runtime/naxus_map.c`](https://github.com/naxus-lang/naxus-compiler/blob/main/runtime/naxus_map.c)、例 [`examples/map/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/map)。
