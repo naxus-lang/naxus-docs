@@ -4,9 +4,9 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#3dacfbd
+- naxus-compiler#9c60cd0
 
-[0016](0016-compile-time-decorators.md) の第一 consumer。ルート定義の**正**は stdlib のデコレータ定義 class、**効果**はコンパイラ同梱の HTTP handler。
+[0016](0016-compile-time-decorators.md) の第一 consumer。ルート定義の**正**は stdlib のデコレータ定義 class が `describe()` で返す文字列定数。コンパイラはクラス名 `Get` / `Post` を登録せず、`method` / `path` / `prefix` / `compose` をルートに変換する。同名でも `describe()` がなければ効果はない。別の名前でも同じ定数なら同じルートになる。`Http.serve`、合成 `handle`、C ランタイムは維持する。
 
 ## stdlib（定義 class）
 
@@ -21,7 +21,7 @@ repos:
 
 ## handler の効果
 
-- class ごとに HTTP メソッド + パスを収集（`GET` 固定は `Get` handler の規約）
+- class ごとに HTTP メソッド + パスを収集（メソッド名は `describe()` の `method`。`GET` は `Get` の定数であり、コンパイラの固定名ではない）
 - 手書き **`handle(req: HttpRequest)`** と **同一 class 上の `@Get`** は**排他**
 - ルートが 1 本以上あれば、コンパイラが **`handle(req)` を合成**（AST → 既存 codegen / `FnEmit`）。中身は `naxus_string_eq` による分岐（従来の `HttpMatch` 相当）
 - 不一致時は **404 + `"Not Found"`**（コンパイラ固定）

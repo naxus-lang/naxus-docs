@@ -9,7 +9,7 @@ repos（目標記述の正本）:
 ## 進め方（方針）
 
 1. **先にアプリ層** — Spring Boot（サービス + `@Transactional`）、Drizzle（`from` / `select` / `many`）、Nest（DI・lifecycle）を参考に、**`.nx` の見た目と型の物語**を `examples` + パッケージで固定する。
-2. **後からコンパイラ** — その物語を **`Pg` 特化なし**の一般機能（`object` とメソッドのジェネリクス、型検査、匿名投影）で実現する。移行期の `sem/pg_*` は **撤去対象**。
+2. **後からコンパイラ** — その物語を **`Pg` 特化なし**の一般機能（`object` とメソッドのジェネリクス、型検査、匿名投影）で実現する。移行期の畳み込み `sem/const_query` は **撤去対象**。
 3. **床と FFI** — SQL 実行・libpq は C + `extern`。言語 `unsafe` はパッケージ作者向けで **後回し可**。
 
 `Pg` / `Table` / `Column` は Postgres パッケージの **普通の型名**。`Header` / `Cell` に置き換えても同じ仕組みでよい。
@@ -180,7 +180,7 @@ object PgQuery<Name, Row> {
 
 - スキーマ専用の登録処理とテーブル・列の専用型は廃止した。モジュール定数から具体的な struct を作り、メソッド名は宣言から解決する。列の選択順に匿名行型を構成し、`List<UserRow>` とはフィールド名・型・順序を照合する。
 - `namespace` は定数を作る `return new` に限る。ジェネリック `object` は実行時の値にはせず、ファクトリの戻りを同じ式で読む（[0035](../adr/compiler/0035-expression-generic-object.md)）。クエリ以外の任意のメソッドや、`new` したジェネリック object の保存は未対応。
-- クエリの畳み込みは宣言の形と定数式から行い、呼び出しを固定の 3 段としては見ない。行のデコードは投影された行型に対して行い、JSON 取得用 FFI に結び付ける。接続の lifecycle とトランザクションには専用処理が残る。これらをパッケージに移す方針は [0027](../adr/compiler/0027-official-stack-third-party-route-a.md) を参照。
+- クエリの畳み込みは同じ式の定数評価で行い、呼び出しを固定の 3 段としては見ない。宣言の形を見てクエリだと判定する処理は持たない。行のデコードは投影された行型に対する `Json.decode` で、extern の `native` バッファを `string` にする変換はパッケージが宣言する。関数名はコンパイラにない。トランザクションの開始と終了はデコレータ定義が名指す依存とメソッドである。`PgAdapter` の起動と終了の固定名は残る。方針は [0027](../adr/compiler/0027-official-stack-third-party-route-a.md) を参照。
 
 ---
 

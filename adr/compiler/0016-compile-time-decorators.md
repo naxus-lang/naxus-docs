@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#e716134
+- naxus-compiler#9c60cd0
 
 Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compile-time DI・AOT のため、デコレータの**効果**もコンパイルパイプラインで扱う。一方で **Nest 風の見た目**（`@Foo(...)`）と **stdlib / ユーザーによる定義 class** は許可する。
 
@@ -15,8 +15,8 @@ Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compil
 | 組み込みメタ | **`@decorator()` のみ**（`()` 必須・引数なし）。識別子 `decorator` は予約 |
 | 定義 | `@decorator()` が付いた **class** がデコレータ定義。ctor の型が適用時引数のスキーマ |
 | 適用 | class / method 直前の **`@Name(...)`**（`()` 必須）。`Name` は定義 class 名と一致し、import 推移閉包に含むこと |
-| 効果 | **`.nx` では実行しない**。`compile-time decorator handler`（Rust）が `resolve` 時に副作用モデルを生成 |
-| handler 未登録 | **warning**（コンパイルは継続。効果なし） |
+| 効果 | **`.nx` では実行しない**。定義 class の `describe()` が文字列定数で効果の種別を宣言し、同梱の consumer が `resolve` 時に副作用モデルを生成する。クラス名そのものは効果を持たない |
+| handler 未登録 | `describe()` も handler 登録もないとき **warning**（コンパイルは継続。効果なし） |
 | DI | デコレータは **provider グラフを変えない**（[0001](0001-compile-time-di.md)） |
 
 定義 class の ctor はリテラル用の `string` / `double` / `int` / `boolean`（[0018](0018-int-boolean-primitives.md)）と、宣言された class 名を受け取る `ClassRef`（[0028](0028-di-scope-dependencies.md)）に対応する。通常 class の ctor 制約（クラス型 DI）とは別扱い。
@@ -29,7 +29,7 @@ Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compil
 
 ## handler レジストリ
 
-`naxus-syntax` の `sem/decorators/registry.rs` に handler 一覧を置く（当面は同梱のみ）。公式 HTTP の `Get` / `Controller` は [0017](0017-http-route-decorators.md)。
+`naxus-syntax` の `sem/decorators/registry.rs` に、名前では決まらない consumer を置く（当面は同梱のみ）。HTTP とトランザクションは定義 class の `describe()` を読む（[0017](0017-http-route-decorators.md)）。`Get` という名前だけではルートにならない。
 
 **将来**: 別 crate から registry に登録する形へ切り出し、サードパーティ拡張の第一歩とする（ランタイム反射は採用しない）。
 

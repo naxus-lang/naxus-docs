@@ -76,7 +76,7 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## Http（組み込み入口）
 
-**`Http.serve`** は組み込み（`import` 不要）。表層は `.nx` の Controller と **`HttpRequest` / `HttpResponse` struct**（DI・`handle(req)`・所有権はここ）。ソケット等の床は C runtime。ルートは **`@Get` 等のデコレータ**（定義は stdlib class・効果は compile-time handler）または手書き `handle` のどちらか。
+**`Http.serve`** は組み込み（`import` 不要）。表層は `.nx` の Controller と **`HttpRequest` / `HttpResponse` struct**（DI・`handle(req)`・所有権はここ）。ソケット等の床は C runtime。ルートは **`@Get` 等のデコレータ**（定義 class がルートの意味を宣言する。クラス名だけでは効かない）または手書き `handle` のどちらか。
 
 ## compile-time decorator（コンパイル時デコレータ）
 
@@ -92,7 +92,7 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## デコレータ定義 class
 
-`@decorator()` 付き class。ctor が `@Foo(...)` の引数形の正。stdlib の `Get` / `Controller` など。
+`@decorator()` 付き class。ctor が `@Foo(...)` の引数形の正。効果の種別は定義 class が定数で宣言し、クラス名では決まらない。stdlib の `Get` / `Controller` / `Transactional` など。
 
 ## compile-time decorator handler
 

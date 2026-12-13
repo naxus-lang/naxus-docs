@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#pending
+- naxus-compiler#9c60cd0
 - naxus-docs#pending
 
 ## 背景
@@ -16,9 +16,9 @@ repos:
 
 | 領域 | 正本（`.nx` パッケージ） | コンパイラから **撤去する**もの（目標） |
 |------|---------------------------|----------------------------------------|
-| **ORM** | `packages/naxus-db-orm` と `stdlib/db` | クエリの形に依存する `sem/pg_query` と SQL 生成。専用のテーブル・列型とスキーマ登録は [0031](0031-struct-field-expansion.md) で廃止 |
-| **HTTP** | 将来 `packages/naxus-http` | `sem/decorators/http.rs` のルート直書き特化（段階的） |
-| **txn** | 将来 ORM / txn パッケージの `@Transactional` | `transactional.rs` の `Pg` 直結（段階的） |
+| **ORM** | `packages/naxus-db-orm` と `stdlib/db` | 宣言形を見てクエリだと判定する処理は撤去した。畳み込みは同じ式の定数評価。SQL の文言はパッケージの文字列式。専用のテーブル・列型とスキーマ登録は [0031](0031-struct-field-expansion.md) で廃止 |
+| **HTTP** | `stdlib/http`（将来 `packages/naxus-http`） | ルートの意味は定義 class の `describe()`。`Get` などの名前の登録は撤去した。合成 `handle` と `Http.serve` は残る |
+| **txn** | `stdlib/db` の `@Transactional` | 開始・終了は `describe()` が名指す DI 依存とメソッド。`Pg` という名前の直結は撤去した。`PgAdapter` の起動・終了の固定名は別差分 |
 
 **共通原則**
 
@@ -36,8 +36,8 @@ repos:
 | 順 | 内容 |
 |----|------|
 | 1 | [0030](0030-class-struct-object-namespace.md) の `namespace` と `object`、メソッドの型引数、可変長 `select` が一般機能で動く |
-| 2 | `sem/pg_*` 撤去 → `aot-pg` をパッケージ型だけで維持 |
-| 3 | HTTP / txn の host 特化を同様に縮小 |
+| 2 | 宣言形による畳み込みは撤去した。同じ式の定数評価で `aot-pg` のチェーンを維持する |
+| 3 | HTTP の名前登録と txn の `Pg` 直結は撤去した。`PgAdapter` の起動・終了は未着手 |
 
 リグレッション: `mise run aot-pg` / `aot-http`。
 
