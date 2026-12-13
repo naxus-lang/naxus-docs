@@ -147,7 +147,7 @@ object PgQuery<Name, Row> {
 ```
 
 - **lifecycle** — `PgAdapter.open` は接続の成否を bootstrap に返す。`close` で解放する。
-- **コンパイル時** — 最初は `from` → `select` → `many` の 1 式だけを対象とする。列とテーブルの識別子を引用し、`.nx` の文字列式から SQL を確定する。`PgQuery` は式の間だけ `Pg` 自体を借り、接続ハンドルを保持しない。`Pg.query` はこの式の実行にだけ使用する。
+- **コンパイル時** — 最初はファクトリから列の指定を経て実行メソッドまでを、一つの式だけ対象とする。段数は固定しない。識別子の引用はパッケージの文字列式が行い、コンパイラは定数の連結と列名の結合で SQL を確定する。`PgQuery` は式の間だけ `Pg` 自体を借り、接続ハンドルを保持しない。`Pg.query` はこの式の実行にだけ使用する。
 - **寿命** — ビルダーはコンパイル時に畳み込まれる。結果の `List` は独立した所有値で、式やローカルの寿命に応じて行・文字列も含めて自動解放する（[0032](../adr/compiler/0032-lexical-ownership-and-cleanup.md)）。
 - **実行時** — C に渡すのは接続情報、接続ハンドル、SQL、トランザクション制御値のみ。クラスのレイアウトや行型は渡さない。
 - 表層に **`PgConnection` 型は置かない**（[dbms 0001](../adr/dbms/0001-postgresql-libpq-connect.md)）。
@@ -179,8 +179,8 @@ object PgQuery<Name, Row> {
 ## 現在の実装と残る制約
 
 - スキーマ専用の登録処理とテーブル・列の専用型は廃止した。モジュール定数から具体的な struct を作り、メソッド名は宣言から解決する。列の選択順に匿名行型を構成し、`List<UserRow>` とはフィールド名・型・順序を照合する。
-- `namespace` は定数を作る `return new`、`object` は式内で完結するクエリに限定している。任意のメソッドや実行時インスタンスを扱う仕組みではない。
-- `sem/pg_query` はまだチェインの形と SQL の組み立てを検査し、JSON 取得用 FFI に結び付ける。接続の lifecycle とトランザクションにも専用処理が残る。これらをパッケージに移す方針は [0027](../adr/compiler/0027-official-stack-third-party-route-a.md) を参照。
+- `namespace` は定数を作る `return new` に限る。ジェネリック `object` は実行時の値にはせず、ファクトリの戻りを同じ式で読む（[0035](../adr/compiler/0035-expression-generic-object.md)）。クエリ以外の任意のメソッドや、`new` したジェネリック object の保存は未対応。
+- クエリの畳み込みは宣言の形と定数式から行い、呼び出しを固定の 3 段としては見ない。行のデコードは投影された行型に対して行い、JSON 取得用 FFI に結び付ける。接続の lifecycle とトランザクションには専用処理が残る。これらをパッケージに移す方針は [0027](../adr/compiler/0027-official-stack-third-party-route-a.md) を参照。
 
 ---
 

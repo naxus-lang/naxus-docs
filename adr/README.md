@@ -72,6 +72,7 @@ repos:
 - [0032 — 所有値の移動とスコープ終了時の自動解放](compiler/0032-lexical-ownership-and-cleanup.md)
 - [0033 — 実行時 object はヒープに置き、所有者を一つにする](compiler/0033-runtime-object.md)
 - [0034 — Map と List はコピーで読み書きする](compiler/0034-map-list-copy-api.md)
+- [0035 — ジェネリック object は同じ式の中だけで使う](compiler/0035-expression-generic-object.md)
 
 ### lsp
 
