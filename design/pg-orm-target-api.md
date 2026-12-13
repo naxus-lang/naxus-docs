@@ -34,30 +34,31 @@ repos（目標記述の正本）:
 
 ## 目標アプリ記述（1 本の例）
 
-正本イメージ: `examples/pg/pg-service.nx`（型注釈は下記 **目標** に寄せる）。
+以下は [namespace 内の定数](../adr/compiler/0037-namespace-constants.md) を使う `examples/pg/schema/tables.nx` の例。トランザクション境界は [0036](../adr/compiler/0036-interceptor-scopes.md) に沿って呼び出し元の入口に置く。
 
 ```nx
-// schema/users.nx — パッケージ API
+// schema/tables.nx
 import { Schema } from 'packages/naxus-db-orm/schema.nx';
-let users = Schema.table("users", {
-  id: Schema.integer(),
-  name: Schema.text(),
-});
+namespace Tables {
+  const users = Schema.table("users", {
+    id: Schema.integer(),
+    name: Schema.text(),
+  });
+}
 
 // user-row.nx — アプリ側行型（任意・手書き）
 struct UserRow { id: int; name: string; }
 
 // pg-service.nx
 import { Pg } from 'stdlib/db/pg.nx';
-import { Transactional } from 'stdlib/db/transactional';
-import { users } from './schema/users.nx';
+import { Tables } from './schema/tables.nx';
 import { UserRow } from './user-row.nx';
 
 class PgService {
   constructor(private pg: Pg) {}
 
-  @Transactional()
   probe() {
+    let users = Tables.users;
     let a: List<UserRow> = this.pg.from(users).select(users.id, users.name).many();
     let b = this.pg.from(users).select(users.id, users.name).many();
     console.log(a[0].id);
@@ -89,7 +90,7 @@ struct PgTable<Name, Row> {
 
 | 式 | 目標の型（コンパイラが一般規則で出す） |
 |----|----------------------------------------|
-| `users` | `PgTable<"users", Row>` |
+| `Tables.users` とローカルの別名 `users` | `PgTable<"users", Row>` |
 | `users.id` | `Column<"users", int>`（`column.nx` のブランド） |
 | `this.pg` | `Pg` |
 | `this.pg.from(users)` | `PgQuery<"users", Row>`（呼び出すたびに別の `object`） |

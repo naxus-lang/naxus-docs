@@ -10,6 +10,8 @@ repos:
 
 **`naxus` 本体（`codegen`）は検証済みプログラムからテキスト LLVM IR を出すだけ**とする。`naxus compile` は `load → resolve → check → emit` の順。
 
+`naxus check <main.nx>` と `naxus compile` は `analyze_file` で同じプログラムを検査する。前者はファイルを書き出さず、後者は検査済みの DI 情報をそのまま IR 生成に渡す。
+
 `naxus graph` は DI と配置の可視化のみで、**`check` は省略**する。
 
 診断の構造化（ファイル・行・列）は LSP 向けに `naxus-syntax::diagnostic` で増やしていく。parser の AST 全面への span 付与は段階的に行う。

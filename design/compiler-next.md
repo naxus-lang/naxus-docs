@@ -1,0 +1,117 @@
+# naxus-compiler の開発計画と実施結果
+
+2026-12-14 に `naxus-compiler#9c60cd0` と `naxus-lsp#d147639` を起点として、以下の変更を作業ツリーで検証した。仕様の正本は各 ADR に置く。
+
+## 実施結果
+
+| 計画 | 実装と確認内容 |
+|---|---|
+| M1 | bench の数値型を修正した。`mise run check-examples` で正常系 17 本の LLVM IR とスコープ違反 1 本の診断を検証する。ベンチマークの終了コードは 8。 |
+| 定数 | [namespace 内の const](../adr/compiler/0037-namespace-constants.md) に移行した。`examples/pg/schema/tables.nx` の `Tables.users` は、ローカル別名からも同じ SQL を生成する。 |
+| M2 | [コンパイル時の呼び出し合成](../adr/compiler/0038-compile-time-call-composition.md) で独自デコレータを定義できる。[App・Controller・メソッドの Interceptor](../adr/compiler/0036-interceptor-scopes.md) と [トランザクション](../adr/dbms/0002-pg-request-transaction.md) を標準ライブラリに実装した。 |
+| M3 | [Lifecycle](../adr/compiler/0024-pg-datasource-lifecycle.md) でアプリ共有の provider を依存順に起動し、途中失敗時も開始済みのものを逆順に閉じる。トランザクションの extern をパッケージに移動した。 |
+| M4 | [検証済みの解析結果](../adr/compiler/0004-semantics-in-naxus-syntax.md) を IR 生成に渡す。`naxus check <main.nx>` はファイルを出力せず、`compile` と同じ意味診断を返す。 |
+| M5 | [CLI と LSP の診断](../adr/lsp/0001-diagnostics-from-naxus-syntax.md) に宣言元のファイルと位置を反映した。日本語と絵文字を含む行で UTF-16 の列を確認した。 |
+| 型付きエラー（計画上の M6） | [Interceptor の失敗処理](../adr/compiler/0036-interceptor-scopes.md) として実装した。最も近い型一致の `onError(error)` が HTTP 応答または CLI 終了コードに変換する。 |
+
+## 再検証
+
+`naxus-compiler` で以下を実行する。AOT テストは macOS の `xcrun clang` を使用する。
+
+```sh
+mise run check-examples
+mise run aot-bench
+mise run aot-compose
+mise run aot-entries
+mise exec -- cargo test --workspace --locked
+mise exec -- cargo test --workspace --locked -- --ignored --skip pg_handle_lifecycle
+mise run aot-pg-isolated
+```
+
+- 通常 159 件、追加 4 件、一時 DB での接続テスト 1 件が成功した。`naxus-lsp` で `mise exec -- cargo test --locked --offline` を実行し、17 件が成功した。
+- `aot-entries` では生成したコールバックを連続して呼ぶ。別途 `examples/interceptors` をループバックに限定して実行し、業務エラー 404 → 正常 200 → 未定義ルート 404 → 正常 200 を確認した。
+- `aot-pg-isolated` は一時 PostgreSQL を Unix ソケットだけで起動する。接続の開閉と正常系、SQL 失敗時の rollback に加え、型付きエラーの変換時点で同一接続から挿入行が消えていることを確認する。
+
+## 移行時の注意点
+
+- トップレベルの `let` は `namespace` 内の `const` に移す。ファイルごとに名前空間を import する。
+- `@Transactional()` は Service から入口へ移し、`TransactionInterceptor` を同階層のフックの最後に注入する。`PgAdapter` の固定名による自動起動は警告付きで 1 リリースの間だけ維持する。
+- 位置をまだ持たない診断は LSP で `main.nx` の先頭に表示する。
+
+---
+
+## 実装前の計画と調査記録
+
+以下は作業開始時点の測定値と完了条件。現在の仕様・検証結果は上記を参照。
+
+### 初期調査
+
+| 検証 | 結果 |
+|---|---|
+| `mise exec -- cargo test --workspace --locked` | 150 件成功、失敗なし、5 件は既定で対象外 |
+| ビルド直後の `naxus compile` と `llvm-as` | 正常系 15 本中 14 本成功。`examples/bench/main.nx` が型検査で失敗 |
+| `examples/di-scopes/invalid/main.nx` | 想定どおり DI スコープ違反で拒否 |
+| DB を使わないテスト用の `Store` でトランザクションを AOT 実行 | 開始が `-1.0` でも本体と終了を実行。開始成功・終了失敗の場合も含め、どちらも終了コード 0 |
+
+PostgreSQL への接続と実データでの検証は含まない。`mise run aot-pg` は `pg-init` で `users` を初期化するため、使い捨てのテスト DB で別途実行する。
+
+### M1. サンプルの回帰を自動で検出する
+
+**最初の PR** で `examples/bench/bench-service.nx` の初期値、上限、増分をすべて `double` リテラルに揃える。現在は整数リテラルから `int` が推論され、[0018](../adr/compiler/0018-int-boolean-primitives.md) の `App.run()` の戻り型制約に合わない。一時コピーで修正し、AOT の終了コード 8 を確認済み。
+
+- `mise.toml` に、コンパイラをビルドしてから全サンプルをコンパイルし、生成した IR を `llvm-as` で検証するタスクを追加する。新しい `main.nx` も自動で拾う。
+- 失敗を期待する例はパスと期待する診断を明示する。別の理由で失敗した場合もテストを落とす。
+- **完了条件**は正常系 15 本の成功、スコープ違反 1 本の診断一致、`mise run aot-bench` の成功。DB や HTTP サーバーの起動は不要。
+
+### M2 と独立して進める変更 — namespace 内の const
+
+[0037](../adr/compiler/0037-namespace-constants.md) に沿って、スキーマ定義をトップレベルの `let users` から `namespace Tables` 内の `const users` に移す。参照は `Tables.users` に統一し、メソッド内で `let users = Tables.users;` と短く書けるようにする。ファイルごとの import 範囲を検査し、移行前後で型と生成 SQL が一致することを確認する。
+
+### M2. デコレータの汎化と Interceptor によるトランザクション管理
+
+#### M2-1. 独自デコレータを .nx だけで追加できるようにする
+
+[0038](../adr/compiler/0038-compile-time-call-composition.md) の `ClassRef`、`MethodRef`、`getDecorators()` と `compose` を作業ツリーに実装した。`@UseInterceptor(T)` と、適用する型を定義側に書いた `@Logging()` を同じ手順で解決できる。フックはパッケージ側の DI class に書く。naxus-compiler で `mise run aot-compose` を実行すると、正常終了・早期 return の呼び出し順と戻り値を確認できる。
+
+**完了条件**は、ビルド済みの同じコンパイラで、利用者が新たに定義した `@Logging()` と `@UseInterceptor(LoggingInterceptor)` の実行順と出力が一致すること。デコレータ名を変更しても Rust のハンドラ登録や個別の IR 生成処理を追加せずに動作すること。
+
+#### M2-2. App・Controller・メソッドの 3 階層で合成する
+
+[0036 の提案とコード例](../adr/compiler/0036-interceptor-scopes.md) に沿って、App 全体、Controller 全体、Controller の各ルートメソッドに Interceptor を指定できるようにする。コンストラクタから注入し、適用する場所を `@UseInterceptor(T)` で選ぶ。`before()` は App → Controller → メソッドの順に実行する。正常終了時は `after()`、失敗時は `onError()` を逆順に実行する。
+
+#### M2-3. トランザクションを共通のフックに移す
+
+`src/codegen.rs` の `emit_transactional_begin` は開始ステータスを保存する。これを使うのは終了時のハンドル選択で、本体へ入る前に分岐していない。`emit_transactional_end` は終了結果を捨てている。[dbms 0002](../adr/dbms/0002-pg-request-transaction.md) の入れ子の扱いにも影響する。
+
+1. `crates/naxus-syntax/tests/transactional.rs` の `UnitOfWork` と `Store` を参考に、開始・本体・終了を記録する AOT テストを作る。開始失敗、終了失敗、通常の戻り、早期 return、二重開始を別々に検証する。
+2. `naxus-syntax` で注入先、適用先、フックの型を検査し、各入口の実行順を確定する。`@HttpCompose()` で委譲しても各フックを一度だけ実行する。
+3. `@Transactional()` を Service から入口に移す。`examples/pg` では `App.run()`、`examples/pg-http` では `/api/db` に指定し、`/health` では開始しない。対応する Interceptor が `Pg.begin()`、`Pg.commit()`、`Pg.rollback()` を呼ぶ。
+4. 入口ごとのエラー状態を内部メソッドの隠し引数で伝播し、失敗時にも一時値、所有ローカル、子 DI アリーナを解放する。DB が失敗状態なら rollback する。HTTP はそのリクエストに 500 を返して継続し、CLI は標準エラーに原因を出力して終了コード 1 を返す。
+
+**完了条件**は開始失敗時に本体も終了処理も呼ばず、終了失敗を成功として返さないこと。成功時は早期 return を含め終了処理が一度だけ走る。二重開始の失敗で内側が外側のトランザクションを終了しない。
+
+### M3. DI の起動・終了処理から固定のクラス名を外す
+
+[0027](../adr/compiler/0027-official-stack-third-party-route-a.md) の残課題。`src/codegen.rs` の `PG_ADAPTER_CLASS` を参照する処理を、[0016](../adr/compiler/0016-compile-time-decorators.md) の `describe()` による宣言と検証済みの呼び出し順に置き換える。
+
+- [0024](../adr/compiler/0024-pg-datasource-lifecycle.md) と [common 0004](../adr/common/0004-io-stream-open-close.md) に、対象範囲、複数の provider の順序、途中失敗時の解放、既存アプリの移行方法を記録する。初版の候補はアプリ共有の provider に限定する。
+- `examples/pg` と `examples/pg-http` を `@Lifecycle()` に移行する。明示宣言を優先し、旧 `PgAdapter` は 1 リリースだけ警告付きで従来動作を保つ。次のリリースで固定名処理を撤去する。
+- **完了条件**は依存順に開始し、終了は逆順になること。途中失敗時は `App.run()` を呼ばず、開始済みのものだけを逆順に閉じる。アリーナ配置とスタック配置の両方で検証する。
+- 続く PR で `sem/di.rs` の `inject_pg_externs` と IR の固定宣言を見直し、トランザクションの開始・終了に使う extern を `packages/naxus-db-orm/pg-ffi.nx` へ移す。[旧 PgConnection API](../adr/dbms/0001-postgresql-libpq-connect.md) の互換性は別に扱う。
+
+### M4. 解析結果を共有し、naxus check を追加する
+
+この作業は 1 の後から独立して進められる。`src/main.rs` の `compile_to_ll` と `src/codegen.rs` の `emit_module` が、それぞれ `resolve` と `check` を呼んでいる。
+
+- [0004](../adr/compiler/0004-semantics-in-naxus-syntax.md) に沿って検証済みの結果を IR 生成へ渡し、コンパイル時の二重解析を解消する。`naxus check <main.nx>` を追加し、IR 出力なしで同じ検査を使う。`graph` は従来どおり型検査を省く。
+- **完了条件**は同じ入力の意味解析エラーで `check` と `compile` の診断と終了コードが一致し、`!>` が重複せず、`check` がファイルを書き出さないこと。
+
+### M5. CLI と LSP で同じ診断を出す
+
+import 先の型エラー、デコレータの誤用、Interceptor の注入漏れ、DI と所有権の違反にファイル・行・列を付ける。[LSP](../adr/lsp/0001-diagnostics-from-naxus-syntax.md) は列を UTF-16 単位に変換する。日本語と絵文字を含む行でも CLI と同じ位置と重大度を示すことを確認する。
+
+### M6. 型付き throw と Interceptor で業務エラーを扱う
+
+Service は `throw new UserNotFound { userId: id };` のように具体的な所有可能な struct を送出する。通常の戻り型を維持し、M2 の伝播経路へ所有権を移す。Interceptor の `onError(error: UserNotFound)` はエラーを借用し、HTTP では `HttpResponse`、CLI では終了コードを返す。
+
+**完了条件**は rollback 後にメソッド → Controller → App の順で最も近い型一致の変換を 1 回だけ使い、エラーを 1 回だけ解放すること。未捕捉時は M2 の既定動作に従う。404 へ変換した直後も同じサーバーで正常な要求を処理できることを確認する。

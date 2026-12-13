@@ -73,6 +73,9 @@ repos:
 - [0033 — 実行時 object はヒープに置き、所有者を一つにする](compiler/0033-runtime-object.md)
 - [0034 — Map と List はコピーで読み書きする](compiler/0034-map-list-copy-api.md)
 - [0035 — ジェネリック object は同じ式の中だけで使う](compiler/0035-expression-generic-object.md)
+- [0036 — Interceptor を App・Controller・メソッドの 3 階層で適用する（作業ツリーで実装済み）](compiler/0036-interceptor-scopes.md)
+- [0037 — コンパイル時定数は namespace に宣言する（作業ツリーで実装済み）](compiler/0037-namespace-constants.md)
+- [0038 — コンパイル時の参照とメソッド呼び出しの合成（作業ツリーで実装済み）](compiler/0038-compile-time-call-composition.md)
 
 ### lsp
 

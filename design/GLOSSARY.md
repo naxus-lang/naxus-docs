@@ -28,7 +28,15 @@ naxus エコシステムの用語（実装詳細・ファイルパスは書か�
 
 ## namespace
 
-インスタンスも共有状態も持たない、名前付きの処理の集合。`Schema.table(...)` のように名前を指定して呼び出す。
+インスタンスも共有状態も持たない、処理や定数の名前空間。`Schema.table(...)` のように呼び出し、`Tables.users` のように定数を参照する。
+
+## Interceptor
+
+処理の開始前、正常終了時、失敗時に共通の処理を行う DI クラス。App 全体、Controller 全体、個別のルートに適用できる。
+
+## throw
+
+現在の処理を中断し、型を持つエラー値を呼び出し元へ伝える文。
 
 ## App
 
@@ -80,7 +88,7 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## compile-time decorator（コンパイル時デコレータ）
 
-`@Name(...)` 構文で付ける静的アノテーション。ランタイム反射は使わず、**`compile-time decorator handler`**（コンパイラ側）が意味を解釈する。`@Scoped` は所有スコープを宣言するが、provider を登録しない。
+`@Name(...)` 構文で付ける静的アノテーション。コンパイル時に意味を解釈し、実行時の反射を必要としない。`@Scoped` は所有スコープを宣言するが、provider を登録しない。
 
 ## 公式スタック Third-party（路線 A）
 
@@ -92,11 +100,15 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## デコレータ定義 class
 
-`@decorator()` 付き class。ctor が `@Foo(...)` の引数形の正。効果の種別は定義 class が定数で宣言し、クラス名では決まらない。stdlib の `Get` / `Controller` / `Transactional` など。
+`@decorator()` 付き class。ctor が `@Foo(...)` の引数形の正。効果の種別や呼び出しの前後に置く処理を宣言する。stdlib の `Get` / `Controller` / `Transactional` など。
+
+## ClassRef / MethodRef
+
+コンパイル時に class の宣言を指す参照が **ClassRef**、宣言元とメソッドの組を指す参照が **MethodRef**。どちらも実行時のインスタンスを保持しない。
 
 ## compile-time decorator handler
 
-デコレータ適用を集めて副作用（例: HTTP ルート表・合成 `handle`）を生成するコンパイラ登録処理。未定義の handler は warning（効果なし）。
+デコレータ適用を集めて副作用（例: HTTP ルート表・合成 `handle`）を生成するコンパイラ登録処理。
 
 ## List（組み込み）
 

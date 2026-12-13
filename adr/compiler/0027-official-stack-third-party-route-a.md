@@ -18,7 +18,7 @@ repos:
 |------|---------------------------|----------------------------------------|
 | **ORM** | `packages/naxus-db-orm` と `stdlib/db` | 宣言形を見てクエリだと判定する処理は撤去した。畳み込みは同じ式の定数評価。SQL の文言はパッケージの文字列式。専用のテーブル・列型とスキーマ登録は [0031](0031-struct-field-expansion.md) で廃止 |
 | **HTTP** | `stdlib/http`（将来 `packages/naxus-http`） | ルートの意味は定義 class の `describe()`。`Get` などの名前の登録は撤去した。合成 `handle` と `Http.serve` は残る |
-| **txn** | `stdlib/db` の `@Transactional` | 開始・終了は `describe()` が名指す DI 依存とメソッド。`Pg` という名前の直結は撤去した。`PgAdapter` の起動・終了の固定名は別差分 |
+| **txn** | `stdlib/db` の `@Transactional` | `compose` が入口に TransactionInterceptor を配置する。接続は [Lifecycle](0024-pg-datasource-lifecycle.md) の宣言に従って開始・終了する。旧 PgAdapter の自動起動は移行期間のみ維持する |
 
 **共通原則**
 

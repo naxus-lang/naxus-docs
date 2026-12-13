@@ -17,7 +17,7 @@ repos:
 
 | 層 | 内容 |
 |----|------|
-| スキーマ | `namespace Schema` を import し、`let users = Schema.table("users", { id: Schema.integer(), name: Schema.text() });` で定義・export する。 |
+| スキーマ | `namespace Schema` を import し、`namespace Tables` 内で `const users = Schema.table("users", { id: Schema.integer(), name: Schema.text() });` と宣言する。利用側で Tables を import し、`Tables.users` またはブロック内の `let users = Tables.users;` を使う。 |
 | 行 | アプリの **`struct UserRow { … }`**（任意）。`List<UserRow>` 注釈で投影と突き合わせ。 |
 | クエリ形 | `pg.from(users).select(users.id, users.name).many()` — `class Pg` が `from` ごとに `object PgQuery<Name, Row>` を生成する（[0031](../compiler/0031-struct-field-expansion.md)）。 |
 | 推論戻り | **`List<{ id: int, name: string }>`**（[0026](../compiler/0026-tuples-orm-projection.md)） |

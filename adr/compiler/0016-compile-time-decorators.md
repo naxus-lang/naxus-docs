@@ -15,11 +15,11 @@ Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compil
 | 組み込みメタ | **`@decorator()` のみ**（`()` 必須・引数なし）。識別子 `decorator` は予約 |
 | 定義 | `@decorator()` が付いた **class** がデコレータ定義。ctor の型が適用時引数のスキーマ |
 | 適用 | class / method 直前の **`@Name(...)`**（`()` 必須）。`Name` は定義 class 名と一致し、import 推移閉包に含むこと |
-| 効果 | **`.nx` では実行しない**。定義 class の `describe()` が文字列定数で効果の種別を宣言し、同梱の consumer が `resolve` 時に副作用モデルを生成する。クラス名そのものは効果を持たない |
-| handler 未登録 | `describe()` も handler 登録もないとき **warning**（コンパイルは継続。効果なし） |
+| 効果 | 定義 class の `describe()` が文字列定数で効果の種別を宣言し、同梱の consumer が解釈する。前後の呼び出しは [0038](0038-compile-time-call-composition.md) の `compose(target: MethodRef)` で指定できる |
+| handler 未登録 | handler、`describe()`、`compose` による適用や参照がいずれもないとき **warning** |
 | DI | デコレータは **provider グラフを変えない**（[0001](0001-compile-time-di.md)） |
 
-定義 class の ctor はリテラル用の `string` / `double` / `int` / `boolean`（[0018](0018-int-boolean-primitives.md)）と、宣言された class 名を受け取る `ClassRef`（[0028](0028-di-scope-dependencies.md)）に対応する。通常 class の ctor 制約（クラス型 DI）とは別扱い。
+定義 class の ctor はリテラル用の `string` / `double` / `int` / `boolean`（[0018](0018-int-boolean-primitives.md)）と、宣言された class 名を受け取る `ClassRef`（[0028](0028-di-scope-dependencies.md)）、`Class.method` を受け取る `MethodRef`（[0038](0038-compile-time-call-composition.md)）に対応する。通常 class の ctor 制約（クラス型 DI）とは別扱い。
 
 ## パイプライン
 
@@ -36,7 +36,7 @@ Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compil
 ## 採用しないもの
 
 - `@Injectable` / `@Module` によるランタイム DI（[0001](0001-compile-time-di.md)）
-- ユーザー定義デコレータの **`.nx` 内での効果実行**（コンパイル時 VM は別 ADR）
+- 任意の `.nx` コードをコンパイル中に実行する VM
 - struct / トップレベル関数へのデコレータ（MVP）
 
 ## 関連

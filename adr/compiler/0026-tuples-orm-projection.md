@@ -29,7 +29,7 @@ Postgres 公式パッケージが選んだ名前だけ。コンパイラはこ�
 | パッケージ上の概念 | 典型的な型の書き方 |
 |--------------------|-------------------|
 | 接続 | `class Pg { from<Name, Row>(t: PgTable<Name, Row>): PgQuery<Name, Row> }` |
-| テーブル記述 | `let users = Schema.table("users", …)` → `PgTable<"users", Row>` |
+| テーブル記述 | `namespace Tables { const users = Schema.table("users", …); }` → `PgTable<"users", Row>` |
 | 列 | `users.id` → **`Column<"users", int>`** 等（`column.nx` の struct） |
 | チェイン | `pg.from(users).select(users.id, users.name).many()` |
 

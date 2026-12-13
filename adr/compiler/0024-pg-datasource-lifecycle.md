@@ -6,18 +6,16 @@ repos:
 
 - naxus-compiler#pending
 
-[`PgAdapter`](../../naxus-compiler/examples/pg/pg-adapter.nx) の **open / close** をユーザーが `App.run` に書かず、DI bootstrap が呼ぶ（中で [`Pg`](../../naxus-compiler/stdlib/db/pg.nx) の `connect` / `disconnect`）。
+## アプリ共有の provider
 
-## 挙動
+`stdlib/di/lifecycle.nx` の `@Lifecycle()` をアプリ共有の DI class に付ける。`describe()` が起動と終了のメソッド名を `open` と `close` で指定する。どちらも引数なしで `void` または `double` を返し、数値の場合は 0 を成功とする。子スコープへの適用や同じ class への重複宣言は診断する。
 
-`__naxus_user_main` で:
+1. 全 provider のコンストラクタを呼ぶ。
+2. 依存先から順に起動する。途中で失敗したら App.run を省略し、開始済みのものだけを逆順に閉じる。
+3. 全件開始してから App.run を呼ぶ。
+4. 正常終了・失敗のどちらでも開始済みのものを逆順に閉じ、DI 領域を解放する。
 
-1. provider 順に各 class `init`（既存）
-2. **provider 順**に `PgAdapter` がいれば `@PgAdapter_open(ptr %PgAdapter_inst)` を呼ぶ。戻り型が `double` なら 0 が成功。失敗時は `run` / `close` を呼ばずに DI 領域を解放してステータスを返す。`void` の場合は従来通り続行する。
-3. `@App_run(ptr %App_inst)`（既存）
-4. **provider 逆順**に `@PgAdapter_close(ptr %PgAdapter_inst)`
-
-他の I/O holder（将来 `FileStream`）は別 ADR で同型を検討。MVP は **`PgAdapter` 名固定**。
+`examples/pg` と `examples/pg-http` の PgAdapter は明示的に `@Lifecycle()` を宣言する。移行期間の 1 リリースは無指定の PgAdapter に警告を出し、従来の open / close を適用する。明示宣言が優先される。次のリリースで互換処理を撤去する。
 
 ## 前提
 
