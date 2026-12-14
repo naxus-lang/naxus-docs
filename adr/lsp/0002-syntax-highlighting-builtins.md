@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-lsp#d147639
+- naxus-lsp#e1aaa5a
 
 ## 決定
 
@@ -12,7 +12,7 @@ VS Code 用 TextMate 文法（[`editors/vscode/syntaxes/naxus.tmLanguage.json`](
 
 | パターン | スコープ例 |
 |----------|------------|
-| `List` / `Map` の直後 `<` | ジェネリック組み込み型 |
+| `List` / `Map` / `Array` / `Slice` の直後 `<` | ジェネリック組み込み型 |
 | `double` / `int` / `boolean` / `string` / `native` | プリミティブ |
 | `Json` / `Http` / `Kv` / `console` | 組み込み（診断は naxus-syntax、[0001](0001-diagnostics-from-naxus-syntax.md)） |
 | `class` / `struct` / `object` / `namespace` / `function` | 宣言のキーワード |

@@ -87,6 +87,7 @@ repos:
 - [0047 — UTF-8 文字列の位置と字句解析](compiler/0047-string-scalar-index.md)
 - [0048 — 固定幅の数値型とビット演算](compiler/0048-fixed-width-numbers.md)
 - [0049 — 任意精度の decimal と明示的な丸め](compiler/0049-arbitrary-precision-decimal.md)
+- [0050 — 固定長配列と読み取り専用スライス](compiler/0050-arrays-and-slices.md)
 
 ### lsp
 
