@@ -91,6 +91,7 @@ repos:
 - [0051 — 通常のジェネリックメソッドと型引数の推論](compiler/0051-generic-methods-and-inference.md)
 - [0052 — enum と網羅性を検査する match 文](compiler/0052-enums-and-match.md)
 - [0053 — コンパイル工程の計測と LLVM IR の再現性](compiler/0053-deterministic-ir-and-timings.md)
+- [0054 — UTF-8 の文字位置、部分文字列と検索](compiler/0054-utf8-string-operations.md)
 
 ### lsp
 
