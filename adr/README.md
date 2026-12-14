@@ -89,6 +89,8 @@ repos:
 - [0049 — 任意精度の decimal と明示的な丸め](compiler/0049-arbitrary-precision-decimal.md)
 - [0050 — 固定長配列と読み取り専用スライス](compiler/0050-arrays-and-slices.md)
 - [0051 — 通常のジェネリックメソッドと型引数の推論](compiler/0051-generic-methods-and-inference.md)
+- [0052 — enum と網羅性を検査する match 文](compiler/0052-enums-and-match.md)
+- [0053 — コンパイル工程の計測と LLVM IR の再現性](compiler/0053-deterministic-ir-and-timings.md)
 
 ### lsp
 

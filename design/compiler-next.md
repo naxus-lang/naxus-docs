@@ -20,6 +20,8 @@
 | M9.5 | [任意精度の decimal](../adr/compiler/0049-arbitrary-precision-decimal.md) を実装した。中間計算、明示的な丸め、JSON、PostgreSQL の `numeric(36,10)` の往復、除算エラー時の解放と rollback を検証した。 |
 | M10 | [固定長配列と読み取り専用スライス](../adr/compiler/0050-arrays-and-slices.md) を実装した。[パケットの例と検証手順](m10-arrays-and-slices.md) でコピーと借用、範囲外の診断と例外、初期化途中の解放を確認した。 |
 | M11 | [通常のジェネリックメソッドと型引数の推論](../adr/compiler/0051-generic-methods-and-inference.md) を実装した。[使用例と検証手順](m11-generics.md) で具体型ごとの生成数、所有権、記事の JSON 復号、トークンの読み出しを確認した。 |
+| M12 | [enum と網羅性を検査する match](../adr/compiler/0052-enums-and-match.md) を実装した。[記事検索とトークンの例](m12-enums-and-match.md) で、空文字と条件なしの区別、型検査、分岐内の借用、複製と解放を確認した。 |
+| M12.5 | [コンパイル工程の計測と LLVM IR の再現性](../adr/compiler/0053-deterministic-ir-and-timings.md) を実装した。`--timings` で工程を計測し、別プロセス間の出力を比較できる。 |
 
 ## 再検証
 
@@ -27,6 +29,9 @@
 
 ```sh
 mise run check-examples
+mise run check-determinism
+mise run bench-compile
+mise run aot-enums
 mise run aot-bench
 mise run aot-ownership
 mise run aot-returns
@@ -46,6 +51,7 @@ mise exec -- cargo test --workspace --locked -- --ignored --skip pg_handle_lifec
 mise run aot-pg-isolated
 ```
 
+- M12 と M12.5 の `naxus-compiler#f2d3b38` と `naxus-lsp#7ede4e5` でサンプル 28 本の LLVM 検証とプロセス間の IR 比較、通常 196 件、追加 4 件、LSP 25 件が成功した。両 DI 設定で enum の初期化・複製・解放を `-O0` と `-O2` で検証し、一時 PostgreSQL で QueryBus の 4 種類の絞り込みと既存のトランザクションを確認した。
 - M11 の `naxus-compiler#d546ad3` と `naxus-lsp#ac4b7c0` でサンプル 27 本、通常 189 件、追加 4 件、LSP 24 件が成功した。両 DI 設定で `-O0` と `-O2` の AOT テストを行い、復号失敗や構文エラーを含めて追跡対象の未解放数がゼロになることを確認した。一時 PostgreSQL で記事作成、更新、取得、競合、ロールバックも検証した。
 - M10 の `naxus-compiler#0fdf3db` と `naxus-lsp#e1aaa5a` でサンプル 26 本、通常 180 件、追加 4 件、LSP 23 件が成功した。配列の AOT テストは両 DI 設定で `-O0` と `-O2` を検証した。一時 PostgreSQL で記事を挿入した直後の範囲外アクセスによって挿入が取り消されることも確認した。
 - M9・M9.5 の `naxus-compiler#c397800` と `naxus-lsp#a74e221` でサンプル 25 本、通常 178 件、追加 4 件、一時 PostgreSQL での接続・記事・十進数テスト、LSP 22 件が成功した。生成したプログラムと Python の `Decimal` を 85 ケースで照合した。
@@ -55,16 +61,29 @@ mise run aot-pg-isolated
 - `aot-entries` では生成したコールバックを連続して呼ぶ。別途 `examples/interceptors` をループバックに限定して実行し、業務エラー 404 → 正常 200 → 未定義ルート 404 → 正常 200 を確認した。
 - `aot-pg-isolated` は一時 PostgreSQL を Unix ソケットだけで起動する。接続の開閉と正常系、SQL 失敗時の rollback に加え、型付きエラーの変換時点で同一接続から挿入行が消えていることを確認する。
 
-## 今後の計画（M12〜M21）
+### M12.5 の計測結果
+
+2026-12-14 に macOS 上で `mise run bench-compile` を実行した。リリース版のコンパイラで 1 回の予備実行後、別プロセスで 11 回ずつ全体をコンパイルした。表は各工程の中央値で、単位はマイクロ秒。プロセス起動や外部ツールによる最適化・リンクは含まない。列ごとに中央値を求めるため、各工程の合計と total には差が出る。
+
+| 入力 | load | resolve | check | emit | write | total |
+|---|---:|---:|---:|---:|---:|---:|
+| compiler-mini | 834 | 57 | 135 | 407 | 75 | 1,509 |
+| interceptors | 1,046 | 88 | 72 | 371 | 73 | 1,662 |
+| cqrs-strict | 6,039 | 351 | 335 | 1,807 | 108 | 8,675 |
+
+3 例とも `load` が最も長かった。この工程にはファイル探索、読み込み、字句・構文解析、宣言検証が含まれる。差分ビルドを設計するときは、同じ条件で各処理の内訳と再利用できる範囲を測る。
+
+## 今後の計画（M13〜M21）
 
 各段階で RealWorld の記事機能と Naxus 製の字句解析器・構文解析器を併走させる。前者では作成・参照・更新と失敗時の整合性、後者では入力とトークン列・構文木・エラー位置の対応を確認する。初期は小さな入力を固定し、各機能の完成に合わせて対象を増やす。VSA は構成の基本とし、CQRS の採否は機能ごとに決める。
 
 | 段階 | 実装する項目 | 確認する境界 |
 |---|---|---|
-| M12 | enum・パターンマッチ | 網羅性と値の取り出し |
 | M13 | UTF-8 文字列操作の拡張 | バイト位置と文字境界 |
 | M14 | ファイル・ストリーム・ディレクトリ I/O | 部分読み込みと失敗時の解放 |
+| M14.5 | 差分ビルド、依存追跡と永続キャッシュ | ファイル追加・削除、公開型、DI・デコレータ、ジェネリックの変更時に全体ビルドと同じ結果になること |
 | M15 | Naxus の一部を Naxus 自身で解析 | 式・let・メソッドの結果を Rust 版と差分比較 |
+| M15.5 | 並列コンパイルと最適化、大規模ベンチマーク | 並列度による結果の一致、コンパイル時間と生成プログラムの実行時間 |
 | M16 | メモリレイアウトの制御 | サイズ、アラインメント、フィールド位置 |
 | M17 | 安全な参照とポインタ | 寿命の検査と低水準操作の境界 |
 | M18 | カスタムアロケータ | アリーナとプール、確保失敗時の処理 |
