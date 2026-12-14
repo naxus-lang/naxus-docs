@@ -92,6 +92,8 @@ repos:
 - [0052 — enum と網羅性を検査する match 文](compiler/0052-enums-and-match.md)
 - [0053 — コンパイル工程の計測と LLVM IR の再現性](compiler/0053-deterministic-ir-and-timings.md)
 - [0054 — UTF-8 の文字位置、部分文字列と検索](compiler/0054-utf8-string-operations.md)
+- [0055 — ファイル I/O と操作ごとのハンドル所有権](compiler/0055-file-io-and-native-ownership.md)
+- [0056 — 通常の DI メソッドで Interceptor が失敗から復帰する](compiler/0056-method-interceptors.md)
 
 ### lsp
 

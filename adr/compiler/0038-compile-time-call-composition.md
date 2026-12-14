@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#98cd6e0
+- naxus-compiler#f74e311
 
 ## 目的
 
@@ -71,7 +71,7 @@ return result;
 | `tags.length` / `tags[i]` | 件数と 0 始まりの参照。範囲外はコンパイルエラー |
 | `tag.getType()` / `tag.text` | デコレータ定義の ClassRef と、コンストラクタの仮引数名で参照する適用時の値 |
 | `c.hasMethod("open")` | メソッドの有無を調べ、任意のフックを選ぶ |
-| `m.error(h)` | 入口で失敗したときの後始末と[型ごとの変換](0039-method-overloads.md)を登録する |
+| `m.error(h)` | 入口や[通常のメソッド](0056-method-interceptors.md)で失敗したときの後始末と[型ごとの変換](0039-method-overloads.md)を登録する |
 | `m.before(h, ...)` | 対象メソッドの本体に入る前に h を呼ぶ |
 | `m.after(h, ...)` | 対象メソッドが正常に終了するとき、呼び出し元へ戻る直前に h を呼ぶ |
 
@@ -85,7 +85,7 @@ return result;
 
 正常終了時の後処理の指定は `after()` に統一する。本体の戻り式を 1 回評価して結果を保持し、後処理を経てその結果を返す。早期 `return` と `void` の末尾も対象。HTTP 応答の共有領域への書き出しは最後の後処理が終わってから行う。
 
-通常の合成では直接呼び出しを含め、対象メソッドを呼ぶたびに処理が走る。上の例はこの規則に従う。同名の標準ライブラリ版は `describe()` に `scope: "entry"` を指定し、[0036](0036-interceptor-scopes.md) の入口でだけ実行する。正常応答の差し替えやクロージャによる続行制御は扱わない。
+通常の合成では直接呼び出しを含め、対象メソッドを呼ぶたびに処理が走る。上の例はこの規則に従う。同名の標準ライブラリ版は [0056](0056-method-interceptors.md) の `scope: "interceptor"` を指定する。`scope: "entry"` を指定したデコレータは [0036](0036-interceptor-scopes.md) の入口でだけ実行する。正常応答の差し替えやクロージャによる続行制御は扱わない。
 
 ## 検証
 

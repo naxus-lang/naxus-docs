@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#pending
+- naxus-compiler#f74e311
 
 PostgreSQL・ファイル・将来のソケットなど、**OS / C ランタイムが持つハンドル**の共通表層。
 
@@ -22,8 +22,8 @@ PostgreSQL・ファイル・将来のソケットなど、**OS / C ランタイ�
 - 床: [dbms 0001](../dbms/0001-postgresql-libpq-connect.md)
 - 例: `examples/pg/`
 
-## FileStream（予定）
+## 操作ごとのストリーム
 
-holder + lifecycle + 必要なら txn は Postgres と同型で後続。
+`Files` を DI で共有し、`openRead`、`openWrite`、`openText` ごとに独立した object を返す。明示的な `close()` で結果を確認し、所有者の破棄時に管理領域を解放する。途中の throw と早期 return でも取得済みの資源を回収する。[ADR 0055](../compiler/0055-file-io-and-native-ownership.md) に `NativeHandle<T>` と C 側の責務を定める。
 
 表層 README: [naxus-compiler `stdlib/io/README.md`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/io/README.md)。

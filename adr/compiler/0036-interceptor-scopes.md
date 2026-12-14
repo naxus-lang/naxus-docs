@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#86763ed
+- naxus-compiler#f74e311
 
 共通のログは App 全体、監査は特定の Controller 全体、個別の検査は対象メソッドだけに適用できるようにする。これらの範囲は処理を呼び出す場所を決める。インスタンスを共有する寿命は [DI スコープ](0028-di-scope-dependencies.md) が決める。
 
@@ -24,7 +24,7 @@ class Logging {
 
 `@UseInterceptor(LoggingInterceptor)` のように型を利用側で指定する場合は、`constructor(hooks: ClassRef) {}` を宣言し、`this.hooks.before` と `this.hooks.after` を渡す。どちらも同じメソッドへの直接呼び出しになる。
 
-上の規則はメソッドを直接呼んだときも適用される。標準ライブラリの `stdlib/di/use-interceptor.nx` は `describe()` で `scope: "entry"` を宣言する。これにより、同じ `compose` の仕組みで CLI や HTTP の入口に処理を配置できる。
+上の規則はメソッドを直接呼んだときも適用される。標準の `@UseInterceptor` は [0056](0056-method-interceptors.md) で `scope: "interceptor"` に拡張した。以下は CLI・HTTP の入口に適用した場合の規則である。
 
 ### @Logging() からログが出るまで
 
@@ -77,7 +77,7 @@ class UserController {
 | Controller | その Controller が担当する全ルート。手書きの `handle` も対象 |
 | Controller のメソッド | 指定したルートメソッドまたは手書きの `handle` へのディスパッチだけ |
 
-HTTP サーバーの起動・終了は lifecycle が担当する。App の HTTP フックを `Http.serve` の前後で重ねて呼ばない。Service や Controller 内の通常のメソッド呼び出しからフックを再実行しない。
+HTTP サーバーの起動・終了は lifecycle が担当する。App の HTTP フックを `Http.serve` の前後で重ねて呼ばない。Service や Controller 内の通常のメソッド呼び出しから入口のフックを再実行しない。
 
 ## 合成と失敗
 

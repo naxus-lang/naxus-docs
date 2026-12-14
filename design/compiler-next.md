@@ -1,6 +1,6 @@
 # naxus-compiler の開発計画と実施結果
 
-2026-12-14 に `naxus-compiler#9c60cd0` と `naxus-lsp#d147639` を起点として、以下の変更を作業ツリーで検証した。仕様の正本は各 ADR に置く。
+2026-12-15 時点で M14 まで実装・検証済み。次は M14.5 で差分ビルドを実装する。仕様の正本は各 ADR に置く。
 
 ## 実施結果
 
@@ -23,6 +23,7 @@
 | M12 | [enum と網羅性を検査する match](../adr/compiler/0052-enums-and-match.md) を実装した。[記事検索とトークンの例](m12-enums-and-match.md) で、空文字と条件なしの区別、型検査、分岐内の借用、複製と解放を確認した。 |
 | M12.5 | [コンパイル工程の計測と LLVM IR の再現性](../adr/compiler/0053-deterministic-ir-and-timings.md) を実装した。`--timings` で工程を計測し、別プロセス間の出力を比較できる。 |
 | M13 | [UTF-8 の位置変換、部分文字列と検索](../adr/compiler/0054-utf8-string-operations.md) を追加した。[使用例と計測結果](m13-utf8-strings.md) で字句解析のコピー量と記事タイトルの往復を確認した。 |
+| M14 | [型付きハンドルとファイル I/O](../adr/compiler/0055-file-io-and-native-ownership.md) を実装した。[通常の DI メソッドの Interceptor](../adr/compiler/0056-method-interceptors.md) で型の合う代替値を返し、呼び出し元を続行できる。[使用例と検証結果](m14-file-io.md) にディレクトリ操作、文字コード変換、ファイル入力版の構文解析と記事の JSON Lines 出力をまとめた。 |
 
 ## 再検証
 
@@ -38,6 +39,7 @@ mise run aot-bench
 mise run aot-ownership
 mise run aot-returns
 mise run aot-strings
+mise run aot-io
 mise run aot-numeric
 mise run aot-decimal
 mise run aot-arrays
@@ -53,6 +55,7 @@ mise exec -- cargo test --workspace --locked -- --ignored --skip pg_handle_lifec
 mise run aot-pg-isolated
 ```
 
+- M14 の `naxus-compiler#f74e311` と `naxus-lsp#d002a81` で通常 203 件、追加 4 件、LSP 27 件、一時 PostgreSQL の統合テストが成功した。サンプル 34 本を LLVM で検証し、両 DI 配置・両最適化設定で I/O の失敗時を含めて未解放数ゼロを確認した。
 - M13 の `naxus-compiler#3f4b557` と `naxus-lsp#3d5d2e4` で通常 199 件、追加 4 件、LSP 26 件、一時 PostgreSQL の統合テストが成功した。サンプル 29 本を LLVM で検証し、デバッグ版とリリース版のそれぞれで別プロセス間の IR の一致を確認した。
 - M12 と M12.5 の `naxus-compiler#f2d3b38` と `naxus-lsp#7ede4e5` でサンプル 28 本の LLVM 検証とプロセス間の IR 比較、通常 196 件、追加 4 件、LSP 25 件が成功した。両 DI 設定で enum の初期化・複製・解放を `-O0` と `-O2` で検証し、一時 PostgreSQL で QueryBus の 4 種類の絞り込みと既存のトランザクションを確認した。
 - M11 の `naxus-compiler#d546ad3` と `naxus-lsp#ac4b7c0` でサンプル 27 本、通常 189 件、追加 4 件、LSP 24 件が成功した。両 DI 設定で `-O0` と `-O2` の AOT テストを行い、復号失敗や構文エラーを含めて追跡対象の未解放数がゼロになることを確認した。一時 PostgreSQL で記事作成、更新、取得、競合、ロールバックも検証した。
@@ -76,13 +79,12 @@ mise run aot-pg-isolated
 
 3 例とも `load` が最も長かった。この工程にはファイル探索、読み込み、字句・構文解析、宣言検証が含まれる。差分ビルドを設計するときは、同じ条件で各処理の内訳と再利用できる範囲を測る。
 
-## 今後の計画（M14〜M21）
+## 今後の計画（M14.5〜M21）
 
 各段階で RealWorld の記事機能と Naxus 製の字句解析器・構文解析器を併走させる。前者では作成・参照・更新と失敗時の整合性、後者では入力とトークン列・構文木・エラー位置の対応を確認する。初期は小さな入力を固定し、各機能の完成に合わせて対象を増やす。VSA は構成の基本とし、CQRS の採否は機能ごとに決める。
 
 | 段階 | 実装する項目 | 確認する境界 |
 |---|---|---|
-| M14 | ファイル・ストリーム・ディレクトリ I/O | 部分読み込みと失敗時の解放。読み込み境界をまたぐ UTF-8 と、外部入出力時の UTF-16・CP932 変換を検討 |
 | M14.5 | 差分ビルド、依存追跡と永続キャッシュ | ファイル追加・削除、公開型、DI・デコレータ、ジェネリックの変更時に全体ビルドと同じ結果になること |
 | M15 | Naxus の一部を Naxus 自身で解析 | 式・let・メソッドの結果を Rust 版と差分比較 |
 | M15.5 | 並列コンパイルと最適化、大規模ベンチマーク | 並列度による結果の一致、コンパイル時間と生成プログラムの実行時間 |
