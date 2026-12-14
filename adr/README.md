@@ -38,6 +38,7 @@ repos:
 - [0002 — ADR と実装の同期](common/0002-adr-and-implementation-sync.md)
 - [0003 — naxus-syntax のリリース方針](common/0003-naxus-syntax-release-policy.md)
 - [0004 — I/O ストリーム（open / close と DI）](common/0004-io-stream-open-close.md)
+- [0005 — コンパイル速度・実行速度とバックエンドの選択](common/0005-performance-and-backends.md)
 
 ### compiler
 
@@ -94,6 +95,8 @@ repos:
 - [0054 — UTF-8 の文字位置、部分文字列と検索](compiler/0054-utf8-string-operations.md)
 - [0055 — ファイル I/O と操作ごとのハンドル所有権](compiler/0055-file-io-and-native-ownership.md)
 - [0056 — 通常の DI メソッドで Interceptor が失敗から復帰する](compiler/0056-method-interceptors.md)
+- [0057 — import の依存追跡と差分ビルド](compiler/0057-incremental-build.md)
+- [0058 — LLVM の分割コンパイルとオブジェクト再利用](compiler/0058-split-aot.md)
 
 ### lsp
 
