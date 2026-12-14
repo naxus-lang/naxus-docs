@@ -4,9 +4,30 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#9c60cd0
+- naxus-compiler#86763ed
 
-[0016](0016-compile-time-decorators.md) の第一 consumer。ルート定義の**正**は stdlib のデコレータ定義 class が `describe()` で返す文字列定数。コンパイラはクラス名 `Get` / `Post` を登録せず、`method` / `path` / `prefix` / `compose` をルートに変換する。同名でも `describe()` がなければ効果はない。別の名前でも同じ定数なら同じルートになる。`Http.serve`、合成 `handle`、C ランタイムは維持する。
+[0016](0016-compile-time-decorators.md) の `describe()` でルート候補を宣言する。実行時に候補を採用する条件と、すべての候補が外れたときの応答は、アプリ共有の DI class に記述する。これにより独自の URL 規則や応答をライブラリから提供できる。
+
+## リクエストが届くまで
+
+1. コンパイラはデコレータの `method` と `path`、Controller の prefix から候補を収集する。`path` はデコレータのコンストラクタ引数名を指す。`binding: "request"` は HttpRequest 1 個を要求し、`"auto"` はハンドラの宣言に合わせる。HTTP メソッド名から引数を推測しない。
+2. デコレータの `router` がルーターの型名を指定する。Controller の `@UseRouter(T)`、さらに合成先の `@UseRouter(T)` がこの指定を上書きする。`UseRouter` 自体も `routerArg` で ClassRef 引数を示すデコレータである。
+3. 合成した `handle` ごとに 1 種類のルーターを使う。異なるルーターを持つ Controller をまとめるときは合成先に共通のルーターを指定する。コンパイラは委譲先を確定してから DI の依存を追加し、メソッドの型を検査する。
+4. リクエストごとに候補を宣言順に調べ、最初に `matches` が非ゼロを返したハンドラを呼ぶ。全件がゼロなら `fallback` を呼ぶ。[Interceptor](0036-interceptor-scopes.md) の App 層は未一致時にも適用し、Controller 層とメソッド層は選ばれたルートにだけ適用する。
+
+```nx
+@UseRouter(ReportRouter)
+class ReportController {
+  @Get("/list")
+  list() {
+    return new HttpResponse { status: 200.0, body: "reports", contentType: "" };
+  }
+}
+```
+
+`matches(req: HttpRequest, method: string, path: string, parameter: string): double` の最後の引数は `""`、`"int"`、`"string"` のいずれか。標準の `stdlib/http/http-router.nx` は HTTP メソッドとパスを比較し、パラメータがあればランタイムの照合関数を呼ぶ。`fallback(req: HttpRequest): HttpResponse` の標準応答は 404。`examples/routing` は `/export` を `/list` の別名として受け付け、未一致なら 410 を返す。
+
+旧形式の `RouteRole` で `router` を省略した場合は標準の HttpRouter を使う。標準ルーターが import されていない旧コード向けに、ビルド時に同梱した同じ .nx ソースを読み込む。`binding` 省略時は auto となる。従来の独自 POST デコレータでリクエスト引数を必須にするには `binding: "request"` を明記する。
 
 ## stdlib（定義 class）
 
@@ -23,8 +44,7 @@ repos:
 
 - class ごとに HTTP メソッド + パスを収集（メソッド名は `describe()` の `method`。`GET` は `Get` の定数であり、コンパイラの固定名ではない）
 - 手書き **`handle(req: HttpRequest)`** と **同一 class 上の `@Get`** は**排他**
-- ルートが 1 本以上あれば、コンパイラが **`handle(req)` を合成**（AST → 既存 codegen / `FnEmit`）。中身は `naxus_string_eq` による分岐（従来の `HttpMatch` 相当）
-- 不一致時は **404 + `"Not Found"`**（コンパイラ固定）
+- ルートが 1 本以上あれば、コンパイラが **`handle(req)` を合成**（AST → 既存 codegen / `FnEmit`）。候補ごとにルーターの `matches` を呼ぶ
 - `@Get` 付きメソッド: 仮引数なし、`req: HttpRequest` 1 個、またはパス末尾 **`/:name` と同名の `int` / `string` 1 個**（いずれか）。戻りは **`HttpResponse`**（[0014](0014-http-request-response-handler.md)）。`:name` は `naxus_http_route_param_int` / `_string`；一致は `int` 用 `_match_int`（数値のみ）と `string` 用 `_match`。
 - `@Post` 付きメソッド: **`req: HttpRequest` 1 個**・戻り `HttpResponse`。
 - **`@HttpCompose`**: 自身に HTTP デコレータを付けず、ctor 注入された各 controller のルート表を**先勝ち順にマージ**し、合成 `handle` から **`this.<field>.<method>(…)`** で委譲する。

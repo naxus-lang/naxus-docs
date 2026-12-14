@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#3dacfbd
+- naxus-compiler#86763ed
 
 [0008](0008-http-serve-mvp.md) の `handle()` 無引数 + `string` 戻りを **廃止**し、受信モデルを言語に出す。
 
@@ -20,6 +20,8 @@ repos:
 ## ランタイム
 
 [`runtime/naxus_http.c`](https://github.com/naxus-lang/naxus-compiler/blob/main/runtime/naxus_http.c) がリクエスト行をパース → `handle(inst, &req)` → 返却 `HttpResponse` の `status` / `body` / `contentType` で HTTP 応答。`HttpResponse` の戻りはシングルスレッド用 **スクラッチ**にコピー（codegen）。
+
+HTTP のヘッダーと本文が別々に届く場合も、ヘッダー末尾と Content-Length で指定された本文が揃ってからハンドラに渡す。ヘッダーはリクエスト行を含め 2047 バイト、本文は 4095 バイトまで。本文の上限を超えると 413 を返す。受信待ちは 1 回につき 5 秒で打ち切る。チャンク転送は対象外。
 
 ## 付随
 

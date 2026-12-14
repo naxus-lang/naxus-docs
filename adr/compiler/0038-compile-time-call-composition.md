@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#pending（9c60cd0 をベースに作業ツリーで検証）
+- naxus-compiler#86763ed
 
 ## 目的
 
@@ -71,7 +71,7 @@ return result;
 | `tags.length` / `tags[i]` | 件数と 0 始まりの参照。範囲外はコンパイルエラー |
 | `tag.getType()` / `tag.text` | デコレータ定義の ClassRef と、コンストラクタの仮引数名で参照する適用時の値 |
 | `c.hasMethod("open")` | メソッドの有無を調べ、任意のフックを選ぶ |
-| `m.onError(h)` | 入口で失敗したときの後始末または型付きエラー変換を登録する |
+| `m.error(h)` | 入口で失敗したときの後始末と[型ごとの変換](0039-method-overloads.md)を登録する |
 | `m.before(h, ...)` | 対象メソッドの本体に入る前に h を呼ぶ |
 | `m.after(h, ...)` | 対象メソッドが正常に終了するとき、呼び出し元へ戻る直前に h を呼ぶ |
 

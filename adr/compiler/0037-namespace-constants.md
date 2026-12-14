@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#pending（9c60cd0 をベースに作業ツリーで検証）
+- naxus-compiler#de7acbc
 
 従来の `let users = Schema.table(...);` では全ファイルの定数を単一の名前で管理していたため、別ファイルの同名定数が衝突した。定数の所属と利用できる範囲を明示する。
 

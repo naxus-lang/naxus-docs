@@ -12,7 +12,7 @@
 | M3 | [Lifecycle](../adr/compiler/0024-pg-datasource-lifecycle.md) でアプリ共有の provider を依存順に起動し、途中失敗時も開始済みのものを逆順に閉じる。トランザクションの extern をパッケージに移動した。 |
 | M4 | [検証済みの解析結果](../adr/compiler/0004-semantics-in-naxus-syntax.md) を IR 生成に渡す。`naxus check <main.nx>` はファイルを出力せず、`compile` と同じ意味診断を返す。 |
 | M5 | [CLI と LSP の診断](../adr/lsp/0001-diagnostics-from-naxus-syntax.md) に宣言元のファイルと位置を反映した。日本語と絵文字を含む行で UTF-16 の列を確認した。 |
-| 型付きエラー（計画上の M6） | [Interceptor の失敗処理](../adr/compiler/0036-interceptor-scopes.md) として実装した。最も近い型一致の `onError(error)` が HTTP 応答または CLI 終了コードに変換する。 |
+| 型付きエラー（計画上の M6） | [Interceptor の失敗処理](../adr/compiler/0036-interceptor-scopes.md) として実装した。最も近い型一致の `error(e)` が HTTP 応答または CLI 終了コードに変換する。 |
 
 ## 再検証
 
@@ -77,7 +77,7 @@ PostgreSQL への接続と実データでの検証は含まない。`mise run ao
 
 #### M2-2. App・Controller・メソッドの 3 階層で合成する
 
-[0036 の提案とコード例](../adr/compiler/0036-interceptor-scopes.md) に沿って、App 全体、Controller 全体、Controller の各ルートメソッドに Interceptor を指定できるようにする。コンストラクタから注入し、適用する場所を `@UseInterceptor(T)` で選ぶ。`before()` は App → Controller → メソッドの順に実行する。正常終了時は `after()`、失敗時は `onError()` を逆順に実行する。
+[0036 の提案とコード例](../adr/compiler/0036-interceptor-scopes.md) に沿って、App 全体、Controller 全体、Controller の各ルートメソッドに Interceptor を指定できるようにする。コンストラクタから注入し、適用する場所を `@UseInterceptor(T)` で選ぶ。`before()` は App → Controller → メソッドの順に実行する。正常終了時は `after()`、失敗時は `error()` を逆順に実行する。
 
 #### M2-3. トランザクションを共通のフックに移す
 
@@ -112,6 +112,6 @@ import 先の型エラー、デコレータの誤用、Interceptor の注入漏�
 
 ### M6. 型付き throw と Interceptor で業務エラーを扱う
 
-Service は `throw new UserNotFound { userId: id };` のように具体的な所有可能な struct を送出する。通常の戻り型を維持し、M2 の伝播経路へ所有権を移す。Interceptor の `onError(error: UserNotFound)` はエラーを借用し、HTTP では `HttpResponse`、CLI では終了コードを返す。
+Service は `throw new UserNotFound { userId: id };` のように具体的な所有可能な struct を送出する。通常の戻り型を維持し、M2 の伝播経路へ所有権を移す。Interceptor の `error(e: UserNotFound)` はエラーを借用し、HTTP では `HttpResponse`、CLI では終了コードを返す。
 
 **完了条件**は rollback 後にメソッド → Controller → App の順で最も近い型一致の変換を 1 回だけ使い、エラーを 1 回だけ解放すること。未捕捉時は M2 の既定動作に従う。404 へ変換した直後も同じサーバーで正常な要求を処理できることを確認する。

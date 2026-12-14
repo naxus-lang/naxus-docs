@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#pending（9c60cd0 をベースに作業ツリーで検証）
+- naxus-compiler#86763ed
 
 共通のログは App 全体、監査は特定の Controller 全体、個別の検査は対象メソッドだけに適用できるようにする。これらの範囲は処理を呼び出す場所を決める。インスタンスを共有する寿命は [DI スコープ](0028-di-scope-dependencies.md) が決める。
 
@@ -81,10 +81,12 @@ HTTP サーバーの起動・終了は lifecycle が担当する。App の HTTP 
 
 ## 合成と失敗
 
+標準の入口フック名は `before()`、`after()`、`error()` に統一する。引数なしの `error()` は失敗時の後始末を行い、`error(e: T)` は型が一致したときに失敗を応答へ変換する。どちらもデコレータ定義の `target.error(...)` で登録する。
+
 - `before` は App → Controller → メソッドの順。同じ階層ではコンストラクタ引数の順。指定は重ねて書ける。1 経路に同じ Interceptor 型を重複指定したら診断する。
-- 本体を 1 回呼び、成功時は `after`、失敗時は `onError` を逆順に実行する。`before` が失敗したら本体へ進まず、開始済みのものだけを巻き戻す。`before` 省略時はその段階に到達した時点で開始済みとする。
+- 本体を 1 回呼び、成功時は `after`、失敗時は `error` を逆順に実行する。`before` が失敗したら本体へ進まず、開始済みのものだけを巻き戻す。`before` 省略時はその段階に到達した時点で開始済みとする。
 - `@Transactional()` は `order: "innermost"` を宣言し、 `compose` で `TransactionInterceptor` を選ぶ。パッケージ側は適用するメソッドの階層でこの依存を最後に注入し、本体を直接囲む。これにより外側に失敗を渡す前に rollback を済ませる。Service 上の既存宣言は入口へ移す。
-- 型付きエラーを応答に変換するフックは、内側から型が一致した最初の 1 件だけが応答を作る。同じ階層の同型の変換はコンパイルエラー。後始末用の引数なし `onError()` は外側まで実行する。未捕捉なら HTTP 500 または CLI 終了コード 1 とする。
+- [オーバーロード](0039-method-overloads.md) した型付きフックはメソッド → Controller → App の順に探す。各階層で具体型、次に `Error` の順で選び、最初の 1 件だけが応答を作る。同じ階層の同型の変換はコンパイルエラー。後始末用の引数なし `error()` は外側まで実行する。未捕捉なら HTTP 500 または CLI 終了コード 1 とする。
 
 入口での `before()` と `after()` は `void` なら正常終了、`double` なら 0 が成功を表す。開始に失敗した層自身の終了処理は呼ばない。未処理の失敗は CLI では標準エラーに原因を出力し、HTTP では失敗したリクエストのみに 500 を返す。
 
@@ -93,7 +95,7 @@ HTTP サーバーの起動・終了は lifecycle が担当する。App の HTTP 
 `examples/interceptors` の `GET /users/detail` では、次の順で失敗が伝わる。
 
 1. `UserService.find` が `throw new UserNotFound { userId: id };` で具体的な struct の所有権を入口へ移す。成功時の戻り型は `string` のまま維持する。
-2. `UserController.detail` に指定した `NotFound.onError(error: UserNotFound): HttpResponse` が値を借用し、404 応答を作る。CLI の変換は終了コードを `double` で返す。
+2. `UserController.detail` に指定した `NotFound.error(e: UserNotFound): HttpResponse` が値を借用し、404 応答を作る。CLI の変換は終了コードを `double` で返す。
 3. 変換したエラー値を一度だけ破棄し、外側の後始末も実行する。次のリクエストは新しいエラー状態で始まる。
 
 ## コンパイラと検証

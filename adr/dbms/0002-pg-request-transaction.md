@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#pending
+- naxus-compiler#86763ed
 
 [dbms 0001](0001-postgresql-libpq-connect.md) の **`Pg`** 接続に対する **トランザクション境界**とデコレータの意味。
 
@@ -15,7 +15,7 @@ repos:
 - **トランザクション** — [0036](../compiler/0036-interceptor-scopes.md) の入口フックを使う。`TransactionInterceptor` を直接注入し、対象の入口に `@Transactional()` を指定する。複数のフックを指定した場合は、この依存を同じ階層の最後に注入する。
 - **開始** — `before()` が `Pg.begin()` を呼ぶ。非ゼロなら本体とその層の終了処理は走らない。二重開始に失敗した内側が外側の接続を終了することはない。
 - **成功** — `after()` が `Pg.commit()` を呼ぶ。失敗状態の接続には ROLLBACK を発行し、失敗を伝播する。
-- **失敗** — 開始済みの層が `onError()` で `Pg.rollback()` を呼ぶ。外側の型付きエラー変換より先に処理する。
+- **失敗** — 開始済みの層が `error()` で `Pg.rollback()` を呼ぶ。外側の型付きエラー変換より先に処理する。
 - **移行** — Service 側の宣言を外し、CLI は `App.run()`、HTTP は対象ルートに移す。トランザクションの開始と終了を行う extern は `packages/naxus-db-orm/pg-ffi.nx` に置く。
 
 ## HTTP
