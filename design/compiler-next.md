@@ -6,11 +6,7 @@
 
 | 計画 | 実装と確認内容 |
 |---|---|
-| M1 | bench の数値型を修正した。`mise run check-examples
-mise run aot-ownership
-mise run aot-returns
-mise run aot-strings
-mise run aot-compiler-mini` で正常系 17 本の LLVM IR とスコープ違反 1 本の診断を検証する。ベンチマークの終了コードは 8。 |
+| M1 | bench の数値型を修正した。`mise run check-examples` で正常系 17 本の LLVM IR とスコープ違反 1 本の診断を検証する。ベンチマークの終了コードは 8。 |
 | 定数 | [namespace 内の const](../adr/compiler/0037-namespace-constants.md) に移行した。`examples/pg/schema/tables.nx` の `Tables.users` は、ローカル別名からも同じ SQL を生成する。 |
 | M2 | [コンパイル時の呼び出し合成](../adr/compiler/0038-compile-time-call-composition.md) で独自デコレータを定義できる。[App・Controller・メソッドの Interceptor](../adr/compiler/0036-interceptor-scopes.md) と [トランザクション](../adr/dbms/0002-pg-request-transaction.md) を標準ライブラリに実装した。 |
 | M3 | [Lifecycle](../adr/compiler/0024-pg-datasource-lifecycle.md) でアプリ共有の provider を依存順に起動し、途中失敗時も開始済みのものを逆順に閉じる。トランザクションの extern をパッケージに移動した。 |
@@ -20,6 +16,8 @@ mise run aot-compiler-mini` で正常系 17 本の LLVM IR とスコープ違反
 | M7 | [クラス単位の合成](../adr/compiler/0040-class-composition.md) と [任意の DI 依存制約](../adr/compiler/0041-optional-dependency-policies.md) を追加した。通常の DI、直接 DI と自動生成 Bus、厳格な層と PostgreSQL の接続分離を CLI と HTTP で検証した。 |
 | M7.5 | [所有権と初期化](../adr/compiler/0042-ownership-plan.md)、[コレクションの複製](../adr/compiler/0043-collection-value-copy.md)、[HTTP 応答の寿命](../adr/compiler/0045-http-response-lifetime.md) を整理した。 |
 | M8 | [所有する戻り値](../adr/compiler/0044-owned-results.md) を実装し、[記事の作成と更新](../adr/compiler/0046-command-results.md) と [UTF-8 を使った字句解析・構文解析](../adr/compiler/0047-string-scalar-index.md) で検証した。 |
+| M9 | [固定幅の数値型とビット演算](../adr/compiler/0048-fixed-width-numbers.md) を追加した。`examples/numeric` で 48 ビットの値の分解と再構築、`examples/compiler-mini` で `u64` のトークン位置を検証した。 |
+| M9.5 | [任意精度の decimal](../adr/compiler/0049-arbitrary-precision-decimal.md) を実装した。中間計算、明示的な丸め、JSON、PostgreSQL の `numeric(36,10)` の往復、除算エラー時の解放と rollback を検証した。 |
 
 ## 再検証
 
@@ -28,6 +26,12 @@ mise run aot-compiler-mini` で正常系 17 本の LLVM IR とスコープ違反
 ```sh
 mise run check-examples
 mise run aot-bench
+mise run aot-ownership
+mise run aot-returns
+mise run aot-strings
+mise run aot-numeric
+mise run aot-decimal
+mise run aot-compiler-mini
 mise run aot-compose
 mise run aot-entries
 mise run aot-cqrs
@@ -37,18 +41,19 @@ mise exec -- cargo test --workspace --locked -- --ignored --skip pg_handle_lifec
 mise run aot-pg-isolated
 ```
 
+- M9・M9.5 の `naxus-compiler#c397800` と `naxus-lsp#a74e221` でサンプル 25 本、通常 178 件、追加 4 件、一時 PostgreSQL での接続・記事・十進数テスト、LSP 22 件が成功した。生成したプログラムと Python の `Decimal` を 85 ケースで照合した。
+- M9 の作業ツリーでサンプル 24 本、通常 175 件、追加 4 件、一時 PostgreSQL での記事処理と接続テスト、LSP 21 件が成功した。
 - M7.5・M8 の `naxus-compiler#951f656` でサンプル 23 本、通常 172 件、追加 4 件、一時 DB での接続テスト 1 件が成功した。`naxus-lsp#a3a5698` では 20 件が成功した。
 - M7 の `naxus-compiler#98cd6e0` でサンプル 22 本、通常 172 件、追加 4 件、一時 DB での接続テスト 1 件が成功した。`naxus-lsp#071d7ba` で `mise exec -- cargo test --locked --offline` を実行し、19 件が成功した。
 - `aot-entries` では生成したコールバックを連続して呼ぶ。別途 `examples/interceptors` をループバックに限定して実行し、業務エラー 404 → 正常 200 → 未定義ルート 404 → 正常 200 を確認した。
 - `aot-pg-isolated` は一時 PostgreSQL を Unix ソケットだけで起動する。接続の開閉と正常系、SQL 失敗時の rollback に加え、型付きエラーの変換時点で同一接続から挿入行が消えていることを確認する。
 
-## M8 後の計画（未実装分）
+## 今後の計画（M10〜M21）
 
 各段階で RealWorld の記事機能と Naxus 製の字句解析器・構文解析器を併走させる。前者では作成・参照・更新と失敗時の整合性、後者では入力とトークン列・構文木・エラー位置の対応を確認する。初期は小さな入力を固定し、各機能の完成に合わせて対象を増やす。VSA は構成の基本とし、CQRS の採否は機能ごとに決める。
 
 | 段階 | 実装する項目 | 確認する境界 |
 |---|---|---|
-| M9 | u8、i32、u32、i64、u64、f32、明示変換、ビット演算 | 符号、桁あふれ、シフト幅 |
 | M10 | 固定長配列・スライス | 境界検査と借用の寿命 |
 | M11 | ジェネリクスの拡張 | 型推論、単相化、重複生成の抑制 |
 | M12 | enum・パターンマッチ | 網羅性と値の取り出し |
@@ -59,8 +64,11 @@ mise run aot-pg-isolated
 | M17 | 安全な参照とポインタ | 寿命の検査と低水準操作の境界 |
 | M18 | カスタムアロケータ | アリーナとプール、確保失敗時の処理 |
 | M19 | C ABI の拡張 | 構造体の受け渡しと所有者 |
+| M19.5 | [PostgreSQL の C ラッパーを撤廃](../adr/dbms/0004-direct-libpq.md)し、`.nx` から libpq を直接呼び出す | 行から struct への直接変換、結果の寿命、読み取り権限、CLI・HTTP の rollback |
 | M20 | ランタイム依存を最小化した出力 | 独立した入口とリンク依存 |
 | M21 | マルチスレッド・アトミック操作 | 共有状態、同期、終了時の解放 |
+
+固定サイズの `decimal128` は `decimal` の後に別の型として追加する。実装時期は未定。
 
 M8〜M15 で汎用言語としての基盤、M16〜M21 でシステムプログラミングの基盤を整える。OS、DBMS、ゲームエンジン、ECS、Web サーバー、フロントエンドを将来の検証対象とする。
 

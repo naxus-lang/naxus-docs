@@ -85,6 +85,8 @@ repos:
 - [0045 — リクエストごとの HTTP 応答の所有者](compiler/0045-http-response-lifetime.md)
 - [0046 — Command の戻り値と記事更新の整合性](compiler/0046-command-results.md)
 - [0047 — UTF-8 文字列の位置と字句解析](compiler/0047-string-scalar-index.md)
+- [0048 — 固定幅の数値型とビット演算](compiler/0048-fixed-width-numbers.md)
+- [0049 — 任意精度の decimal と明示的な丸め](compiler/0049-arbitrary-precision-decimal.md)
 
 ### lsp
 
@@ -96,3 +98,4 @@ repos:
 - [0001 — PostgreSQL 接続（libpq MVP）](dbms/0001-postgresql-libpq-connect.md)
 - [0002 — リクエスト txn と `@Transactional`](dbms/0002-pg-request-transaction.md)
 - [0003 — Drizzle 型クエリ（パッケージパターン）](dbms/0003-schema-catalog-query-builder.md)
+- [0004 — M19.5 での libpq 直接呼び出し（提案）](dbms/0004-direct-libpq.md)

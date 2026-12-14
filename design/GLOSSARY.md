@@ -84,7 +84,15 @@ DI でインスタンスを共有する寿命の単位。スコープの**種類
 
 ## int（プリミティブ）
 
-符号付き 64bit 整数（LLVM `i64`）。リテラルは小数点のない数値（例: `42`）。`double` とは別型で混算しない。
+符号付き 64 ビット整数。`i64` と同じ型。整数リテラルは通常この型になる。
+
+## 固定幅の数値型
+
+`u8`、`u32`、`u64` は符号なし整数、`i32`、`i64` は符号付き整数。数字はビット幅を表す。浮動小数点数は `f32` が 32 ビット、`double` が 64 ビット。異なる型の間では [明示変換](../adr/compiler/0048-fixed-width-numbers.md) を使う。
+
+## decimal（任意精度の十進数）
+
+`0.1m` のように書く。加減乗算は正確な値を返す。`/` で有限小数にならない場合は `DecimalError` を送出する。丸めが必要な計算は `divide` または `round` に小数桁数と丸め方法を指定する。[演算規則](../adr/compiler/0049-arbitrary-precision-decimal.md)
 
 ## nullable（`field?: T`）
 
@@ -92,11 +100,11 @@ struct フィールドの **`?`**。値が無いことを **`null`** で表す�
 
 ## boolean（プリミティブ）
 
-真偽値。リテラルは `true` / `false`。条件式・`int` / `double` との比較結果に使う。
+真偽値。リテラルは `true` / `false`。条件式や整数同士、`f32` 同士の比較結果に使う。
 
 ## console.log
 
-TypeScript と同様の組み込み。クラス import とは別。引数は 1 個以上の `double`（同一行・スペース区切りで出力）。
+TypeScript と同様の組み込み。クラス import とは別。引数は 1 個以上の数値または `string`。
 
 ## Http（組み込み入口）
 
@@ -140,11 +148,11 @@ Handler はメッセージを受け取って処理するクラス。Bus はメ�
 
 ## List（組み込み）
 
-組み込み **`List<T>`**。`T` は `double` / `int` / `boolean` / `string` / struct。`object` は要素にできない。`add` は末尾へコピーし、`remove` は最初に等しい要素を外して真偽値を返す。`pop` は末尾を移動して返し、空なら停止する。`at` は `T?` で、負の添字は末尾から数える。`list[i]` はコピーで、範囲外は停止する。JSON `[]` は空 List。
+組み込み **`List<T>`**。`T` は 数値 / `boolean` / `string` / struct。`object` は要素にできない。`add` は末尾へコピーし、`remove` は最初に等しい要素を外して真偽値を返す。`pop` は末尾を移動して返し、空なら停止する。`at` は `T?` で、負の添字は末尾から数える。`list[i]` はコピーで、範囲外は停止する。JSON `[]` は空 List。
 
 ## Map（組み込み）
 
-組み込みコレクション。`new Map<string, V> { … }` または struct フィールド **`Map<string, V>`**（キーは string のみ）。`V` は `double` / `int` / `boolean` / `string` / struct。`object` は値にできない。`set` はコピーして格納し、`get` と `delete` は `V?`、`map[key]` はコピーで欠けると停止する。**class import とは別**。実装は runtime（C）。後から `.nx` の std へ移さない方針。
+組み込みコレクション。`new Map<string, V> { … }` または struct フィールド **`Map<string, V>`**（キーは string のみ）。`V` は 数値 / `boolean` / `string` / struct。`object` は値にできない。`set` はコピーして格納し、`get` と `delete` は `V?`、`map[key]` はコピーで欠けると停止する。**class import とは別**。実装は runtime（C）。後から `.nx` の std へ移さない方針。
 
 ## Json.decode
 
