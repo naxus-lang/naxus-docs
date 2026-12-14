@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#86763ed
+- naxus-compiler#98cd6e0
 
 ## 目的
 
@@ -77,7 +77,7 @@ return result;
 
 - デコレータ定義のコンストラクタ引数には `ClassRef` と `MethodRef` を指定できる。たとえば `@Around(Logger.open, Logger.close)` で 2 つのメソッドを直接渡せる。参照はコンパイル時だけ有効。
 - `compose(target: MethodRef)` は適用先ごとに評価する。初期値付き `let`、`if` / `else`、`==` / `!=`、表の操作と定数を使える。選択した分岐だけを評価する。`this` は現在のデコレータの適用を指す。任意の .nx 関数の実行、外部 I/O、他メソッドの書き換えは許可しない。
-- 呼び出し先は対象クラスのコンストラクタに型が一致する直接の依存が 1 件必要。DI に provider を追加しない。フックは可変長・ジェネリックを除く通常のインスタンスメソッドで、追加引数は型が一致する `string` / `int` / `double` / `boolean` の定数。通常の合成ではフックの戻り値を破棄する。入口でのステータス判定と型付き変換は [0036](0036-interceptor-scopes.md) に従う。
+- 呼び出し先は対象クラスのコンストラクタに型が一致する直接の依存が 1 件必要。MethodRef の合成自体は provider を追加しない。[ClassRef の合成](0040-class-composition.md) で先に追加された依存も直接の依存に含む。フックは可変長・ジェネリックを除く通常のインスタンスメソッドで、追加引数は型が一致する `string` / `int` / `double` / `boolean` の定数。通常の合成ではフックの戻り値を破棄する。入口でのステータス判定と型付き変換は [0036](0036-interceptor-scopes.md) に従う。
 
 ## 適用順と境界
 

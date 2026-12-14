@@ -100,7 +100,7 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## 公式スタック Third-party（路線 A）
 
-公式の **ORM / HTTP ルート（`@Get` 等）/ `@Transactional`** は、サードパーティと同様 **`.nx` パッケージを import** して使う。`Pg`・`Table`・`Column` は **Postgres パッケージの型名**であり、コンパイラの予約語・組み込み型ではない（`Header`・`Row` に置き換えても同じ）。**Postgres 接続**は表層で **`Pg` 1 型に集約**し、別 `Connection` 型はアプリに出さない（プールも `Pg` lifecycle；[pg-orm-target-api.md](pg-orm-target-api.md)）。コンパイラ core は **ジェネリクス・型検査・一般 codegen** のみ；ORM 用 catalog / `sem/pg_*` は持たない（[0025](../adr/compiler/0025-generics-monomorph-route-a-orm.md) / [0027](../adr/compiler/0027-official-stack-third-party-route-a.md)）。目標の書き方と実装順は [pg-orm-target-api.md](pg-orm-target-api.md)。
+公式の **ORM / HTTP ルート（`@Get` 等）/ `@Transactional`** は、サードパーティと同様 **`.nx` パッケージを import** して使う。`Pg`・`Table`・`Column` は **Postgres パッケージの型名**であり、コンパイラの予約語・組み込み型ではない（`Header`・`Row` に置き換えても同じ）。通常の接続は `Pg` が担い、[CQRS](../adr/dbms/0002-pg-request-transaction.md) では専用の読み取り窓口も選べる。コンパイラ core は **ジェネリクス・型検査・一般 codegen** のみ；ORM 用 catalog / `sem/pg_*` は持たない（[0025](../adr/compiler/0025-generics-monomorph-route-a-orm.md) / [0027](../adr/compiler/0027-official-stack-third-party-route-a.md)）。目標の書き方と実装順は [pg-orm-target-api.md](pg-orm-target-api.md)。
 
 ## メタデコレータ `@decorator()`
 
@@ -113,6 +113,18 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 ## ClassRef / MethodRef
 
 コンパイル時に class の宣言を指す参照が **ClassRef**、宣言元とメソッドの組を指す参照が **MethodRef**。どちらも実行時のインスタンスを保持しない。
+
+## VSA（Vertical Slice Architecture）
+
+一つの機能に関係する処理を縦にまとめる設計。Naxus のアプリケーション構成の基本とする。
+
+## CQRS（Command Query Responsibility Segregation）
+
+状態を更新する Command と情報を取得する Query の責務を分ける設計。両者で異なるモデルや同一のデータベースを選べる。
+
+## Handler / Bus
+
+Handler はメッセージを受け取って処理するクラス。Bus はメッセージに応じて担当する Handler へ処理を委譲する窓口。
 
 ## compile-time decorator handler
 

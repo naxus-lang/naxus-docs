@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#86763ed
+- naxus-compiler#98cd6e0
 
 [dbms 0001](0001-postgresql-libpq-connect.md) の **`Pg`** 接続に対する **トランザクション境界**とデコレータの意味。
 
@@ -24,10 +24,18 @@ repos:
 
 ## 並列
 
-- MVP: [compiler 0008](../compiler/0008-http-serve-mvp.md) 同様 **単一スレッド**。接続 **1 本**共有。
+- MVP: [compiler 0008](../compiler/0008-http-serve-mvp.md) 同様 **単一スレッド**。更新用の Pg 接続を **1 本**共有。
 - 後続: **接続プール**（**`Pg.connect` / `disconnect` でプール全体**を lifecycle）+ リクエストごとに借りた接続上で txn（**`Pg` DI インスタンスは増やさない**）。表層に Connection 型は出さない（[design/pg-orm-target-api.md](../../design/pg-orm-target-api.md)）。
 
 ## 検証
 
 - `mise run aot-pg-isolated` で一時 DB で正常系と SQL エラー時の rollback を確認する。型付きエラーでは、挿入直後の行数と変換時に同じ接続で数えた行数を比較し、変換に先立って rollback が完了したことを確かめる。
 - 任意: HTTP + Postgres 例（compile-only 可）
+
+## CQRS を選んだ場合
+
+[依存制約](../compiler/0041-optional-dependency-policies.md) を利用する標準例では、同一 PostgreSQL に対して役割の異なる 2 接続を開く。CommandDb は既存の Pg を使う。HTTP ルートまたは CLI の App.run に明示した `@Transactional()` が複数の Command を一括で確定し、失敗時にはまとめて取り消す。
+
+QueryDb は専用ロールで独立して接続する。DB 管理者は対象表への SELECT のみ付与する。接続時にスーパーユーザーと public スキーマの表などへの更新権限を検査し、既定のトランザクションを読み取り専用にする。接続に失敗した場合に Pg へ切り替えない。型付きの列選択と件数取得を提供し、任意の SQL を渡す窓口を設けない。未確定の Command の変更は読めない。直後に必要な値は Command の戻り値を使う。
+
+`mise run aot-pg-isolated` は一時サーバーで参照ロールの INSERT 拒否、書き込みロールの誤設定、列の取得、識別子の引用、未確定行の不可視性、2 件目の throw による全体の rollback を検証する。 HTTP ではソケットを開かずに生成されたコールバックへ順にリクエストを渡し、拒否 409 → 空の状態 200 → 作成 201 → 公開済み 200 と最終的な 2 行を確認する。

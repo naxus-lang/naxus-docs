@@ -77,6 +77,8 @@ repos:
 - [0037 — コンパイル時定数は namespace に宣言する](compiler/0037-namespace-constants.md)
 - [0038 — コンパイル時の参照とメソッド呼び出しの合成](compiler/0038-compile-time-call-composition.md)
 - [0039 — メソッドのオーバーロードと型付きエラーの選択](compiler/0039-method-overloads.md)
+- [0040 — ClassRef による依存の選択と転送メソッドの生成](compiler/0040-class-composition.md)
+- [0041 — .nx で選択する DI 依存制約と CQRS](compiler/0041-optional-dependency-policies.md)
 
 ### lsp
 

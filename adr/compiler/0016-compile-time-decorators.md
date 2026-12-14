@@ -4,7 +4,7 @@ Status: Accepted
 
 repos:
 
-- naxus-compiler#9c60cd0
+- naxus-compiler#98cd6e0
 
 Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compile-time DI・AOT のため、デコレータの**効果**もコンパイルパイプラインで扱う。一方で **Nest 風の見た目**（`@Foo(...)`）と **stdlib / ユーザーによる定義 class** は許可する。
 
@@ -17,13 +17,13 @@ Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compil
 | 適用 | class / method 直前の **`@Name(...)`**（`()` 必須）。`Name` は定義 class 名と一致し、import 推移閉包に含むこと |
 | 効果 | 定義 class の `describe()` が文字列定数で効果の種別を宣言し、同梱の consumer が解釈する。前後の呼び出しは [0038](0038-compile-time-call-composition.md) の `compose(target: MethodRef)` で指定できる |
 | handler 未登録 | handler、`describe()`、`compose` による適用や参照がいずれもないとき **warning** |
-| DI | デコレータは **provider グラフを変えない**（[0001](0001-compile-time-di.md)） |
+| DI | [0040](0040-class-composition.md) の ClassRef による明示的な inject はコンストラクタに依存を追加できる。[0041](0041-optional-dependency-policies.md) の制約はデコレータ定義にも合成できる |
 
 定義 class の ctor はリテラル用の `string` / `double` / `int` / `boolean`（[0018](0018-int-boolean-primitives.md)）と、宣言された class 名を受け取る `ClassRef`（[0028](0028-di-scope-dependencies.md)）、`Class.method` を受け取る `MethodRef`（[0038](0038-compile-time-call-composition.md)）に対応する。通常 class の ctor 制約（クラス型 DI）とは別扱い。
 
 ## パイプライン
 
-`load` → `resolve`（デコレータの収集・適用検証・handler 実行、DI スコープ検査、起動時の DI 閉包の解決）→ `check` → codegen。
+`load` → `resolve`（定義の収集、クラス合成、オーバーロードの準備、適用検証・handler 実行、依存制約と DI スコープの検査、起動時の DI 閉包の解決）→ `check` → codegen。
 
 成果物は `ResolvedDi.decorator_artifacts` と `ResolvedDi.warnings` に載せる。warning は `naxus compile` が `>?` で表示。
 
