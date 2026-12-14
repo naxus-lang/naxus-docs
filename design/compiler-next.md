@@ -19,6 +19,7 @@
 | M9 | [固定幅の数値型とビット演算](../adr/compiler/0048-fixed-width-numbers.md) を追加した。`examples/numeric` で 48 ビットの値の分解と再構築、`examples/compiler-mini` で `u64` のトークン位置を検証した。 |
 | M9.5 | [任意精度の decimal](../adr/compiler/0049-arbitrary-precision-decimal.md) を実装した。中間計算、明示的な丸め、JSON、PostgreSQL の `numeric(36,10)` の往復、除算エラー時の解放と rollback を検証した。 |
 | M10 | [固定長配列と読み取り専用スライス](../adr/compiler/0050-arrays-and-slices.md) を実装した。[パケットの例と検証手順](m10-arrays-and-slices.md) でコピーと借用、範囲外の診断と例外、初期化途中の解放を確認した。 |
+| M11 | [通常のジェネリックメソッドと型引数の推論](../adr/compiler/0051-generic-methods-and-inference.md) を実装した。[使用例と検証手順](m11-generics.md) で具体型ごとの生成数、所有権、記事の JSON 復号、トークンの読み出しを確認した。 |
 
 ## 再検証
 
@@ -33,6 +34,8 @@ mise run aot-strings
 mise run aot-numeric
 mise run aot-decimal
 mise run aot-arrays
+mise run aot-generics
+mise run aot-generic-methods
 mise run aot-compiler-mini
 mise run aot-compose
 mise run aot-entries
@@ -43,6 +46,7 @@ mise exec -- cargo test --workspace --locked -- --ignored --skip pg_handle_lifec
 mise run aot-pg-isolated
 ```
 
+- M11 の `naxus-compiler#d546ad3` と `naxus-lsp#ac4b7c0` でサンプル 27 本、通常 189 件、追加 4 件、LSP 24 件が成功した。両 DI 設定で `-O0` と `-O2` の AOT テストを行い、復号失敗や構文エラーを含めて追跡対象の未解放数がゼロになることを確認した。一時 PostgreSQL で記事作成、更新、取得、競合、ロールバックも検証した。
 - M10 の `naxus-compiler#0fdf3db` と `naxus-lsp#e1aaa5a` でサンプル 26 本、通常 180 件、追加 4 件、LSP 23 件が成功した。配列の AOT テストは両 DI 設定で `-O0` と `-O2` を検証した。一時 PostgreSQL で記事を挿入した直後の範囲外アクセスによって挿入が取り消されることも確認した。
 - M9・M9.5 の `naxus-compiler#c397800` と `naxus-lsp#a74e221` でサンプル 25 本、通常 178 件、追加 4 件、一時 PostgreSQL での接続・記事・十進数テスト、LSP 22 件が成功した。生成したプログラムと Python の `Decimal` を 85 ケースで照合した。
 - M9 の作業ツリーでサンプル 24 本、通常 175 件、追加 4 件、一時 PostgreSQL での記事処理と接続テスト、LSP 21 件が成功した。
@@ -51,13 +55,12 @@ mise run aot-pg-isolated
 - `aot-entries` では生成したコールバックを連続して呼ぶ。別途 `examples/interceptors` をループバックに限定して実行し、業務エラー 404 → 正常 200 → 未定義ルート 404 → 正常 200 を確認した。
 - `aot-pg-isolated` は一時 PostgreSQL を Unix ソケットだけで起動する。接続の開閉と正常系、SQL 失敗時の rollback に加え、型付きエラーの変換時点で同一接続から挿入行が消えていることを確認する。
 
-## 今後の計画（M11〜M21）
+## 今後の計画（M12〜M21）
 
 各段階で RealWorld の記事機能と Naxus 製の字句解析器・構文解析器を併走させる。前者では作成・参照・更新と失敗時の整合性、後者では入力とトークン列・構文木・エラー位置の対応を確認する。初期は小さな入力を固定し、各機能の完成に合わせて対象を増やす。VSA は構成の基本とし、CQRS の採否は機能ごとに決める。
 
 | 段階 | 実装する項目 | 確認する境界 |
 |---|---|---|
-| M11 | ジェネリクスの拡張 | 型推論、単相化、重複生成の抑制 |
 | M12 | enum・パターンマッチ | 網羅性と値の取り出し |
 | M13 | UTF-8 文字列操作の拡張 | バイト位置と文字境界 |
 | M14 | ファイル・ストリーム・ディレクトリ I/O | 部分読み込みと失敗時の解放 |
