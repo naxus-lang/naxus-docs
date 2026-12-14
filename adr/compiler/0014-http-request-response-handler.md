@@ -51,3 +51,7 @@ HTTP のヘッダーと本文が別々に届く場合も、ヘッダー末尾と
 ## 後続
 
 ヘッダの case 保持、非同期クライアント、クエリの URL decode。表層／床の分離方針は [0015](0015-http-surface-map-builtin.md)。
+
+## M7.5・M8 の追記
+
+[リクエストごとの HTTP 応答の所有者](../compiler/0045-http-response-lifetime.md) を参照。

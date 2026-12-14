@@ -79,6 +79,12 @@ repos:
 - [0039 — メソッドのオーバーロードと型付きエラーの選択](compiler/0039-method-overloads.md)
 - [0040 — ClassRef による依存の選択と転送メソッドの生成](compiler/0040-class-composition.md)
 - [0041 — .nx で選択する DI 依存制約と CQRS](compiler/0041-optional-dependency-policies.md)
+- [0042 — 所有権の判定と初期化途中の解放](compiler/0042-ownership-plan.md)
+- [0043 — コレクションを含む値の複製と借用](compiler/0043-collection-value-copy.md)
+- [0044 — 所有する戻り値と呼び出し元の返却領域](compiler/0044-owned-results.md)
+- [0045 — リクエストごとの HTTP 応答の所有者](compiler/0045-http-response-lifetime.md)
+- [0046 — Command の戻り値と記事更新の整合性](compiler/0046-command-results.md)
+- [0047 — UTF-8 文字列の位置と字句解析](compiler/0047-string-scalar-index.md)
 
 ### lsp
 
