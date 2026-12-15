@@ -1,6 +1,6 @@
 # naxus-compiler の開発計画と実施結果
 
-2026-12-16 時点で M15 と M15.5 の初版を実装・検証した。次の計画は M16 のメモリレイアウト制御。仕様の正本は各 ADR に置く。
+2026-12-16 時点で M16 の初版を実装・検証した。次の計画は M17 の安全な参照とポインタ。仕様の正本は各 ADR に置く。
 
 ## 実施結果
 
@@ -27,6 +27,7 @@
 | M14.5 | [直接分割 AOT とオブジェクト再利用](../adr/compiler/0058-split-aot.md) を開発用に採用。[一括 IR・AST の永続キャッシュ](../adr/compiler/0057-incremental-build.md) は実験機能として維持。 |
 | M15 | [Naxus 製の部分構文解析器](../adr/compiler/0059-partial-self-hosting.md) と [List の連続格納](../adr/compiler/0060-contiguous-list-values.md) を実装。 |
 | M15.5 | [並列コンパイル](../adr/compiler/0061-parallel-compilation.md) と [依存関係による配置](../adr/compiler/0062-compilation-unit-partitioning.md) を明示指定で比較できる。 |
+| M16 | [値型の配置](../adr/compiler/0063-value-layout.md)を計算し、サイズ、境界、フィールド位置をコンパイル時に取得できる。C 互換配置と 16 バイトまでの整列指定を追加した。 |
 
 ## 再検証
 
@@ -34,6 +35,9 @@
 
 ```sh
 mise run check-examples
+mise run check-layout
+mise run check-layout-generated
+mise run bench-layout
 mise run check-determinism
 mise run bench-compile
 mise run check-incremental
@@ -266,7 +270,37 @@ bench-graphs の -O2、予備 1 回後 9 回の中央値（ms）。各ケース�
 
 小さいメソッドの反復では DI 順で一括に近づいたが、全例で改善する根拠はない。開発時の既定は hash、4 分割、-O0、逐次。リリースは一括 -O2 を維持する。check-parallel では正常 35 例と異常 1 例で並列度を変えた IR・診断を照合した。一時 PostgreSQL の記事機能は回帰検証に使用し、合成ベンチには含めていない。
 
-## 今後の計画（M16〜M21）
+### M16 の検証
+
+macOS arm64 でコンパイラ 208 件成功、既定除外 5 件、LSP 28 件成功。正常サンプル 36 本、異常系 1 本の診断、IR の再現性、差分キャッシュ、直接分割・外部分割、ThinLTO、並列度変更、セルフホスティング 1,122 件の一致を確認した。配列、enum、object、所有権と返却、I/O、専用の一時 PostgreSQL を用いた記事処理と rollback も再検証した。
+
+- `target/debug/naxus layout examples/layout/main.nx` で Vector のサイズと境界はともに 16、Row はサイズ 48、境界 16、各位置は 0、16、32 になる。ジェネリックな問い合わせ、List の拡張・pop と長さ 0 の配列だけを持つ struct の追加を実行した。
+- `mise run check-layout-generated` は固定シードで 1,000 型を生成し、共有の配置表、LLVM の GEP による位置、C の sizeof・_Alignof・offsetof の 6,390 項目を照合した。16 バイト境界の所有値を含む JSON・enum の成功と失敗も検査し、未解放は 0 件。Linux の i686、x86_64、AArch64 は代表型の Clang 静的検査のみ。32 ビットは計算テストの範囲で、ランタイムの実行は未検証。
+
+#### コンパイルと解析器の実行
+
+35afd5b の release バイナリを別名で保存し、`python3 -B scripts/bench-layout.py --before <旧バイナリ>` で新旧の順を交互に変えて計測した。初回を除く 11 回の中央値。コンパイラ内部の合計時間であり、Clang の最適化やリンクは含まない。
+
+| ソース | M15.5 | M16 |
+|---|---:|---:|
+| compiler-mini/self | 5.855 ms | 5.751 ms |
+| cqrs-strict | 6.137 ms | 6.153 ms |
+| 合成 DI ツリー 5,000 ファイル | 239.803 ms | 244.699 ms |
+
+`python3 -B scripts/bench-self-hosting.py --before <旧バイナリ> <旧naxus_list.c>` で旧版の C 実装と組み合わせ、同じ入力で実行順を交代した。100 メソッドを 100 回解析する時間は旧版 8.865 ms、新版 8.805 ms。プロセスのピーク RSS の中央値は 2,260,992 から 2,293,760 バイトに増えた。Token は 24 バイト、Node は 32 バイトのまま。計測中の負荷によっても差が出るため、コンパイルや実行の一律の高速化は判断できない。
+
+#### 宣言順による容量と実行時間の差
+
+`mise run bench-layout` の Particle は boolean、int、i32、u8 を保持する。生成したプログラムを -O2 で実行し、List に 100 万件追加して全件を読み出し、合計を照合した。両方とも M16 でコンパイルした。初回を除く 11 回の中央値。
+
+| 宣言順 | 要素間隔 | 最終要素領域 | 追加 | 走査 | 返却と解放 |
+|---|---:|---:|---:|---:|---:|
+| boolean、int、i32、u8 | 24 B | 24 MiB | 8.408 ms | 2.344 ms | 0.002 ms |
+| int、i32、boolean、u8 | 16 B | 16 MiB | 6.806 ms | 1.400 ms | 0.002 ms |
+
+最終要素領域は確保容量 1,048,576 要素に間隔を乗じた値。管理領域と拡張中の旧領域は除く。フィールド順は手動で変更した。自動並べ替え、enum タグや AST の ID の縮小は導入していない。packed は M17 の参照規則、16 バイトを超える整列は M18 の確保方法、C 関数の値渡しは M19 で検討する。
+
+## 今後の計画（M17〜M21）
 
 [性能とバックエンドの方針](../adr/common/0005-performance-and-backends.md) に従い、当面は LLVM を継続する。独自 IR の導入と LLVM の置き換えは別々に判断する。今後は実アプリでの編集時の再配置とメモリ使用量を比較する。意味解析の差分化、Rust の red-green 方式による変更の伝播判定、コンパイラの常駐化、独自 IR は計測結果に応じて検討する。
 
@@ -274,7 +308,6 @@ bench-graphs の -O2、予備 1 回後 9 回の中央値（ms）。各ケース�
 
 | 段階 | 実装する項目 | 確認する境界 |
 |---|---|---|
-| M16 | メモリレイアウトの制御 | サイズ、アラインメント、フィールド位置 |
 | M17 | 安全な参照とポインタ | 寿命の検査と低水準操作の境界 |
 | M18 | カスタムアロケータ | アリーナとプール、確保失敗時の処理 |
 | M19 | C ABI の拡張 | 構造体の受け渡しと所有者 |

@@ -101,6 +101,7 @@ repos:
 - [0060 — struct の連続格納](compiler/0060-contiguous-list-values.md)
 - [0061 — ファイル解析と分割 AOT の並列実行](compiler/0061-parallel-compilation.md)
 - [0062 — DI と静的呼び出しによる配置](compiler/0062-compilation-unit-partitioning.md)
+- [0063 — 値型のメモリ配置とコンパイル時の問い合わせ](compiler/0063-value-layout.md)
 
 ### lsp
 
