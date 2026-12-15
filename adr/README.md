@@ -97,6 +97,10 @@ repos:
 - [0056 — 通常の DI メソッドで Interceptor が失敗から復帰する](compiler/0056-method-interceptors.md)
 - [0057 — import の依存追跡と差分ビルド](compiler/0057-incremental-build.md)
 - [0058 — LLVM の分割コンパイルとオブジェクト再利用](compiler/0058-split-aot.md)
+- [0059 — 部分的セルフホスティング](compiler/0059-partial-self-hosting.md)
+- [0060 — struct の連続格納](compiler/0060-contiguous-list-values.md)
+- [0061 — ファイル解析と分割 AOT の並列実行](compiler/0061-parallel-compilation.md)
+- [0062 — DI と静的呼び出しによる配置](compiler/0062-compilation-unit-partitioning.md)
 
 ### lsp
 
