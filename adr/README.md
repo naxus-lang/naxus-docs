@@ -104,6 +104,7 @@ repos:
 - [0063 — 値型のメモリ配置とコンパイル時の問い合わせ](compiler/0063-value-layout.md)
 - [0064 — 明示的な参照と生ポインタの境界](compiler/0064-lexical-references.md)
 - [0065 — 最後の使用までの借用、参照返却、view](compiler/0065-nll-reference-returns-and-views.md)
+- [0066 — 値ごとの確保先、同期アリーナ、固定長プール](compiler/0066-scoped-allocators.md)
 
 ### lsp
 
