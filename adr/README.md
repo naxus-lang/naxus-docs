@@ -105,6 +105,8 @@ repos:
 - [0064 — 明示的な参照と生ポインタの境界](compiler/0064-lexical-references.md)
 - [0065 — 最後の使用までの借用、参照返却、view](compiler/0065-nll-reference-returns-and-views.md)
 - [0066 — 値ごとの確保先、同期アリーナ、固定長プール](compiler/0066-scoped-allocators.md)
+- [0067 — C 関数の呼び出しと外部資源の借用](compiler/0067-c-abi.md)
+- [0068 — 構造体のフィールド展開と型付き投影](compiler/0068-record-fields.md)
 
 ### lsp
 
@@ -116,4 +118,4 @@ repos:
 - [0001 — PostgreSQL 接続（libpq MVP）](dbms/0001-postgresql-libpq-connect.md)
 - [0002 — リクエスト txn と `@Transactional`](dbms/0002-pg-request-transaction.md)
 - [0003 — Drizzle 型クエリ（パッケージパターン）](dbms/0003-schema-catalog-query-builder.md)
-- [0004 — M19.5 での libpq 直接呼び出し（提案）](dbms/0004-direct-libpq.md)
+- [0004 — M19.5 での libpq 直接呼び出し](dbms/0004-direct-libpq.md)

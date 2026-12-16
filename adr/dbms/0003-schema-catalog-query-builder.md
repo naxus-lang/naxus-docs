@@ -30,7 +30,7 @@ repos:
 ## 床（I/O）
 
 - libpq・DS・txn — [0001](0001-postgresql-libpq-connect.md) / [0002](0002-pg-request-transaction.md)。
-- 多行取得の C 床（JSON 等）は **runtime**。どの SQL を送るかは表層パッケージ。
+- SQL と多行取得の変換は [パッケージでの libpq 直接呼び出し](0004-direct-libpq.md)で扱う。
 
 ## 採用しないもの
 

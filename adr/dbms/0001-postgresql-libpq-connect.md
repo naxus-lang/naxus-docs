@@ -2,6 +2,8 @@
 
 Status: Accepted
 
+M19.5 の接続所有と実行経路は [0004](0004-direct-libpq.md) を参照。
+
 repos:
 
 - naxus-compiler#9c60cd0

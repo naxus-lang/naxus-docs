@@ -4,6 +4,10 @@
 
 [コンパイラの開発計画（M1〜M21）](design/compiler-next.md) で実装済みの機能、次のマイルストーン、検証手順を確認できます。
 
+[M19.5 の libpq 直接呼び出し](adr/dbms/0004-direct-libpq.md)と[測定結果](design/compiler-next.md#m195-の検証)を追加しました。
+
+[M19 の C ABI](adr/compiler/0067-c-abi.md) と[実行検証の記録](design/compiler-next.md#m19-の検証)を参照できます。
+
 ## リポジトリ一覧
 
 | リポジトリ | 役割 |

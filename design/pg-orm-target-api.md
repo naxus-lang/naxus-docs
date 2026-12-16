@@ -22,7 +22,7 @@ repos（目標記述の正本）:
 |------|-------------------|--------------|
 | **Drizzle** | スキーマを TS/nx に書く、`from(table).select(cols).many()`、列は `table.column` | TS 実行時クエリビルダ、ランタイム SQL 文字列組立 |
 | **Spring Boot** | サービス層、`@Transactional` 境界、ctor 注入の `Pg` | 実行時 AOP、JDBC をアプリが触る形 |
-| **Nest** | `App` + DI 閉包、`PgAdapter` lifecycle | ランタイム DI コンテナ |
+| **Nest** | `App` + DI 閉包、`Pg` lifecycle | ランタイム DI コンテナ |
 
 コンパイル時に落としたいエラー（Spring/QueryDSL 相当）:
 
@@ -105,50 +105,8 @@ struct PgTable<Name, Row> {
 
 ## stdlib とランタイムの境界
 
-接続とクエリ記述の正本は `naxus-compiler/stdlib/db/pg.nx` と `pg-query.nx`。空メソッド・abort・クラスを装った `native` で代用しない。
+接続の所有者は @Lifecycle を指定した Pg。PgQuery はコンパイル時に SQL と行型を確定し、Pg.queryRows<Row> に委譲する。PgRows が借用した結果を直接 List に変換する。[DBMS ADR 0004](../adr/dbms/0004-direct-libpq.md)を参照。
 
-```nx
-// stdlib/db/pg.nx
-class Pg {
-  private handle: native;
-  constructor(private settings: PgSettings) {}
-  connect() {
-    if (this.handle == null) {
-      this.handle = naxus_pg_connect(this.settings.conninfo());
-    }
-    return this.handle == null ? -1.0 : 0.0;
-  }
-  disconnect() {
-    let result = naxus_pg_close(this.handle);
-    this.handle = null;
-    return result;
-  }
-  from<Name, Row>(table: PgTable<Name, Row>): PgQuery<Name, Row> {
-    return new PgQuery<Name, Row> { pg: this, table: table, columns: "" };
-  }
-  query(sql: string) {
-    return Json.decode(naxus_pg_ds_query_json(this.handle, sql));
-  }
-}
-
-// stdlib/db/pg-query.nx
-object PgQuery<Name, Row> {
-  private pg: Pg;
-  private table: PgTable<Name, Row>;
-  private columns: string;
-  select(...columns: Column<Name, ?>): PgQuery<Name, Row> {
-    this.columns = columns.join(", ");
-    return this;
-  }
-  many() {
-    let sql = "SELECT " + this.columns + " FROM " + this.table.sqlIdentifier;
-    return this.pg.query(sql);
-  }
-}
-```
-
-- **lifecycle** — `PgAdapter.open` は接続の成否を bootstrap に返す。`close` で解放する。
-- **コンパイル時** — 最初はファクトリから列の指定を経て実行メソッドまでを、一つの式だけ対象とする。段数は固定しない。識別子の引用はパッケージの文字列式が行い、コンパイラは定数の連結と列名の結合で SQL を確定する。`PgQuery` は式の間だけ `Pg` 自体を借り、接続ハンドルを保持しない。`Pg.query` はこの式の実行にだけ使用する。
 - **寿命** — ビルダーはコンパイル時に畳み込まれる。結果の `List` は独立した所有値で、式やローカルの寿命に応じて行・文字列も含めて自動解放する（[0032](../adr/compiler/0032-lexical-ownership-and-cleanup.md)）。
 - **実行時** — C に渡すのは接続情報、接続ハンドル、SQL、トランザクション制御値のみ。クラスのレイアウトや行型は渡さない。
 - 表層に **`PgConnection` 型は置かない**（[dbms 0001](../adr/dbms/0001-postgresql-libpq-connect.md)）。
@@ -170,10 +128,10 @@ object PgQuery<Name, Row> {
 | スキーマ | `packages/naxus-db-orm/schema.nx` | `Schema.table`、`Schema.integer`、`Schema.text` |
 | 列ブランド struct | `packages/naxus-db-orm/column.nx` | `Column<Name, Value>` |
 | 接続・チェイン | `stdlib/db/pg.nx`, `pg-query.nx` | `class Pg`、`object PgQuery<Name, Row>` |
-| トランザクション | `stdlib/db/transactional.nx` | `@Transactional`（compile-time；境界は床 txn FFI） |
-| アプリ | `examples/pg/*` | `PgSettings` / `PgAdapter` / `*Service` / `UserRow` |
-| SQL 実行 | `runtime/naxus_pg.c` 等 | libpq、**`naxus_pg_ds_query_json` + JSON**（ORM 成功経路） |
-| スカラー SQL escape | `packages/naxus-db-orm/pg-ffi.nx` | `extern` のみ |
+| トランザクション | `stdlib/db/transactional.nx` | `@Transactional`（入口の Interceptor が管理） |
+| アプリ | `examples/pg/*` | `PgSettings` / `*Service` / `UserRow` |
+| SQL 実行 | `stdlib/db/pg.nx`、`packages/naxus-db-orm/pg-ffi.nx` | libpq の直接呼び出し |
+| 行変換 | `packages/naxus-db-orm/pg-rows.nx` | 型付き変換と JSON 互換出力 |
 
 ---
 
@@ -181,21 +139,12 @@ object PgQuery<Name, Row> {
 
 - スキーマ専用の登録処理とテーブル・列の専用型は廃止した。モジュール定数から具体的な struct を作り、メソッド名は宣言から解決する。列の選択順に匿名行型を構成し、`List<UserRow>` とはフィールド名・型・順序を照合する。
 - `namespace` は定数を作る `return new` に限る。ジェネリック `object` は実行時の値にはせず、ファクトリの戻りを同じ式で読む（[0035](../adr/compiler/0035-expression-generic-object.md)）。クエリ以外の任意のメソッドや、`new` したジェネリック object の保存は未対応。
-- クエリの畳み込みは同じ式の定数評価で行い、呼び出しを固定の 3 段としては見ない。宣言の形を見てクエリだと判定する処理は持たない。行のデコードは投影された行型に対する `Json.decode` で、extern の `native` バッファを `string` にする変換はパッケージが宣言する。関数名はコンパイラにない。トランザクションの開始と終了はデコレータ定義が名指す依存とメソッドである。`PgAdapter` の起動と終了の固定名は残る。方針は [0027](../adr/compiler/0027-official-stack-third-party-route-a.md) を参照。
-
----
-
-## `unsafe` / FFI
-
-- **アプリ**（`PgService`）: `unsafe` 不要。Drizzle/Spring と同様、ドライバは見えない。
-- **パッケージ / stdlib**: `extern function` + `Pg` が所有する `native` 接続ハンドル。
-- **言語キーワード `unsafe`**: パッケージ作者が FFI を安全に包む段階で検討。ORM MVP の前条件ではない。
-
----
+- [フィールド展開](../adr/compiler/0068-record-fields.md)を使って投影行を生成する。トランザクションの開始と終了はデコレータ定義が名指す依存とメソッドである。
+- アプリから unsafe を使用する必要はない。パッケージが列の長さと借用期間を確認し、必要な文字列を複製する。
 
 ## リグレッション
 
-- `mise run nx-pg` — `examples/pg/main.nx` のコンパイル。`mise run aot-pg` はテスト用 DB の `users` を初期化して実行する。
+- `mise run nx-pg` — `examples/pg/main.nx` のコンパイル。`mise run aot-pg-isolated` は一時 DB で検証する。
 - `mise run build` 後の `mise exec -- target/debug/naxus compile examples/pg-http/main.nx` — スカラー SQL + HTTP（別経路）
 
 ---
