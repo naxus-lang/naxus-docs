@@ -5,7 +5,7 @@ Status: Accepted
 repos:
 
 - naxus-lsp#e1aaa5a
-- naxus-lsp#0095dc4
+- naxus-lsp#0cec59e
 
 ## 決定
 

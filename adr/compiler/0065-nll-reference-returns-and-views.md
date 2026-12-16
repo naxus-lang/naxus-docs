@@ -2,7 +2,7 @@
 
 Status: Accepted
 
-repos: [naxus-compiler#798dcc7, naxus-lsp#0095dc4]（M17 着手前の基点。変更は未コミット）
+repos: [naxus-compiler#4435c83, naxus-lsp#0cec59e]
 
 ## 目的
 

@@ -9,8 +9,8 @@ Naxus の開発を継続します。今回は **M18（カスタムアロケー�
 ## 1. 最初に確認するもの
 
 - `naxus-ecosystem` スキルを使用し、各リポジトリの AGENTS.md と README.md を読んでください。作業場所は `/Users/motora/Projects/naxus-lang/` 配下の naxus-docs、naxus-compiler、naxus-lsp です。
-- 3 リポジトリで `git status -sb` と `git log -1 --oneline` を確認してください。**2026-12-16 の引き継ぎ時点で、M17〜M17.6 の実装は compiler の 798dcc7、LSP の 0095dc4 を基点とする未コミットの作業ツリーにあります。** この二つのコミット自体は M16 です。未追跡ファイルも保持し、reset、clean、stash や別の clone への切り替えで作業を失わないでください。
-- compiler の `crates/naxus-syntax/src/sem/{references,liveness}.rs`、`src/codegen/references.rs`、`examples/views/main.nx` と LSP の view 補完を確認してください。後にコミットされている場合は実際の内容を優先してください。実装が見当たらない場合は M16 を M17.6 とみなさず、差分の所在を確認してください。
+- 3 リポジトリで `git status -sb` と `git log -1 --oneline` を確認してください。M17.6 の公開済み基点は [naxus-compiler 4435c83](https://github.com/naxus-lang/naxus-compiler/commit/4435c83) と [naxus-lsp 0cec59e](https://github.com/naxus-lang/naxus-lsp/commit/0cec59e) です。各 main にプッシュ済みです。以後の変更や未追跡ファイルを保持してください。
+- compiler の `crates/naxus-syntax/src/sem/{references,liveness}.rs`、`src/codegen/references.rs`、[view の実行例](https://github.com/naxus-lang/naxus-compiler/tree/4435c83/examples/views) と LSP の view 補完を確認してください。実装が見当たらない場合は、ブランチとコミットを確認してください。
 - [ロードマップと測定値](compiler-next.md)、[用語集](GLOSSARY.md)、[性能方針](../adr/common/0005-performance-and-backends.md)、[DI スコープ](../adr/compiler/0028-di-scope-dependencies.md)、[自動解放](../adr/compiler/0032-lexical-ownership-and-cleanup.md)、[所有権計画](../adr/compiler/0042-ownership-plan.md)、[値コピー](../adr/compiler/0043-collection-value-copy.md)、[List の連続格納](../adr/compiler/0060-contiguous-list-values.md)、[配置](../adr/compiler/0063-value-layout.md)、[参照とポインタ](../adr/compiler/0064-lexical-references.md)、[NLL・参照返却・view](../adr/compiler/0065-nll-reference-returns-and-views.md) を参照してください。
 
 ## 2. 引き継ぐ設計

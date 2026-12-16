@@ -4,7 +4,7 @@ Status: Accepted
 
 借用の終了、返却、view への保存は [ADR 0065](0065-nll-reference-returns-and-views.md) で更新した。
 
-repos: [naxus-compiler#798dcc7, naxus-lsp#0095dc4]（変更前の基点。M17 は未コミット）
+repos: [naxus-compiler#4435c83, naxus-lsp#0cec59e]
 
 ## 目的
 
