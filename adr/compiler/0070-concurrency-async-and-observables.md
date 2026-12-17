@@ -1,6 +1,6 @@
 # 並列実行、非同期処理、イベント配信の役割分担
 
-Status: M21 は [ADR 0072](0072-structured-concurrency.md) で決定。M22 以降は提案。
+Status: M21 は [ADR 0072](0072-structured-concurrency.md) で決定。M21.7〜M22 の初版は [ADR 0073](0073-lexical-functions-and-async.md)。M22.5 以降は提案。
 
 ## 背景
 
@@ -19,4 +19,4 @@ Status: M21 は [ADR 0072](0072-structured-concurrency.md) で決定。M22 以�
 
 ## 各段階で決めること
 
-具体的な構文、Future の開始時点、キャンセルの完了条件、複数購読者に対する借用と複製、配信待ちの上限は各段階で検証して決める。同期処理の性能と依存関係は [性能とバックエンドの方針](../common/0005-performance-and-backends.md)に沿って比較する。
+キャンセルの完了条件、複数購読者に対する借用と複製、配信待ちの上限は各段階で検証して決める。同期処理の性能と依存関係は [性能とバックエンドの方針](../common/0005-performance-and-backends.md)に沿って比較する。
