@@ -107,6 +107,7 @@ repos:
 - [0066 — 値ごとの確保先、同期アリーナ、固定長プール](compiler/0066-scoped-allocators.md)
 - [0067 — C 関数の呼び出しと外部資源の借用](compiler/0067-c-abi.md)
 - [0068 — 構造体のフィールド展開と型付き投影](compiler/0068-record-fields.md)
+- [0069 — 出力の入口、到達可能性、依存制約](compiler/0069-runtime-and-entry.md)
 
 ### lsp
 

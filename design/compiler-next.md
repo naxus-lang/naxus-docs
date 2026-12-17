@@ -517,7 +517,51 @@ M18 の 9f139fb と M19 の release コンパイラを使用。`python3 -B scrip
 
 再測定は旧版の naxus 実行ファイル、stdlib、packages、runtime、examples/pg を pg として保存したディレクトリを NX_PG_BASELINE に指定し、compiler で `mise run aot-pg-isolated` を実行する。旧 C ソースは外部の比較用コピーだけから使用する。
 
-## 今後の計画（M20〜M21）
+## M20 の検証
+
+[ADR 0069](../adr/compiler/0069-runtime-and-entry.md) に通常出力、ホスト用 C ABI、AArch64 ELF、依存制約を記載した。macOS arm64 で検証した。Linux と実機では未検証。
+
+### 再現手順
+
+compiler で `mise run check-m20` を実行する。LLVM、LLD、QEMU の qemu-system-aarch64 が必要。ホストから 1,000 回呼び出し、NULL、Lifecycle の open・close 失敗、その後の正常な 1.0 返却、出力先の保持を確認する。最小オブジェクトは -O0、-O2 とも nm -u が空。AArch64 virt は両条件で未定義シンボルと動的ライブラリ依存がなく、UART に Hello Naxus! を出力した。末尾の ! は起動コードがステータス 0 と戻り値 42 を確認した印である。
+
+compiler の通常 220 件、除外対象の DB 非依存 4 件、LSP 35 件、40 例の llvm-as、差分・分割・ThinLTO、FFI の失敗注入、Arena と Stack の所有権を検証した。DB は `mise run aot-pg-isolated` で一時サーバーだけを使用し、直接取得、権限、トランザクション、CLI と HTTP の rollback を確認した。
+
+### 依存の例
+
+既存の例を Arena、clang -O0 でオブジェクトにし、nm -u の主な直接参照を分類した。Arena の malloc と free は全行共通。C オブジェクトを加えると依存が増える場合がある。例えば JSON は Map と decimal も参照する。
+
+| 例 | 主な直接参照 | 参照なしの例 |
+|---|---|---|
+| bench | Arena のみ | console、文字列 |
+| numeric | console | decimal、List |
+| strings | 文字列、console、エラー報告 | JSON、HTTP |
+| allocators | List、Map、領域、Pool、memcpy | JSON、PG |
+| decimal | decimal、文字列、console | HTTP、PG |
+| json-list | JSON、List、文字列、strlen | HTTP、PG |
+| io | I/O、文字列、memcpy、bzero | HTTP、PG |
+| ffi | demo、C 変換、UTF-8 検査、文字列 | HTTP、PG |
+| http | HTTP、JSON、List、Map、文字列 | PG |
+| pg | libpq、C 変換、List、数値変換、文字列、memcpy | JSON、Map、HTTP |
+
+### 測定結果
+
+変更前に保存した debug コンパイラと M20 の debug コンパイラで、同じソースから一括 IR を生成した。順序を交互に入れ替え、最初の 2 回を除く 12 回の中央値。変更なしの差分はバージョン別のキャッシュを使用。clang -O2 のオブジェクト生成とリンクは最初の 2 回を除く 6 回の中央値。時間は ms、サイズはバイトで、各欄は変更前 → M20。測定後の診断・分割時の宣言処理の調整後も、4 件の一括 IR の内容が同一であることを確認した。
+
+| 例 | CLI 起動から IR 出力 | 差分・変更なし | clang -O2 | IR | オブジェクト |
+|---|---:|---:|---:|---:|---:|
+| pg | 10.892 → 11.631 | 7.134 → 5.887 | 39.126 → 30.473 | 108232 → 63857 | 19568 → 14608 |
+| bench | 3.124 → 3.252 | 2.972 → 2.755 | 13.764 → 13.374 | 9115 → 2617 | 816 → 816 |
+| compiler-mini | 5.677 → 6.442 | 4.564 → 4.381 | 26.105 → 25.804 | 48176 → 39192 | 8024 → 8032 |
+| cqrs-strict | 22.921 → 23.321 | 16.181 → 11.101 | 84.997 → 49.701 | 311536 → 129445 | 49208 → 26640 |
+
+全例で初回 IR 出力は増加した。pg-service.nx の戻り値だけを交互に編集した差分は 16.487 → 15.918 ms。pg は libpq と事前コンパイル済み rt、List をリンクし、旧版だけ JSON、Map を追加した。dead_strip 指定なしのリンクは 23.371 → 23.271 ms、実行ファイルは 79000 → 59064 バイト。コンパイラの最大 RSS の 5 回の中央値は pg が 8454144 → 8503296、cqrs-strict が 10141696 → 10076160 バイト。M19.5 の 500 行取得用コードとは入力が異なる。
+
+実行時間は生成 IR の main 名を測定用に変え、同じ C ドライバから __naxus_user_main を 100 回予熱後、10,000 回呼んだ。両版とも clang -O2、同じ rt と List、標準出力を破棄。順序を入れ替え、先頭 2 回を除く 20 回の中央値。compiler-mini は 7.301 → 7.365 ms、bench は 56.151 → 56.346 ms。どちらも中央値はわずかに増え、測定範囲は重なった。一般的な速度維持の保証には使えない。
+
+別ビルドで scripts/track-alloc.c を使い、予熱込みの 10,100 回を計数した。compiler-mini は両版とも 363600 回、累計 8544600 バイト、ピーク 718 バイト。bench は 10100 回、累計 161600 バイト、ピーク 16 バイト。いずれも終了時の残量は 0。対象は計数した割り当てであり、プロセス全体の使用量は含まない。
+
+## 今後の計画（M21）
 
 [性能とバックエンドの方針](../adr/common/0005-performance-and-backends.md) に従い、当面は LLVM を継続する。独自 IR の導入と LLVM の置き換えは別々に判断する。今後は実アプリでの編集時の再配置とメモリ使用量を比較する。意味解析の差分化、Rust の red-green 方式による変更の伝播判定、コンパイラの常駐化、独自 IR は計測結果に応じて検討する。
 
@@ -525,7 +569,6 @@ M18 の 9f139fb と M19 の release コンパイラを使用。`python3 -B scrip
 
 | 段階 | 実装する項目 | 確認する境界 |
 |---|---|---|
-| M20 | ランタイム依存を最小化した出力 | 独立した入口とリンク依存 |
 | M21 | マルチスレッド・アトミック操作 | 共有状態、同期、終了時の解放 |
 
 固定サイズの `decimal128` は `decimal` の後に別の型として追加する。実装時期は未定。
