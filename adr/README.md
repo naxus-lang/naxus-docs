@@ -112,6 +112,7 @@ repos:
 - [0069 — 出力の入口、到達可能性、依存制約](compiler/0069-runtime-and-entry.md)
 - [0070 — 並列実行、非同期処理、イベント配信の役割分担（提案）](compiler/0070-concurrency-async-and-observables.md)
 - [0071 — DI 経由の定数呼び出しと初期化の削減](compiler/0071-di-constant-folding.md)
+- [0072 — スコープ付きスレッドと並列コレクション操作](compiler/0072-structured-concurrency.md)
 
 ### lsp
 

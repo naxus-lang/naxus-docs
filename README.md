@@ -4,11 +4,11 @@
 
 [言語設計の基本方針](adr/common/0006-language-design-principles.md)では、TypeScript に近い構文、コンパイル時の安全性、未使用時のコストを増やさないことを重視しています。
 
-[コンパイラの開発計画（M1〜M24）](design/compiler-next.md) に M20.6 までの実施結果と検証手順をまとめています。[M21〜M24 の計画](design/compiler-next.md#今後の計画m21m24)では、マルチスレッド、非同期処理、イベント配信、Web・DB 連携を順に扱います。
+[コンパイラの開発計画（M1〜M24）](design/compiler-next.md) に M21.6 までの実施結果と検証手順をまとめています。[M21〜M24 の計画](design/compiler-next.md#今後の計画m21m24)では、マルチスレッド、非同期処理、イベント配信、Web・DB 連携を順に扱います。
 
 [M20.6 の実行ファイル完成までの 8 言語比較](design/compiler-next.md#m206-の検証)、[5 万ファイルの改善結果](design/compiler-next.md#di-の定数伝播後の再測定)、[Rust と Naxus の条件別測定](design/compiler-next.md#rust-と-naxus-のビルド条件別測定)、[M20.5 の統合性能測定](design/compiler-next.md#m205-の検証)、[性能回帰の判定方針](adr/common/0007-performance-measurement.md)を参照できます。
 
-[M20 の入口と依存制約](adr/compiler/0069-runtime-and-entry.md)と[ホスト・ベアメタルの検証と性能測定](design/compiler-next.md#m20-の検証)を参照できます。
+[M21 の並列処理と制約](adr/compiler/0072-structured-concurrency.md)、[M21 の検証](design/compiler-next.md#m21-の検証)、[M20 の入口と依存制約](adr/compiler/0069-runtime-and-entry.md)と[ホスト・ベアメタルの検証と性能測定](design/compiler-next.md#m20-の検証)を参照できます。
 
 [M19.5 の libpq 直接呼び出し](adr/dbms/0004-direct-libpq.md)と[測定結果](design/compiler-next.md#m195-の検証)を参照できます。
 
