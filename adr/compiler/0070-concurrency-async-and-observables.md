@@ -1,6 +1,6 @@
 # 並列実行、非同期処理、イベント配信の役割分担
 
-Status: M21 は [ADR 0072](0072-structured-concurrency.md) で決定。M21.7〜M22 の初版は [ADR 0073](0073-lexical-functions-and-async.md)。M22.5 以降は提案。
+Status: M21 は [ADR 0072](0072-structured-concurrency.md) で決定。M21.7〜M22 の初版は [ADR 0073](0073-lexical-functions-and-async.md)。M22.5 の設計は [ADR 0074](0074-async-io-and-cancellation.md) で決定。M23 以降は提案。
 
 ## 背景
 
