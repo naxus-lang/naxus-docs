@@ -39,6 +39,8 @@ repos:
 - [0003 — naxus-syntax のリリース方針](common/0003-naxus-syntax-release-policy.md)
 - [0004 — I/O ストリーム（open / close と DI）](common/0004-io-stream-open-close.md)
 - [0005 — コンパイル速度・実行速度とバックエンドの選択](common/0005-performance-and-backends.md)
+- [0006 — TypeScript に近い構文とコンパイル時の安全性](common/0006-language-design-principles.md)
+- [0007 — 統合性能測定と回帰の判定](common/0007-performance-measurement.md)
 
 ### compiler
 
@@ -108,6 +110,8 @@ repos:
 - [0067 — C 関数の呼び出しと外部資源の借用](compiler/0067-c-abi.md)
 - [0068 — 構造体のフィールド展開と型付き投影](compiler/0068-record-fields.md)
 - [0069 — 出力の入口、到達可能性、依存制約](compiler/0069-runtime-and-entry.md)
+- [0070 — 並列実行、非同期処理、イベント配信の役割分担（提案）](compiler/0070-concurrency-async-and-observables.md)
+- [0071 — DI 経由の定数呼び出しと初期化の削減](compiler/0071-di-constant-folding.md)
 
 ### lsp
 
