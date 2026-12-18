@@ -5,6 +5,8 @@ Status: Accepted
 repos:
 
 - naxus-compiler#6aaa55c
+- naxus-compiler#62e18be
+- naxus-lsp#1e69b66
 
 ## 構文
 
@@ -18,6 +20,12 @@ struct User {
 - **`?` は optional 型ではなく nullable**（値があるか / `null`）。
 - 言語に **`undefined` はない**。`null` リテラルのみ。
 - **非 nullable フィールド**は struct リテラルで必須。
+
+## M25.1 の再代入
+
+nullable フィールドを読み取ってローカル変数を初期化できる。nullable 型のローカル変数への再代入は、文でも式の内部でも共有の意味解析で拒否する。別の値を使う場合は新しいローカル変数を宣言する。フィールドの初期化、null との比較、非 nullable 型の再代入は従来どおりとする。
+
+M24 では同じ nullable 型の再代入が検査を通過し、IR 生成時に失敗した。正式対応時には null の状態と所有権の更新を含むコード生成を用意し、CLI と LSP の回帰例を同時に変更する。
 
 ## JSON 正規化（`sem/json.rs`）
 

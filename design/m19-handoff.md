@@ -4,7 +4,7 @@ Naxus の開発を継続します。今回は **M19（C ABI の拡張）** の�
 
 ## 最初に確認するもの
 
-- 作業場所は `/Users/motora/Projects/naxus-lang/`。naxus-docs、naxus-compiler、naxus-lsp の AGENTS.md、README.md、`git status -sb`、`git log -1 --oneline` を確認し、既存の編集を保持してください。M18 公開時の main は compiler `9f139fb`、LSP `c57c8ef`、docs `cf76942` です。
+- 作業場所は `~/Projects/naxus-lang/`。naxus-docs、naxus-compiler、naxus-lsp の AGENTS.md、README.md、`git status -sb`、`git log -1 --oneline` を確認し、既存の編集を保持してください。M18 公開時の main は compiler `9f139fb`、LSP `c57c8ef`、docs `cf76942` です。
 - [ロードマップ](compiler-next.md)、[用語集](GLOSSARY.md)、[性能方針](../adr/common/0005-performance-and-backends.md)、[外部資源](../adr/compiler/0055-file-io-and-native-ownership.md)、[値の配置](../adr/compiler/0063-value-layout.md)、[参照](../adr/compiler/0064-lexical-references.md)、[借用と view](../adr/compiler/0065-nll-reference-returns-and-views.md)、[アロケータ](../adr/compiler/0066-scoped-allocators.md) を確認してください。
 - compiler の `crates/naxus-syntax/src/sem/types.rs` の extern 型検査、`sem/di.rs`、`sem/layout/value.rs`、`src/codegen.rs` の宣言・呼び出し生成、`src/codegen/cleanup.rs`、`stdlib/io/io-ffi.nx` を突き合わせてください。宣言、呼び出し、戻り値、解放の各段階で現在何が通るか、小さな例で示してください。
 

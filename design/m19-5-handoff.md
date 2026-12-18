@@ -6,7 +6,7 @@ Naxus の開発を継続します。今回は **M19.5（.nx から libpq を直�
 
 ## 開始時に確認すること
 
-- `/Users/motora/Projects/naxus-lang/` 配下の naxus-docs、naxus-compiler、naxus-lsp の AGENTS.md、README.md、`git status -sb`、`git log -1 --oneline` を確認し、既存の編集を保持してください。
+- `~/Projects/naxus-lang/` 配下の naxus-docs、naxus-compiler、naxus-lsp の AGENTS.md、README.md、`git status -sb`、`git log -1 --oneline` を確認し、既存の編集を保持してください。
 - [M19 の引き継ぎ](m19-handoff.md) は設計前の提案です。M19 完了時の ADR、実装コミット、テストから実際に使える extern 型、所有・借用、エラー処理、対象環境を確定してください。未決の機能は実装済みと仮定せず、M19 へ戻す汎用機能と DB パッケージで扱う処理を分けてください。
 - [ロードマップ](compiler-next.md)、[用語集](GLOSSARY.md)、DBMS ADR [接続](../adr/dbms/0001-postgresql-libpq-connect.md)・[トランザクション](../adr/dbms/0002-pg-request-transaction.md)・[スキーマ](../adr/dbms/0003-schema-catalog-query-builder.md)・[直接呼び出し案](../adr/dbms/0004-direct-libpq.md)、[decimal](../adr/compiler/0049-arbitrary-precision-decimal.md)、[外部資源](../adr/compiler/0055-file-io-and-native-ownership.md)、[領域の寿命](../adr/compiler/0066-scoped-allocators.md) を確認してください。DBMS ADR 0004 は M18 時点で Proposed です。
 

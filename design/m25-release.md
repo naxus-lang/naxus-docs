@@ -1,0 +1,51 @@
+# M25 初回公開計画
+
+[マイルストーン一覧](compiler-next.md#マイルストーン一覧) · [M24 の検証記録](compiler-next.md#m24-の測定) · [M26 以降の計画](compiler-next.md#m26-以降の計画)
+
+**M25.1 Developer Preview を公開した。** [日本語の導入手順](https://github.com/naxus-lang/naxus-compiler/blob/main/README.ja.md) と [検証記録](m25-verification.md) を参照。M25.5 で `v0.1.0-alpha.1` の配布を予定している。
+
+初めて Naxus を使う人が、コンストラクタ DI を使ったプログラムを実行し、続いて HTTP API を起動できることを最初の目標とする。DB を用意せずに両方を試せるようにする。
+
+## 実施順と完了条件
+
+| 段階 | 作業 | 完了を確認する方法 |
+|---|---|---|
+| M25.0 公開範囲 | 公開するリポジトリと履歴、ライセンス、第三者の権利表示を確認。認証情報、個人情報、内部向け資料を点検する | 対象ごとに公開する版とライセンスを記録し、README の手順が非公開のファイルに依存していないことを確認 |
+| M25.1 Developer Preview | 既知の診断不一致を修正。README 冒頭に導入手順、実行例、制限、問題の報告先を置き、回帰検査を CI で実行する | 下記の検証後にソースを公開。ログインしていない利用者が取得し、同じ出力を再現できた時点で初回公開完了 |
+| M25.2 CLI・配布 | インストール、バージョン表示、プロジェクト作成、検査、実行、ネイティブビルドを整える | 配布物と明記した前提ツールだけで、別ディレクトリから新規プロジェクトを作成し、実行結果と終了コードを確認 |
+| M25.3 パッケージ | 標準ライブラリ・公式パッケージの配置とローカル依存の解決を CLI と LSP で揃える | 開発用の隣接リポジトリがない環境で HTTP サンプルが動き、依存先が欠けた場合は同じ import 箇所に診断が出る |
+| M25.4 エディタ | 既存の LSP と VS Code・Cursor 用拡張を組み合わせ、VSIX と導入手順を用意する | 配布版で `.nx` を開き、色分け、補完、定義ジャンプ、保存後の診断と修正後の解除を確認。未対応の項目は明記する |
+| M25.5 Alpha 公開 | `naxus-lang.org` に導入・サンプル・制限事項・報告先を掲載。検証した版のタグ、リリースノート、配布物、チェックサムを公開する | 公式サイトから配布物を取得して整合性を確認し、新規プロジェクトと HTTP API を実行できれば M25 完了 |
+
+## 最初に公開する範囲
+
+- **対象**　Developer Preview の入口は `naxus-compiler` 単体。標準ライブラリ、公式パッケージ、ランタイム、サンプルを含める。初回導入はコンパイラの README だけで完結する。
+- **環境**　まず既存の `mise.toml` が LLVM を固定している macOS Apple Silicon で、空の作業ディレクトリから確認する。Linux はアプリの実行検証とコンパイラの導入検証を区別し、配布対象は実際に導入から確認できた環境に限る。
+- **公開方法**　既存の公開リポジトリの履歴を保持し、main に追加した。コンパイラ・共有解析器・開発用ツール・文書は Apache-2.0、ランタイム・標準ライブラリ・公式パッケージ・サンプルは MIT とする。英日 README に AI の活用と開発者の役割を明記する。Preview の時点で、互換性が変わり得ること、未対応機能、検証済み環境を明記する。
+
+## Developer Preview の HTTP 公開条件
+
+DB なしで DI の出力と終了コード、HTTP 200 と本文 `ok`、正常停止を確認する。macOS で256接続を一斉に開始した場合の失敗は英日 README に記載した既知の制限として扱い、M25.1 の公開条件から外す。通常の HTTP 回帰検査は維持する。Alpha では Linux との比較を含めて調査し、Beta では過負荷時の動作、Stable では本番運用の性能と信頼性の基準を検証する。[再現条件と測定結果](m25-verification.md#http-の未解決事項)を引き継ぐ。
+
+## 公開した版
+
+- [compiler 62e18be](https://github.com/naxus-lang/naxus-compiler/tree/62e18be) に英日 README、ライセンス、診断修正と CI を収録した。
+- [LSP 1e69b66](https://github.com/naxus-lang/naxus-lsp/tree/1e69b66) で同じ診断をテストする。エディタ拡張の配布は M25.4 で行う。
+- 既存のタグと履歴はそのまま保持する。特定版を再現するには通常の clone 後、ビルド前に `git checkout --detach 62e18be` を実行する。
+
+## M25.1 の検証
+
+比較元は M24 の compiler `5f0ff06`、LSP `9aee722`、docs `e80c0fb`。公開候補のコミット、OS・CPU、ツールの版、実行した検査と未検証項目を記録する。
+
+1. **診断を揃える。** `note?: string` を持つ `Row` で `let v = a.note; v = b.note;` を検査する。M24 では `check` が成功し、`compile` が「nullable への代入は MVP 未対応です」で失敗する。[ADR 0021](../adr/compiler/0021-nullable-struct-fields.md) に従い共有の意味解析で拒否する。CLI と LSP の結果が一致する回帰テストを残す。
+2. **初回実行を再現する。** 新しく取得した `naxus-compiler` で `mise trust`、`mise install`、`mise run doctor`、`mise run build`、`mise run aot` の順に実行する。`examples/main.nx` が `naxus` を出力し、終了コードが 0 になることを確認する。
+3. **HTTP を試す。** Python 3 と OpenSSL の libcrypto を用意し、`python3 -B scripts/build-web.py examples/web/main.nx -o out/web/app` でビルドして `out/web/app` を起動する。別の端末から `curl -fsS http://127.0.0.1:19084/api/health` で `ok` が返ることを確認して停止する。
+4. **開発側で回帰を確認する。** compiler の `mise exec -- cargo test --workspace --locked`、`mise run check-examples`、`mise run check-m24` と LSP の `mise run test` を実行する。DB の検証は `mise run aot-web-pg-isolated` を使い、既存 DB を変更しない。実行性能に影響する修正は [共通の測定方針](../adr/common/0007-performance-measurement.md) に沿って M24 と比較する。
+
+## Alpha までの設計事項
+
+- CLI の操作案は `naxus --version`、`naxus new hello`、プロジェクト内での `naxus check`、`naxus run`、`naxus build`。既存の `naxus check <main.nx>` と `naxus compile <main.nx>` を維持する。新しい操作は実装後に利用手順へ反映する。
+- プロジェクト定義は [naxus.toml の提案](../adr/compiler/0006-naxus-toml-proposed.md)を起点に、ルート、`main.nx`、依存の探索順を決める。中央レジストリ、リモート依存のバージョン解決、ライブラリの事前コンパイルは後続候補とする。
+- 配布時は [naxus-syntax のリリース方針](../adr/common/0003-naxus-syntax-release-policy.md)に沿って CLI と LSP が使う解析器の版を揃える。コンパイラ本体の Alpha タグと共有クレートのタグを区別し、組み合わせを記録する。
+
+公式サイトの初版は静的ページで公開できる。Naxus Frontend、自作 DBMS、独自 IDE、全 OS への対応は M25 の完了条件に含めない。
