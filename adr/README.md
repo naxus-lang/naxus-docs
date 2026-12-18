@@ -115,6 +115,7 @@ repos:
 - [0072 — スコープ付きスレッドと並列コレクション操作](compiler/0072-structured-concurrency.md)
 - [0073 — 分割代入、関数型と単一スレッドの非同期処理](compiler/0073-lexical-functions-and-async.md)
 - [0074 — 非同期 I/O、タイマー、キャンセルと非同期列挙](compiler/0074-async-io-and-cancellation.md)
+- [0075 — イベント配信と購読の寿命](compiler/0075-reactive-subscriptions.md)
 
 ### lsp
 

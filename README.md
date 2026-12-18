@@ -4,7 +4,7 @@
 
 [言語設計の基本方針](adr/common/0006-language-design-principles.md)では、TypeScript に近い構文、コンパイル時の安全性、未使用時のコストを増やさないことを重視しています。
 
-[コンパイラのマイルストーン一覧](design/compiler-next.md#マイルストーン一覧)に M1〜M24 の進捗をまとめています。[M22.5 の非同期 I/O とキャンセル](adr/compiler/0074-async-io-and-cancellation.md)は初版を実装済みです。[M23〜M24 の計画](design/compiler-next.md#今後の計画m23m24)では、イベント配信と購読管理、DI・Lifecycle との統合、Web・DB 連携を順に扱います。
+[コンパイラのマイルストーン一覧](design/compiler-next.md#マイルストーン一覧)に M1〜M24 の進捗をまとめています。[M23・M23.5 のイベント配信と購読管理](adr/compiler/0075-reactive-subscriptions.md)では並行配信、キャンセル、時間演算子、スレッド間転送、アリーナと DI 連携を実装しました。[配信の6言語比較と最適化](design/compiler-next.md#m23m235-の測定)も掲載しています。[実装範囲と残課題](design/compiler-next.md#今後の計画m23m24)を掲載しています。
 
 [M20.6 の実行ファイル完成までの 8 言語比較](design/compiler-next.md#m206-の検証)、[5 万ファイルの改善結果](design/compiler-next.md#di-の定数伝播後の再測定)、[Rust と Naxus の条件別測定](design/compiler-next.md#rust-と-naxus-のビルド条件別測定)、[M20.5 の統合性能測定](design/compiler-next.md#m205-の検証)、[性能回帰の判定方針](adr/common/0007-performance-measurement.md)を参照できます。
 
