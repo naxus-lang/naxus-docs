@@ -116,6 +116,7 @@ repos:
 - [0073 — 分割代入、関数型と単一スレッドの非同期処理](compiler/0073-lexical-functions-and-async.md)
 - [0074 — 非同期 I/O、タイマー、キャンセルと非同期列挙](compiler/0074-async-io-and-cancellation.md)
 - [0075 — イベント配信と購読の寿命](compiler/0075-reactive-subscriptions.md)
+- [0076 — HTTP アプリケーションと配信](compiler/0076-web-application.md)
 
 ### lsp
 
@@ -128,3 +129,4 @@ repos:
 - [0002 — リクエスト txn と `@Transactional`](dbms/0002-pg-request-transaction.md)
 - [0003 — Drizzle 型クエリ（パッケージパターン）](dbms/0003-schema-catalog-query-builder.md)
 - [0004 — M19.5 での libpq 直接呼び出し](dbms/0004-direct-libpq.md)
+- [0005 — 非同期 PostgreSQL プール](dbms/0005-async-pool.md)
