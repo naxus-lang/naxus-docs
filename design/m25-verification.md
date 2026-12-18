@@ -1,14 +1,16 @@
 # M25.0〜M25.1 Developer Preview 検証記録
 
-[compiler 62e18be](https://github.com/naxus-lang/naxus-compiler/tree/62e18be) と [LSP 1e69b66](https://github.com/naxus-lang/naxus-lsp/tree/1e69b66) を既存の main に公開した。比較元は compiler `5f0ff06`、LSP `9aee722`。
+[compiler eeaec57](https://github.com/naxus-lang/naxus-compiler/tree/eeaec57) と [LSP 1e69b66](https://github.com/naxus-lang/naxus-lsp/tree/1e69b66) を既存の main に公開した。比較元は compiler `5f0ff06`、LSP `9aee722`。
 
 ## 公開版の確認
 
 認証情報を使わずに GitHub から compiler を新しいディレクトリへ取得し、コミットを照合した。macOS Apple Silicon で README の手順を実行し、`doctor: OK`、`naxus`、終了0、正常系54例、依存23件の照合、HTTP 200 と本文 `ok`、サーバーの正常停止を確認した。ローカルでは既存のツールキャッシュを使用した。
 
+[初回の CI](https://github.com/naxus-lang/naxus-compiler/actions/runs/50341665146) で Xcode の clang を直接起動すると SDK の標準ヘッダーが見つからず、HTTP サンプルのビルドに失敗した。[修正版の CI](https://github.com/naxus-lang/naxus-compiler/actions/runs/50342424665) では macOS の既定コマンドを `xcrun --sdk macosx clang` に変更し、明示した CC は維持した。修正版を再度匿名取得し、SDKROOT と CC を未設定にして HTTP 200 と本文 `ok` を確認した。
+
 ## 公開前の確認
 
-- ローカルで検証した597ファイルは公開コミットと内容とモードが一致した。公開コミットは既存の AGENTS.md と docs/README.md も保持している。
+- ローカルで検証した597ファイルは初回コミット `62e18be` と内容とモードが一致した。既存の AGENTS.md と docs/README.md も保持した。
 - 公開前に機密情報のパターンと導入リンクを点検した。履歴の書き換えは行っていない。
 - Rust 依存23件の版を Cargo.lock と照合。依存元 manifest のライセンスは MIT が1件、MIT または Apache-2.0 が21件、さらに Unicode-3.0 を要求するものが1件。オプションの比較用クレートは別記。依存ソースや外部バイナリは同梱しない。初期の Kaleidoscope JIT デモは履歴上 `71d7bf2` でテキスト IR 出力に移行した。第三者由来コードと著作権者の最終確認、将来のバイナリ配布時の権利表示は別途必要。
 

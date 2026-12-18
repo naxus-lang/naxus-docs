@@ -29,9 +29,9 @@ DB なしで DI の出力と終了コード、HTTP 200 と本文 `ok`、正常�
 
 ## 公開した版
 
-- [compiler 62e18be](https://github.com/naxus-lang/naxus-compiler/tree/62e18be) に英日 README、ライセンス、診断修正と CI を収録した。
+- [compiler eeaec57](https://github.com/naxus-lang/naxus-compiler/tree/eeaec57) に英日 README、ライセンス、診断修正と CI を収録した。
 - [LSP 1e69b66](https://github.com/naxus-lang/naxus-lsp/tree/1e69b66) で同じ診断をテストする。エディタ拡張の配布は M25.4 で行う。
-- 既存のタグと履歴はそのまま保持する。特定版を再現するには通常の clone 後、ビルド前に `git checkout --detach 62e18be` を実行する。
+- 既存のタグと履歴はそのまま保持する。特定版を再現するには通常の clone 後、ビルド前に `git checkout --detach eeaec57` を実行する。
 
 ## M25.1 の検証
 
