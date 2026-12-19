@@ -22,7 +22,7 @@ M24 で Web サーバーと非同期 PostgreSQL アクセスの初版を実装�
 
 ## M25 初回公開
 
-M25.1 で Developer Preview を公開した。開発者は公開されたソースと README だけでサンプルを実行できる。その後、M25.5 までに配布版を使ってリポジトリの外でアプリを作れるようにする。段階ごとの作業、検証方法、公開判断は [M25 公開計画](m25-release.md) で管理する。
+M25.1 で Developer Preview を公開した。開発者は公開されたソースと README だけでサンプルを実行できる。[M25.2](../adr/compiler/0077-mise-project-cli.md) で mise によるローカル配布試験とプロジェクト CLI を実装した。M25.2.5 で GitHub Releases の下書き作成を自動化し、M25.3 のパッケージ対応と M25.4 のエディタ対応を終えてから Preview バイナリを公開する。M25.5 で公式サイトと Alpha を公開する。段階ごとの作業、検証方法、公開判断は [M25 公開計画](m25-release.md) で管理する。
 
 ## M26 以降の計画
 
@@ -1176,7 +1176,7 @@ PostgreSQL への接続と実データでの検証は含まない。`mise run ao
 - [0024](../adr/compiler/0024-pg-datasource-lifecycle.md) と [common 0004](../adr/common/0004-io-stream-open-close.md) に、対象範囲、複数の provider の順序、途中失敗時の解放、既存アプリの移行方法を記録する。初版の候補はアプリ共有の provider に限定する。
 - `examples/pg` と `examples/pg-http` を `@Lifecycle()` に移行する。明示宣言を優先し、旧 `PgAdapter` は 1 リリースだけ警告付きで従来動作を保つ。次のリリースで固定名処理を撤去する。
 - **完了条件**は依存順に開始し、終了は逆順になること。途中失敗時は `App.run()` を呼ばず、開始済みのものだけを逆順に閉じる。アリーナ配置とスタック配置の両方で検証する。
-- 続く PR で `sem/di.rs` の `inject_pg_externs` と IR の固定宣言を見直し、トランザクションの開始・終了に使う extern を `packages/naxus-db-orm/pg-ffi.nx` へ移す。[旧 PgConnection API](../adr/dbms/0001-postgresql-libpq-connect.md) の互換性は別に扱う。
+- 続く PR で `sem/di.rs` の `inject_pg_externs` と IR の固定宣言を見直し、トランザクションの開始・終了に使う extern を `packages/@naxus/orm/pg-ffi.nx` へ移す。[旧 PgConnection API](../adr/dbms/0001-postgresql-libpq-connect.md) の互換性は別に扱う。
 
 ### M4. 解析結果を共有し、naxus check を追加する
 

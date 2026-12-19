@@ -1,6 +1,8 @@
 # コンパイラは LLVM にリンクしない
 
-Status: Accepted
+Status: Partially superseded by [0079](0079-sdk-llvm.md)
+
+macOS arm64 の build・run・doctor は SDK の LLVM を動的にロードする。Rust のビルド時に直接リンクしない方針と compile の IR 出力は維持する。以下は当初の決定。
 
 repos:
 

@@ -12,10 +12,11 @@
 |---|---|---|
 | M25.0 公開範囲 | 公開するリポジトリと履歴、ライセンス、第三者の権利表示を確認。認証情報、個人情報、内部向け資料を点検する | 対象ごとに公開する版とライセンスを記録し、README の手順が非公開のファイルに依存していないことを確認 |
 | M25.1 Developer Preview | 既知の診断不一致を修正。README 冒頭に導入手順、実行例、制限、問題の報告先を置き、回帰検査を CI で実行する | 下記の検証後にソースを公開。ログインしていない利用者が取得し、同じ出力を再現できた時点で初回公開完了 |
-| M25.2 CLI・配布 | インストール、バージョン表示、プロジェクト作成、検査、実行、ネイティブビルドを整える | 配布物と明記した前提ツールだけで、別ディレクトリから新規プロジェクトを作成し、実行結果と終了コードを確認 |
-| M25.3 パッケージ | 標準ライブラリ・公式パッケージの配置とローカル依存の解決を CLI と LSP で揃える | 開発用の隣接リポジトリがない環境で HTTP サンプルが動き、依存先が欠けた場合は同じ import 箇所に診断が出る |
+| M25.2 CLI・配布 | [mise でのインストール](../adr/compiler/0077-mise-project-cli.md)、バージョン表示、プロジェクト作成、検査、実行、ネイティブビルドを整える | 配布物と明記した前提ツールだけで、別ディレクトリから新規プロジェクトを作成し、実行結果と終了コードを確認 |
+| M25.2.5 配布自動化 | Preview・Alpha 用のタグで GitHub Releases の下書きを生成する | ローカルで SDK 導入、異常系、ノート生成を検証。実際のタグによる検証は M25.4 完了後 |
+| M25.3 パッケージ | [公式パッケージの配置と import](../adr/compiler/0078-official-packages.md)、[naxus.toml と内部パスの解決](../adr/compiler/0080-hierarchical-manifest.md)を CLI と LSP で揃える | 開発用の隣接リポジトリがない環境で HTTP サンプルが動き、依存先が欠けた場合は同じ import 箇所に診断が出る |
 | M25.4 エディタ | 既存の LSP と VS Code・Cursor 用拡張を組み合わせ、VSIX と導入手順を用意する | 配布版で `.nx` を開き、色分け、補完、定義ジャンプ、保存後の診断と修正後の解除を確認。未対応の項目は明記する |
-| M25.5 Alpha 公開 | `naxus-lang.org` に導入・サンプル・制限事項・報告先を掲載。検証した版のタグ、リリースノート、配布物、チェックサムを公開する | 公式サイトから配布物を取得して整合性を確認し、新規プロジェクトと HTTP API を実行できれば M25 完了 |
+| M25.5 Alpha 公開 | `naxus-lang.org` に導入・サンプル・制限事項・報告先を掲載。検証した版のタグ、リリースノート、配布物、チェックサムを公開する | 公式サイトの手順に従い mise で配布物を取得して整合性を確認し、新規プロジェクトと HTTP API を実行できれば M25 完了 |
 
 ## 最初に公開する範囲
 
@@ -42,10 +43,41 @@ DB なしで DI の出力と終了コード、HTTP 200 と本文 `ok`、正常�
 3. **HTTP を試す。** Python 3 と OpenSSL の libcrypto を用意し、`python3 -B scripts/build-web.py examples/web/main.nx -o out/web/app` でビルドして `out/web/app` を起動する。別の端末から `curl -fsS http://127.0.0.1:19084/api/health` で `ok` が返ることを確認して停止する。
 4. **開発側で回帰を確認する。** compiler の `mise exec -- cargo test --workspace --locked`、`mise run check-examples`、`mise run check-m24` と LSP の `mise run test` を実行する。DB の検証は `mise run aot-web-pg-isolated` を使い、既存 DB を変更しない。実行性能に影響する修正は [共通の測定方針](../adr/common/0007-performance-measurement.md) に沿って M24 と比較する。
 
+## M25.2 CLI と mise 配布
+
+[ADR 0077](../adr/compiler/0077-mise-project-cli.md) に従い、mise のみを公式の導入経路とする。バージョンは `0.1.0-preview.1`。CLI と同梱ライブラリの導入は[ローカルの配布物で検証した](m25-2-verification.md)。Preview バイナリの公開と匿名取得は M25.4 完了後に実施する。
+
+- `mise run package-mise` で macOS arm64 のアーカイブと SHA-256 ファイルを out/dist に作成する。
+- `mise run check-m25` で隔離した mise に導入し、チェックサム不一致の拒否、CLI の出力と終了コード、保護対象ファイルの保持、HTTP と外部 C 連携を検証する。
+- 通常の開発では `naxus new hello` で作成し、hello 内から `naxus check`、`naxus run`、`naxus build --release` を実行する。
+
+## M25.2.5 配布自動化と初回公開手順
+
+1. ブランチへの push と PR では通常の CI と `mise run check-release` を実行する。SDK を Actions の成果物としてアップロードしない。ローカルでも同じタスクで下書き作成を模擬できる。
+2. M25.3 の依存解決と M25.4 の VSIX の検証が完了したら、公開対象の README と既知の問題を更新し、main に含まれる検証済みコミットに CLI の版と一致するタグ（初回候補 `v0.1.0-preview.1`）を付けて push する。タグ自体は公開される。
+3. compiler の `.github/workflows/release.yml` が検証を再実行し、GitHub Releases のプレリリース下書きに macOS arm64 の tar.gz と SHA-256 ファイルを添付する。両方を再取得して試験済みのファイルとバイト単位で照合する。版の不一致、タグの移動、同名の下書き・公開版があれば作成を中止する。
+4. 失敗時は公開せず、Actions ログと下書きの状態を確認する。書き込み前の一時障害なら同じ実行を再試行できる。途中まで作成された下書きは担当者が内容を確認して整理する。公開済みの版は上書きせず、新しい版を発行する。
+5. CI 成功後、担当者がタグのコミット、添付物、チェックサム、導入手順、既知の制限を確認し、プレリリースとして手動公開する。認証情報とキャッシュのない環境でノートの mise コマンドを実行し、版、doctor、新規プロジェクト、HTTP API を検証して結果を記録する。
+6. M25.5 では同じ手順で `v0.1.0-alpha.1` を扱い、公式サイトからの導入を確認する。
+
+## Naxus アプリケーションのテスト基盤
+
+### Repository の検証方針
+
+- `src/**/*.test.nx` では Repository 本体を呼び出し、DB 操作の引数に応じてモックが返す値を指定する。例えば検索結果が空のときのエラーや、取得した行の変換を検証する。モックは SQL を解釈せず、PostgreSQL を起動しない。
+- `spec/**/*.spec.nx` では PostgreSQL を使うアプリケーションの外部仕様を、隔離したテスト用 PostgreSQL に接続して検証する。検索条件、制約、トランザクションが結果に反映されることを確認する。
+- 簡易インメモリ SQL エンジンは M25 の対象外とし、Naxus DB の設計時に再検討する。
+
+### M25.3 のテスト実行基盤
+
+[ADR 0081](../adr/compiler/0081-application-tests.md) に配置・実行範囲・モック・計測の決定を記録した。
+`naxus new` が単体テストと仕様テストを生成する。`naxus test --all` は両方を実行し、`--coverage` では単体テストの到達率だけを集計する。
+配布試験では新規プロジェクト、非同期ケース、モック、private 参照の拒否、CLI と HTTP の外部仕様、CI 用の出力を確認する。
+外部パッケージの取得、DB の自動構築、テスト用 SQL エンジンは対象に含めない。
+
 ## Alpha までの設計事項
 
-- CLI の操作案は `naxus --version`、`naxus new hello`、プロジェクト内での `naxus check`、`naxus run`、`naxus build`。既存の `naxus check <main.nx>` と `naxus compile <main.nx>` を維持する。新しい操作は実装後に利用手順へ反映する。
-- プロジェクト定義は [naxus.toml の提案](../adr/compiler/0006-naxus-toml-proposed.md)を起点に、ルート、`main.nx`、依存の探索順を決める。中央レジストリ、リモート依存のバージョン解決、ライブラリの事前コンパイルは後続候補とする。
+- M25.3 で entry の自動検出・明示指定、[paths] とプロジェクト探索を LSP と共有する。ビルド設定は [build] を共通とし、[build.debug] と [build.release] で上書きできる。`[dependencies]` と `[dev-dependencies]` は外部パッケージに限定する。中央レジストリ、リモート依存のバージョン解決、ライブラリの事前コンパイルは後続候補とする。
 - 配布時は [naxus-syntax のリリース方針](../adr/common/0003-naxus-syntax-release-policy.md)に沿って CLI と LSP が使う解析器の版を揃える。コンパイラ本体の Alpha タグと共有クレートのタグを区別し、組み合わせを記録する。
 
 公式サイトの初版は静的ページで公開できる。Naxus Frontend、自作 DBMS、独自 IDE、全 OS への対応は M25 の完了条件に含めない。

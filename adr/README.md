@@ -117,6 +117,11 @@ repos:
 - [0074 — 非同期 I/O、タイマー、キャンセルと非同期列挙](compiler/0074-async-io-and-cancellation.md)
 - [0075 — イベント配信と購読の寿命](compiler/0075-reactive-subscriptions.md)
 - [0076 — HTTP アプリケーションと配信](compiler/0076-web-application.md)
+- [0077 — プロジェクト CLI と mise 配布](compiler/0077-mise-project-cli.md)
+- [0078 — 公式パッケージの統合](compiler/0078-official-packages.md)
+- [0079 — SDK の LLVM バックエンド](compiler/0079-sdk-llvm.md)
+- [0080 — naxus.toml の構成と import の解決](compiler/0080-hierarchical-manifest.md)
+- [0081 — アプリケーションの単体テストと外部仕様テスト](compiler/0081-application-tests.md)
 
 ### lsp
 

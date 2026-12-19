@@ -20,3 +20,7 @@ CLI と共通のフロントエンドが返す宣言元のファイル、行、�
 [M17](../compiler/0064-lexical-references.md) では、借用の競合位置を診断し、開始位置があればメッセージに含める。型注釈のコロンで Ref・MutRef・Ptr を提示する。ドット入力時は共有パーサが型付き参照引数・単純なローカル借用の参照元を特定し、保存済みの宣言からフィールド名を取得する。未保存の型定義や任意の式の型推論までは扱わない。
 
 [ADR 0065](../compiler/0065-nll-reference-returns-and-views.md) の最後の使用と参照返却の診断も共有する。view の型付き引数と new で構築したローカルのフィールドを補完する。
+
+
+M25.3（naxus-compiler#2429de5、naxus-lsp#45ba3e8）では [ADR 0080](../compiler/0080-hierarchical-manifest.md) のマニフェスト探索、entry、パス別名と [ADR 0081](../compiler/0081-application-tests.md) のテスト用エントリを CLI と共有する。
+テストの意味解析には保存済みのファイルを使う。VS Code 拡張から naxus.toml の変更通知を受け、開いているソースの診断を更新する。

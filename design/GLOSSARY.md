@@ -204,7 +204,7 @@ TypeScript と同様の組み込み。クラス import とは別。引数は 1 �
 
 ## デコレータ定義 class
 
-`@decorator()` 付き class。ctor が `@Foo(...)` の引数形の正。効果の種別や呼び出しの前後に置く処理を宣言する。stdlib の `Get` / `Controller` / `Transactional` など。
+`@decorator()` 付き class。ctor が `@Foo(...)` の引数形の正。効果の種別や呼び出しの前後に置く処理を宣言する。公式パッケージの `Get` / `Controller` / `Transactional` など。
 
 ## ClassRef / MethodRef
 

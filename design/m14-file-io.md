@@ -1,13 +1,13 @@
 # M14 — ファイル・ストリーム・ディレクトリ I/O
 
-[ADR 0055](../adr/compiler/0055-file-io-and-native-ownership.md) で外部資源の所有権を定め、[標準ライブラリ](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/io/README.md) に同期 I/O を実装した。検証環境は macOS arm64。
+[ADR 0055](../adr/compiler/0055-file-io-and-native-ownership.md) で外部資源の所有権を定め、[標準ライブラリ](https://github.com/naxus-lang/naxus-compiler/blob/main/packages/@naxus/io/README.md) に同期 I/O を実装した。検証環境は macOS arm64。
 
 ## 1. 利用側での書き方
 
 ### コンパイラの入力をファイルから読む
 
 ```nx
-import { Files } from 'stdlib/io/files';
+import { Files } from '@naxus/io/files';
 import { Lexer } from '../lexer.nx';
 import { Parser } from '../parser.nx';
 
@@ -68,7 +68,7 @@ POSIX の名前付きパイプでも `openRead` と `read` を使える。接続
 
 ## 2. ハンドルと入出力の境界
 
-[io-ffi.nx](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/io/io-ffi.nx) に `@NativeResource("nx_io_release") extern type IoFile;` を置く。`FileReader`、`FileWriter`、`TextReader` はそれぞれ `private handle: NativeHandle<IoFile>` を持つ。`IoStatus` は共通のエラー分類と文字コードの選択を行う状態のない DI サービスである。
+[io-ffi.nx](https://github.com/naxus-lang/naxus-compiler/blob/main/packages/@naxus/io/io-ffi.nx) に `@NativeResource("nx_io_release") extern type IoFile;` を置く。`FileReader`、`FileWriter`、`TextReader` はそれぞれ `private handle: NativeHandle<IoFile>` を持つ。`IoStatus` は共通のエラー分類と文字コードの選択を行う状態のない DI サービスである。
 
 - ハンドルは LLVM の `ptr` 1 個で表す。型タグ用の確保は発生しない。所有する object と C が管理する領域はそれぞれ別に確保する。C の管理領域にはファイル記述子、パス、エラー、必要に応じて変換用バッファや列挙結果を持つ。
 - `IoError` は `operation`、`path`、`kind`、`osCode` を持つ。存在しないパス、既存の名前、権限拒否、無効なパス、閉じた状態、変換失敗、その他を区別する。OS コードがない場合は 0 とする。`error(e: IoError)` で受け取れる。

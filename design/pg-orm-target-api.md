@@ -4,7 +4,7 @@ Status: **設計メモ**。初版で使える `namespace` / `object` とフィ�
 
 repos（目標記述の正本）:
 
-- naxus-compiler `examples/pg/`、`stdlib/db/`、`packages/naxus-db-orm/`
+- naxus-compiler `examples/pg/`、`@naxus/db/`、`@naxus/orm/`
 
 ## 進め方（方針）
 
@@ -38,7 +38,7 @@ repos（目標記述の正本）:
 
 ```nx
 // schema/tables.nx
-import { Schema } from 'packages/naxus-db-orm/schema.nx';
+import { Schema } from '@naxus/orm/schema.nx';
 namespace Tables {
   const users = Schema.table("users", {
     id: Schema.integer(),
@@ -50,7 +50,7 @@ namespace Tables {
 struct UserRow { id: int; name: string; }
 
 // pg-service.nx
-import { Pg } from 'stdlib/db/pg.nx';
+import { Pg } from '@naxus/db/pg.nx';
 import { Tables } from './schema/tables.nx';
 import { UserRow } from './user-row.nx';
 
@@ -103,7 +103,7 @@ struct PgTable<Name, Row> {
 
 ---
 
-## stdlib とランタイムの境界
+## 公式パッケージとランタイムの境界
 
 接続の所有者は @Lifecycle を指定した Pg。PgQuery はコンパイル時に SQL と行型を確定し、Pg.queryRows<Row> に委譲する。PgRows が借用した結果を直接 List に変換する。[DBMS ADR 0004](../adr/dbms/0004-direct-libpq.md)を参照。
 
@@ -125,13 +125,13 @@ struct PgTable<Name, Row> {
 
 | 層 | 置き場 | 責務 |
 |----|--------|------|
-| スキーマ | `packages/naxus-db-orm/schema.nx` | `Schema.table`、`Schema.integer`、`Schema.text` |
-| 列ブランド struct | `packages/naxus-db-orm/column.nx` | `Column<Name, Value>` |
-| 接続・チェイン | `stdlib/db/pg.nx`, `pg-query.nx` | `class Pg`、`object PgQuery<Name, Row>` |
-| トランザクション | `stdlib/db/transactional.nx` | `@Transactional`（入口の Interceptor が管理） |
+| スキーマ | `@naxus/orm/schema.nx` | `Schema.table`、`Schema.integer`、`Schema.text` |
+| 列ブランド struct | `@naxus/orm/column.nx` | `Column<Name, Value>` |
+| 接続・チェイン | `@naxus/db/pg.nx`, `pg-query.nx` | `class Pg`、`object PgQuery<Name, Row>` |
+| トランザクション | `@naxus/db/transactional.nx` | `@Transactional`（入口の Interceptor が管理） |
 | アプリ | `examples/pg/*` | `PgSettings` / `*Service` / `UserRow` |
-| SQL 実行 | `stdlib/db/pg.nx`、`packages/naxus-db-orm/pg-ffi.nx` | libpq の直接呼び出し |
-| 行変換 | `packages/naxus-db-orm/pg-rows.nx` | 型付き変換と JSON 互換出力 |
+| SQL 実行 | `@naxus/db/pg.nx`、`@naxus/orm/pg-ffi.nx` | libpq の直接呼び出し |
+| 行変換 | `@naxus/orm/pg-rows.nx` | 型付き変換と JSON 互換出力 |
 
 ---
 
