@@ -22,7 +22,7 @@ M24 で Web サーバーと非同期 PostgreSQL アクセスの初版を実装�
 
 ## M25 初回公開
 
-M25.1 で Developer Preview を公開した。開発者は公開されたソースと README だけでサンプルを実行できる。[M25.2](../adr/compiler/0077-mise-project-cli.md) で mise によるローカル配布試験とプロジェクト CLI を実装した。M25.2.5 で GitHub Releases の下書き作成を自動化し、M25.3 でプロジェクト設定とテスト基盤、[M25.4](m25-4-verification.md) で SDK への LSP 同梱と VSIX の配布試験を完了した。Preview バイナリの公開は別途実施する。M25.4.5 でエディタにテスト実行ボタンを追加する。M25.5 で公式サイトと Alpha を公開する。段階ごとの作業、検証方法、公開判断は [M25 公開計画](m25-release.md) で管理する。
+M25.1 で Developer Preview を公開した。開発者は公開されたソースと README だけでサンプルを実行できる。[M25.2](../adr/compiler/0077-mise-project-cli.md) で mise によるローカル配布試験とプロジェクト CLI を実装した。M25.2.5 で GitHub Releases の下書き作成を自動化し、M25.3 でプロジェクト設定とテスト基盤、[M25.4](m25-4-verification.md) で SDK への LSP 同梱と VSIX の配布試験を完了した。Preview バイナリの公開は別途実施する。次の M25.5 で公式サイトと Alpha を公開する。段階ごとの作業、検証方法、公開判断は [M25 公開計画](m25-release.md) で管理する。
 
 ## M26 以降の計画
 

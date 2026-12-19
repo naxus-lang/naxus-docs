@@ -16,7 +16,6 @@
 | M25.2.5 配布自動化 | Preview・Alpha 用のタグで GitHub Releases の下書きを生成する | ローカルで SDK 導入、異常系、ノート生成を検証。実際のタグによる検証は M25.4 完了後 |
 | M25.3 パッケージ | [公式パッケージの配置と import](../adr/compiler/0078-official-packages.md)、[naxus.toml と内部パスの解決](../adr/compiler/0080-hierarchical-manifest.md)を CLI と LSP で揃える | 開発用の隣接リポジトリがない環境で HTTP サンプルが動き、依存先が欠けた場合は同じ import 箇所に診断が出る |
 | M25.4 エディタ | [言語サーバーを SDK に同梱](../adr/lsp/0003-sdk-and-vsix.md)し、VS Code と Cursor 用の VSIX を作成する | [最終配布物で検証済み](m25-4-verification.md)。色分け、補完、定義ジャンプ、ホバー、引数ヒント、保存後の診断と解除、再起動を確認 |
-| M25.4.5 エディタからのテスト実行 | 単体テストと仕様テストの実行ボタンを追加する | CLI と同じ対象を選択し、実行結果と失敗箇所を確認できること |
 | M25.5 Alpha 公開 | `naxus-lang.org` に導入・サンプル・制限事項・報告先を掲載。検証した版のタグ、リリースノート、配布物、チェックサムを公開する | 公式サイトの手順に従い mise で配布物を取得して整合性を確認し、新規プロジェクトと HTTP API を実行できれば M25 完了 |
 
 ## 最初に公開する範囲
@@ -78,7 +77,7 @@ DB なしで DI の出力と終了コード、HTTP 200 と本文 `ok`、正常�
 
 ## M25.4 エディタ
 
-[SDK と VSIX の検証記録](m25-4-verification.md) に導入条件と確認した範囲を記載した。SDK に同梱する言語サーバーは CLI と同じ版を表示する。拡張は VS Code と Cursor で共通の VSIX を使う。Marketplace と Open VSX への登録は保留とする。テスト実行ボタンは M25.4.5 で対応する。
+[SDK と VSIX の検証記録](m25-4-verification.md) に導入条件と確認した範囲を記載した。SDK に同梱する言語サーバーは CLI と同じ版を表示する。拡張は VS Code と Cursor で共通の VSIX を使う。Marketplace と Open VSX への登録は保留とする。テストは CLI の `naxus test` と `naxus spec` で実行する。
 
 ## Alpha までの設計事項
 
