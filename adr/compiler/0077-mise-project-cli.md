@@ -2,7 +2,7 @@
 
 Status: Accepted（ローカル配布試験）
 
-repos: [naxus-compiler#2429de5]
+repos: [naxus-compiler#2429de5, naxus-compiler#bd83577, naxus-lsp#f296930]
 
 M25.2 の比較元は naxus-compiler#eeaec57。
 
@@ -10,14 +10,14 @@ M25.2 の比較元は naxus-compiler#eeaec57。
 
 公式のインストール、更新、削除、複数バージョン管理は mise に任せる。独自の管理用ホーム、インストーラー、self コマンドは設けない。
 macOS Apple Silicon 版は先頭に余分なディレクトリを持たない tar.gz と SHA-256 ファイルで構成する。
-実行ファイルは bin/naxus、同じ配布ルートの runtime、packages/@naxus、licenses（[ADR 0078](0078-official-packages.md) で配置を更新） を一組とする。
+[M25.4](../lsp/0003-sdk-and-vsix.md) から実行ファイルは bin/naxus と bin/naxus-lsp、同じ配布ルートの runtime、packages/@naxus、licenses（[ADR 0078](0078-official-packages.md) で配置を更新） を一組とする。
 mise のデータディレクトリやバージョン別の配置をソースに埋め込まない。
 
 開発時の配布試験では mise の [http バックエンド](https://mise.jdx.dev/dev-tools/backends/http.html) でローカルの file URL と SHA-256 を指定する。
 公開時には [github バックエンド](https://mise.jdx.dev/dev-tools/backends/github.html) で naxus-lang/naxus-compiler のリリース資産を取得する。
 プレリリースのタグとアセットを明示して照合し、mise への短縮名登録は前提にしない。公開前のローカル試験だけでは GitHub Releases からの取得を保証しない。
 
-M25.2.5 では Preview と Alpha のタグから検証済み SDK と SHA-256 を添付した下書きまで自動生成する。依存解決とエディタの動作確認を終えてから一般配布を始めるため、初回タグは M25.4 完了後とし、公開は担当者が手動で行う。[公開手順](../../design/m25-release.md) を参照する。
+M25.2.5 では Preview と Alpha のタグから検証済み SDK と SHA-256 を添付した下書きまで自動生成する。M25.4 からは VSIX とその SHA-256 を加えた計 4 ファイルを照合する。依存解決とエディタの動作確認を終えてから一般配布を始めるため、初回タグは M25.4 完了後とし、公開は担当者が手動で行う。[公開手順](../../design/m25-release.md) を参照する。
 
 ## M25.2 当時のプロジェクト
 

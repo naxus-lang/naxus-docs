@@ -127,6 +127,7 @@ repos:
 
 - [0001 — 診断は naxus-syntax のみ](lsp/0001-diagnostics-from-naxus-syntax.md)
 - [0002 — 構文ハイライト（組み込み・List/Map）](lsp/0002-syntax-highlighting-builtins.md)
+- [0003 — SDK 同梱の言語サーバーと VSIX](lsp/0003-sdk-and-vsix.md)
 
 ### dbms
 
