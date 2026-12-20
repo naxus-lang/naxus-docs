@@ -28,4 +28,4 @@ Pg 自身が @Lifecycle を持つ。サンプルの PgAdapter と固定名によ
 - PgQuery.many、QueryRows.many、型付きの絞り込みと RETURNING は PGresult から直接変換する。query、boundRows、rows、whereEqual、returning は文字列 API として維持し、NULL を JSON null として出力する。
 - トランザクションは入口の Interceptor が管理する。入れ子の begin は -2、失敗状態での commit は rollback して -1 とする。QueryDb に任意 SQL の実行 API は公開しない。
 
-[測定と検証](../../design/compiler-next.md#m195-の検証)を参照。
+[測定と検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m195-の検証)を参照。

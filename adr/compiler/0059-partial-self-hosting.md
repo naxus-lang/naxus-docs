@@ -6,7 +6,7 @@ repos: [naxus-compiler#35afd5b, naxus-compiler#328b7b0]
 
 ## 決定
 
-以下は M15 時点の対応範囲です。M25.6.7a〜7c で [ADR 0082](0082-compiler-boundaries.md#テストとセルフホスティング) に沿って比較対象を [実装ファイル全体](../../design/m25-6-architecture.md#部分的セルフホスティング) に広げました。現在の ParseSession は位置と解析の深さ、式の高さを保持します。トークン・ノードの所有権は従来どおりです。
+以下は M15 時点の対応範囲です。M25.6.7a〜7c で [ADR 0082](0082-compiler-boundaries.md#テストとセルフホスティング) に沿って比較対象を [実装ファイル全体](../../compiler/architecture.md) に広げました。現在の ParseSession は位置と解析の深さ、式の高さを保持します。トークン・ノードの所有権は従来どおりです。
 
 CLI と LSP は引き続き Rust の naxus-syntax を使う。examples/compiler-mini/self は同じソースの一部を Naxus で解析し、名前解決前の結果を Rust と比較する。既存の固定式と file は M14.5 との比較、ジェネリクスと I/O の回帰用に維持する。
 
@@ -18,4 +18,4 @@ CLI と LSP は引き続き Rust の naxus-syntax を使う。examples/compiler-
 
 ## 検証
 
-mise run check-self-hosting-generated でトークンの範囲と種別、AST の後置表現、最初の失敗段階と位置を照合する。Rust が畳み込む単項符号は比較用に正規化する。意味解析・コード生成の自己ホストは含まない。計測は [compiler-next](../../design/compiler-next.md) を参照。
+mise run check-self-hosting-generated でトークンの範囲と種別、AST の後置表現、最初の失敗段階と位置を照合する。Rust が畳み込む単項符号は比較用に正規化する。意味解析・コード生成の自己ホストは含まない。計測は [compiler-next](../../ROADMAP.md) を参照。

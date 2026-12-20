@@ -27,7 +27,7 @@ repos:
 ## 並列
 
 - MVP: [compiler 0008](../compiler/0008-http-serve-mvp.md) 同様 **単一スレッド**。更新用の Pg 接続を **1 本**共有。
-- 後続: **接続プール**（**`Pg.connect` / `disconnect` でプール全体**を lifecycle）+ リクエストごとに借りた接続上で txn（**`Pg` DI インスタンスは増やさない**）。表層に Connection 型は出さない（[design/pg-orm-target-api.md](../../design/pg-orm-target-api.md)）。
+- 後続: **接続プール**（**`Pg.connect` / `disconnect` でプール全体**を lifecycle）+ リクエストごとに借りた接続上で txn（**`Pg` DI インスタンスは増やさない**）。表層に Connection 型は出さない（[packages/orm.md](../../packages/orm.md)）。
 
 ## 検証
 

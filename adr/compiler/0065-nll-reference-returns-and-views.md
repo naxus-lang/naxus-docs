@@ -60,4 +60,4 @@ this.show(summary);
 
 ## 検証
 
-naxus-compiler の `examples/views/main.nx` と [検証記録](../../design/compiler-next.md#m175m176-の検証) を参照。
+naxus-compiler の `examples/views/main.nx` と [検証記録](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m175m176-の検証) を参照。

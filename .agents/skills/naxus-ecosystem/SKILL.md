@@ -1,31 +1,13 @@
 ---
 name: naxus-ecosystem
-description: Work on naxus-lang repositories. Use when changing language rules, compiler, naxus-syntax, DI, imports, ADRs, or coordinating naxus-compiler with naxus-docs. Read GLOSSARY and adr/ before spec changes.
+description: Naxus の仕様調査、設計変更、実装担当と関連 ADR の特定に使います。
 ---
 
-# naxus エコシステム
+# 担当を絞る
 
-## 正本
+1. compiler で `mise run structure -- <feature>`。整数 numeric、再開 async_flow、並列数 parse_jobs、生成物 artifact、オーバーロード overload。引数なしで一覧、未登録なら[索引](../../../compiler/features.md)。
+2. `--package` は naxus-syntax（構文・型・診断）、naxus-codegen-llvm（命令）、naxus（CLI）。必要なら `--implementation`、`--tests`、`--adr` で絞ります。表示・通信は LSP、公式パッケージは compiler の `packages/@naxus/` です。
+3. 役割名で実装と直接の試験を選び、分岐と期待値を確認します。診断文・上限などを変えるときは旧表記や定数名で言語を限定せず参照先を一度検索します。影響範囲を説明でき、結論を左右する疑問がなければ直ちに調査を終えます。
+4. 追加検索の前に未解決点を一つ定め、該当ファイルと行に絞ります。境界をまたぐ場合は両側を照合します。[仕様](../../../README.md)・ADR は規則の確認や変更に必要な節だけを読みます。Proposed は未採用、新しい公開仕様は合意後に扱います。
 
-| 種類 | 場所（naxus-docs リポジトリ） |
-|------|------------------------------|
-| 用語 | `design/GLOSSARY.md` |
-| 決定 | `adr/common/` · `adr/compiler/` · `adr/lsp/` |
-| clone レイアウト | `design/dev-setup.md` |
-
-コードのビルド・テスト: **naxus-compiler** の README / mise。
-
-## 仕様を変えるとき
-
-1. 影響範囲を `adr/compiler` または `adr/common` で確認する。
-2. 実装 PR と **同日または同一セット**で naxus-docs の ADR を更新する（[adr/common/0002](../../../adr/common/0002-adr-and-implementation-sync.md)）。
-3. ADR に `repos: [naxus-compiler#<sha>]` を付ける。
-
-## コードマップ（コンパイラ）
-
-- [機能別の実装・テスト・ADR](../../../design/m25-6-architecture.md#共有解析器の変更箇所)と `crates/naxus-syntax/README.md` から対象を絞り込めます。
-- 共有解析器の入口は `crates/naxus-syntax/src/analysis/mod.rs` です。構文は `parse/parser/`、ロードは `program/load/`、DI は `sem/di/`、検査順序は `sem/check/mod.rs` にあります。
-- LLVM IR の生成は `crates/naxus-codegen-llvm/src/module/mod.rs`、コンパイル全体の手順は `src/driver/compile.rs` にあります。
-- 診断の回帰試験は `crates/naxus-syntax/spec/errors.spec.rs`、CLI との整合性は `spec/frontend.spec.rs` と `scripts/architecture/test-frontend.py` で確認できます。
-
-LSP は別リポジトリ。言語仕様はここに複製しない。
+必要な場合だけ[検証](../naxus-verify-change/SKILL.md)・[測定](../naxus-benchmark/SKILL.md)・[資料更新](../naxus-update-docs/SKILL.md)へ進みます。

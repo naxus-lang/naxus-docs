@@ -31,4 +31,4 @@ repos:
 
 `stdlib/collections/bounds-error` から import して Interceptor の `error(e: BoundsError)` で受け取れる。`e.code` は添字の違反が 1、区間の違反が 2。例外時は[初期化途中の一時値も解放する](0042-ownership-plan.md)。
 
-[利用例と検証手順](../../design/m10-arrays-and-slices.md) を参照。
+[利用例と検証手順](../../language/arrays.md) を参照。

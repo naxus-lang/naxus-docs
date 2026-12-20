@@ -26,4 +26,4 @@ repos: [naxus-compiler#96431cc, naxus-lsp#23cc001]
 - ビルド全体の `--runtime none` では明示的な外部関数を利用できる。`--no-extern` は Stack を選択し外部参照を禁止する。compile は IR までを検査する。外部ツールで機械語にした後も、standalone.py はオブジェクトまたは ELF、split_build.py は再配置可能リンク後の未定義シンボルを検査する。通常実行ファイルの OS 起動処理は残る。
 - 差分 IR の入力に出力モードを含める。オブジェクトは実際の IR、ツールとフラグ、C は前処理後の内容を照合する。split_build.py の自動選択は宣言と C 単位間の参照に基づく。手動の --link は従来どおり全入力を指定する。外部ライブラリの選択に DB 固有の規則を導入しない。
 
-[測定と検証](../../design/compiler-next.md#m20-の検証)を参照。
+[測定と検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m20-の検証)を参照。

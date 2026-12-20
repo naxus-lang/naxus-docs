@@ -48,4 +48,4 @@ unsafe {
 
 LLVM 上の参照と生ポインタは ptr 1 個。借用管理のランタイムを設けず、関数引数へ noalias、nonnull、dereferenceable を一律付与しない。分割前の共有検査と具体化を継続する。型と演算は共有パーサ・意味解析で区別し、LSP も同じ診断を表示する。
 
-検証手順と測定値は [M17 の検証](../../design/compiler-next.md#m17-の検証) を参照。
+検証手順と測定値は [M17 の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m17-の検証) を参照。

@@ -16,4 +16,4 @@ repos: [naxus-compiler#35afd5b]
 
 ## 検証
 
-mise run check-parallel で全サンプルの IR、診断、終了コードを比較し、代表例で一括版と実行結果を照合する。キャッシュ破損、並列度変更、先の依存先にある孫の失敗と後続ファイルの失敗が競合する場合も検査する。[計測結果](../../design/compiler-next.md#m155-の検証) を参照。
+mise run check-parallel で全サンプルの IR、診断、終了コードを比較し、代表例で一括版と実行結果を照合する。キャッシュ破損、並列度変更、先の依存先にある孫の失敗と後続ファイルの失敗が競合する場合も検査する。[計測結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m155-の検証) を参照。

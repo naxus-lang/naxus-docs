@@ -40,6 +40,6 @@ repos:
 
 ## 関連
 
-- [設計: 目標アプリ API とコンパイラの役割](../../design/pg-orm-target-api.md) — 具体例・実装順
+- [設計: 目標アプリ API とコンパイラの役割](../../packages/orm.md) — 具体例・実装順
 - [0016](../compiler/0016-compile-time-decorators.md)
 - [0021](../compiler/0021-nullable-struct-fields.md)

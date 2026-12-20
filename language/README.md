@@ -1,0 +1,17 @@
+# 言語仕様
+
+- [固定長配列とスライス](arrays.md)
+- [非同期処理](async.md)
+- [並列処理](concurrency.md)
+- [デコレータと呼び出しの合成](decorators.md)
+- [enum とパターンマッチ](enums.md)
+- [C ABI と外部資源](ffi.md)
+- [ジェネリクス](generics.md)
+- [配置と確保先](memory.md)
+- [import とパッケージ](modules.md)
+- [所有権と解放](ownership.md)
+- [購読と解除](reactive.md)
+- [参照と借用期間](references.md)
+- [UTF-8 文字列](strings.md)
+- [構文と宣言](syntax.md)
+- [値と数値型](types.md)

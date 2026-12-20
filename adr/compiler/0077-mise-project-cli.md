@@ -17,7 +17,7 @@ mise のデータディレクトリやバージョン別の配置をソースに
 公開時には [github バックエンド](https://mise.jdx.dev/dev-tools/backends/github.html) で naxus-lang/naxus-compiler のリリース資産を取得する。
 プレリリースのタグとアセットを明示して照合し、mise への短縮名登録は前提にしない。公開前のローカル試験だけでは GitHub Releases からの取得を保証しない。
 
-M25.2.5 では Preview と Alpha のタグから検証済み SDK と SHA-256 を添付した下書きまで自動生成する。M25.4 からは VSIX とその SHA-256 を加えた計 4 ファイルを照合する。依存解決とエディタの動作確認を終えてから一般配布を始めるため、初回タグは M25.4 完了後とし、公開は担当者が手動で行う。[公開手順](../../design/m25-release.md) を参照する。
+M25.2.5 では Preview と Alpha のタグから検証済み SDK と SHA-256 を添付した下書きまで自動生成する。M25.4 からは VSIX とその SHA-256 を加えた計 4 ファイルを照合する。依存解決とエディタの動作確認を終えてから一般配布を始めるため、初回タグは M25.4 完了後とし、公開は担当者が手動で行う。[公開手順](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/m25-release.md) を参照する。
 
 ## M25.2 当時のプロジェクト
 

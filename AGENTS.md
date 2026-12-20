@@ -1,10 +1,10 @@
-# naxus-docs（エージェント向け）
+# Naxus の開発
 
-- **用語**: [`design/GLOSSARY.md`](design/GLOSSARY.md)（実装詳細は書かない）
-- **決定・なぜそうしたか**: [`adr/`](adr/) — `common` / `compiler` / `lsp` を横並びで参照
-- **推奨 clone**: [`design/dev-setup.md`](design/dev-setup.md)
-- **組織スキル**: [`.agents/skills/`](.agents/skills/)
+対象リポジトリの AGENTS.md を確認し、依頼に合うスキルだけを直接開きます。
 
-コードリポジトリで作業するときは、その repo の `AGENTS.md` も読むこと（例: [naxus-compiler](https://github.com/naxus-lang/naxus-compiler)）。
+- [仕様・担当・実装を探す](.agents/skills/naxus-ecosystem/SKILL.md)
+- [変更の試験を選ぶ](.agents/skills/naxus-verify-change/SKILL.md)
+- [性能を測る](.agents/skills/naxus-benchmark/SKILL.md)
+- [差分から正式資料を更新する](.agents/skills/naxus-update-docs/SKILL.md)
 
-設計を変えるタスクでは、**ADR の更新を忘れない**（正本はこのリポジトリ）。
+[現行仕様](README.md)は機能別です。用語は [GLOSSARY](GLOSSARY.md)、設計を変える場合は該当 [ADR](adr/README.md) も更新します。提案は採用済みと区別します。作業計画と引き継ぎは `.work/` に限り、完了時に確定事項を正式資料へ反映します。

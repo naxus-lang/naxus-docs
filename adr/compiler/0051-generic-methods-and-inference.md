@@ -7,7 +7,7 @@ repos:
 - naxus-compiler#d546ad3
 - naxus-lsp#ac4b7c0
 
-[使用例と検証手順](../../design/m11-generics.md)
+[使用例と検証手順](../../language/generics.md)
 
 ## 目的
 

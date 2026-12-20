@@ -19,4 +19,4 @@ repos: [naxus-compiler#bbcc113]
 
 ## 検証と限界
 
-[工程別の測定](../../design/compiler-next.md#di-の定数伝播後の再測定)に実行ファイル生成と起動結果を記録する。定数伝播できない計算を多数含むアプリでは、LLVM に渡す処理が残る。動的な入力に対する性能評価は別に行う。
+[工程別の測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#di-の定数伝播後の再測定)に実行ファイル生成と起動結果を記録する。定数伝播できない計算を多数含むアプリでは、LLVM に渡す処理が残る。動的な入力に対する性能評価は別に行う。

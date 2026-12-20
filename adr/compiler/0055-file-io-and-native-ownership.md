@@ -7,7 +7,7 @@ repos:
 - naxus-compiler#f74e311
 - naxus-lsp#d002a81
 
-[M14 の使用例と検証結果](../../design/m14-file-io.md)
+[M14 の使用例と検証結果](../../packages/io.md)
 
 ## 背景
 

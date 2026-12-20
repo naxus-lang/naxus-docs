@@ -44,4 +44,4 @@ Thread.scope(scope => {
 
 初版はコンパイラの組み込みと POSIX C 実装を組み合わせる。単独の Atomic はスレッドランタイム不要。OS 依存の処理は NoHeap、NoOs、NoRuntime と両立しない。対象は LP64。AArch64 virt の単一 CPU では Atomic を検証し、複数 CPU の起動、ホストからの同時呼び出し、既存 HTTP・KV・DB 接続の共有には対応しない。async/await は M22 で扱う。
 
-検証手順と結果は[ロードマップ](../../design/compiler-next.md#m21-の検証)に記録する。
+検証手順と結果は[ロードマップ](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m21-の検証)に記録する。

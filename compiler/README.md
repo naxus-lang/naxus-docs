@@ -1,0 +1,15 @@
+# コンパイラ設計
+
+- [コンパイラの依存方向](architecture.md)
+- [非同期の再開処理](async.md)
+- [ビルドと生成物](build.md)
+- [LLVM コード生成](codegen.md)
+- [コンパイル時 DI](dependency-injection.md)
+- [診断の生成と表示](diagnostics.md)
+- [共有解析器の機能別索引](features.md)
+- [字句解析](lexer.md)
+- [最適化と比較条件](optimization.md)
+- [構文解析](parser.md)
+- [ランタイムの依存境界](runtime.md)
+- [セルフホスティング](self-hosting.md)
+- [意味解析と検査結果](semantic-analysis.md)

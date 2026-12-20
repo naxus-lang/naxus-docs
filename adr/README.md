@@ -42,6 +42,7 @@ repos:
 - [0006 — TypeScript に近い構文とコンパイル時の安全性](common/0006-language-design-principles.md)
 - [0007 — 統合性能測定と回帰の判定](common/0007-performance-measurement.md)
 - [0008 — Alpha の配布順と公式サイト](common/0008-alpha-site-and-installation.md)
+- [0009 — ドキュメントの簡素化と作業別の共有スキル](common/0009-docs-and-skills.md)
 
 ### compiler
 
@@ -125,6 +126,8 @@ repos:
 - [0081 — アプリケーションの単体テストと外部仕様テスト](compiler/0081-application-tests.md)
 - [0082 — コンパイラの責務と検査結果の共有](compiler/0082-compiler-boundaries.md)
 - [0083 — C ランタイムの段階的な Naxus 化（提案）](compiler/0083-runtime-migration.md)
+- [0084 — Naxus 製コンパイラの自己ビルドと標準版への移行（提案）](compiler/0084-compiler-bootstrap.md)
+- [0085 — 宣言的なビルド設定とパッケージ管理（提案）](compiler/0085-build-and-packages.md)
 
 ### lsp
 

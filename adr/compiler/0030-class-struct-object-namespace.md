@@ -23,4 +23,4 @@ repos:
 
 `namespace Schema` が列定義からテーブル記述子を作る。`class Pg` は接続を所有し、`from<Name, Row>` が呼び出しごとに独立した `object PgQuery<Name, Row>` を返す。`select` の `return this` は同じクエリの連鎖であり、所有者を増やさない。クエリは `Pg` 自体を借用し、接続ハンドルを保持しない。最初は `from` から `many` までを一つの式に限定する。結果の寿命と解放は [0032](0032-lexical-ownership-and-cleanup.md) に従う。
 
-[0025](0025-generics-monomorph-route-a-orm.md)〜[0027](0027-official-stack-third-party-route-a.md) のクエリに必要なジェネリクスは、`object` とメソッドの型引数で表す。コンパイラに ORM 固有の名前判定を追加しない。型の変換構文や借用検査の詳細はこの決定に含めない。具体例は [Postgres ORM 目標 API](../../design/pg-orm-target-api.md) を参照。
+[0025](0025-generics-monomorph-route-a-orm.md)〜[0027](0027-official-stack-third-party-route-a.md) のクエリに必要なジェネリクスは、`object` とメソッドの型引数で表す。コンパイラに ORM 固有の名前判定を追加しない。型の変換構文や借用検査の詳細はこの決定に含めない。具体例は [Postgres ORM 目標 API](../../packages/orm.md) を参照。

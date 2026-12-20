@@ -7,7 +7,7 @@ repos:
 - naxus-compiler#3f4b557
 - naxus-lsp#3d5d2e4
 
-[M13 の使用例と計測結果](../../design/m13-utf8-strings.md)
+[M13 の使用例と計測結果](../../language/strings.md)
 
 ## 背景
 

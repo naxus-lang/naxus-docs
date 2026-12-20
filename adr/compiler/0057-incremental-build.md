@@ -35,4 +35,4 @@ repos:
 
 [工程の計測](0053-deterministic-ir-and-timings.md) では load が最も長かった。5,000 ファイルの DI ツリー（各 8 回加算）で、一括 IR 生成は通常 286.837 ms、変更なしの再出力は 143.994 ms、末端編集後は 309.625 ms だった。未変更の 4,999 ファイルで AST を再利用しても、照合・復元・保存と全体の再検査が残る。編集時の短縮を確認できなかったため、既定では保存しない。
 
-`mise run check-incremental` で別プロセスからの全体ビルドと IR のバイト列、警告・診断、終了コードを比較する。`mise run bench-incremental` では初回・変更なし・1 ファイル編集時と通常ビルドを比較する。`mise run bench-incremental-scale` は 100〜5,000 ファイルの DI ツリーで、編集後の IR の一致と未変更 AST の再利用件数も確認する。[計測結果](../../design/compiler-next.md#m145-の計測結果) を参照。
+`mise run check-incremental` で別プロセスからの全体ビルドと IR のバイト列、警告・診断、終了コードを比較する。`mise run bench-incremental` では初回・変更なし・1 ファイル編集時と通常ビルドを比較する。`mise run bench-incremental-scale` は 100〜5,000 ファイルの DI ツリーで、編集後の IR の一致と未変更 AST の再利用件数も確認する。[計測結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m145-の計測結果) を参照。

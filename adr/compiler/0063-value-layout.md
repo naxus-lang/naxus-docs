@@ -47,4 +47,4 @@ struct Vector {
 
 LLVM の各出力単位に同じターゲットと型定義を渡す。追加の整列は末尾に要素数 0 の整列用配列を置いて表現する。配置規則を含むコンパイラのビルド識別子とターゲット情報を一括 IR の再利用判定に含める。分割オブジェクトは従来どおり実際の IR とツール条件で照合する。配置変更前の成果物との混在はサポートしない。
 
-CLI の `naxus layout main.nx` で具体型ごとのサイズ、境界、間隔、フィールド位置を表示する。LSP は共有パーサと保存済みプロジェクトから offsetOf のフィールド名を補完する。検証手順と計測条件は[開発記録](../../design/compiler-next.md#m16-の検証)を参照。
+CLI の `naxus layout main.nx` で具体型ごとのサイズ、境界、間隔、フィールド位置を表示する。LSP は共有パーサと保存済みプロジェクトから offsetOf のフィールド名を補完する。検証手順と計測条件は[開発記録](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m16-の検証)を参照。

@@ -1,1254 +1,420 @@
-# naxus-compiler の開発計画と実施結果
-
-M24 で Web サーバーと非同期 PostgreSQL アクセスの初版を実装した。[M25](m25-release.md) で Developer Preview と Alpha を公開した。[M26 以降](#m26-以降の計画) でブラウザ画面から DB までをつなぐ。仕様の正本は各 ADR に置く。
-
-## マイルストーン一覧
-
-| 段階 | 主な到達点 | 状況 |
-|---|---|---|
-| M1〜M7 | コンパイル時の合成、DI、Lifecycle、型付きエラー、CLI・LSP の診断 | 実装済み |
-| M7.5〜M14 | 所有権、数値型、配列、ジェネリクス、enum、UTF-8、ファイル I/O | 実装済み |
-| M14.5〜M15.5 | 分割 AOT、部分構文解析器、List の連続格納、並列コンパイル | 実装済み（一部実験機能） |
-| M16〜M20 | メモリ配置、参照、アロケータ、C ABI、libpq、ランタイムの最小化 | 実装済み |
-| M20.5〜M20.6 | 性能回帰の判定と 8 言語のビルド比較 | 実装済み |
-| M21〜M22 | 並列処理、クロージャ、async/await と協調実行 | 実装済み |
-| M22.5.0〜M22.5.9 | 非同期 I/O、キャンセル、AsyncStream | [初版実装済み](../adr/compiler/0074-async-io-and-cancellation.md) |
-| M23〜M23.5 | イベント配信、購読管理、演算子、DI・Lifecycle との統合 | [実装済み・対象範囲と測定結果](#m23m24-の実装範囲と残課題) |
-| M24 | Web サーバー、並列・非同期 HTTP、WebSocket、SSE、非同期 PostgreSQL 接続プール | [初版を実装・測定](#m24-の測定) |
-| M25 | 初回公開。Developer Preview でソースを公開し、Alpha で CLI と開発環境を配布 | [Preview・Alpha 公開済み](m25-release.md) |
-| M25.6 | コンパイラの構造整理、部分的セルフホスティングの拡張、ランタイムとの境界の整理 | [総合評価](m25-6-final.md)・[測定基盤の分離](dev-setup.md#性能測定)済み |
-| M25.7 | C ランタイムの機能別の比較基盤を整え、1 機能を Naxus に試験移植 | [実施計画](#m257-ランタイムの比較基盤と試験移植) |
-| M25.8 以降 | 性能と互換性を確認しながらランタイムを機能単位で Naxus に移行 | [M26 と独立して進行](#m258-以降のランタイム移行) |
-| M26 | Naxus Frontend（仮）。JavaScript 出力とブラウザで動くコンポーネント | [公開後の計画](#m26-以降の計画) |
-| M27 | Naxus Frontend と M24 の API をつなぎ、PostgreSQL を使うアプリを開発 | [公開後の計画](#m26-以降の計画) |
-| M28〜 | サーバー描画・静的サイト生成、WebAssembly、DBMS 連携の拡張 | [候補](#m26-以降の計画) |
-
-## M25 初回公開
-
-M25.1 で Developer Preview を公開した。開発者は公開されたソースと README だけでサンプルを実行できる。[M25.2](../adr/compiler/0077-mise-project-cli.md) で mise によるローカル配布試験とプロジェクト CLI を実装した。M25.2.5 で GitHub Releases の下書き作成を自動化し、M25.3 でプロジェクト設定とテスト基盤、[M25.4](m25-4-verification.md) で SDK への LSP 同梱と VSIX の配布試験を完了した。[M25.5](m25-5-verification.md) で Apple Silicon Mac 用の Preview と Alpha を順に公開した。[公式サイトの手順](https://naxus-lang.org/ja/docs/start) で mise を使って匿名導入し、HTTP テンプレートから API を作成して動作を確認した。段階ごとの作業、検証方法、公開判断は [M25 公開計画](m25-release.md) で管理する。
-
-### M25.6 コンパイラの構造整理と部分的セルフホスティング
-
-[主要な OSS コンパイラとの比較](m25-6-compiler-comparison.md) を [目標構成](m25-6-architecture.md) と [ADR 0082](../adr/compiler/0082-compiler-boundaries.md) に反映した。ネイティブの開発・本番で [LLVM を共用](../adr/common/0005-performance-and-backends.md) し、コンパイラ本体の構造整理と [Naxus 製の部分構文解析器](../adr/compiler/0059-partial-self-hosting.md) の拡張を別々に検証する。比較基準は [Alpha の検査結果・生成 IR・性能](m25-5-verification.md#m256-の比較基準) とする。
-
-作業ツリーでは M25.6.0〜5 でテストの再配置、`CheckedProgram`、診断の修正、CLI とドライバーの分離、LLVM の独立 crate 化を実施した。M25.6.6〜7 で [共有解析器の責務を分離](m25-6-architecture.md#共有解析器の変更箇所)し、オーバーロードの選択結果を LLVM から再利用できるようにした。深い入力への対処と性能比較は[検証記録](m25-6-verification.md)にまとめた。[M25.6.7 の中間評価](m25-6-review.md)では、Rust 版が解析できる実装 10 ファイルすべてで比較用の出力処理が停止した。[M25.6.7a〜7c の検証](m25-6-verification.md#m2567a7c-の部分的セルフホスティング)では比較処理を修正し、Naxus 製パーサーが Alpha の固定 10 ファイルと拡張後の自身の実装 10 ファイルをそれぞれ解析できることを確認した。
-
-[M25.6.8a〜8d](m25-6-verification.md#m2568a8d-の内部構造と検証) ではプロジェクトとリンク処理を分け、LLVM 側のデータ複製を減らし、非同期再開の規約を共有した。`mise run structure` で機能ごとに実装、テスト、ADR を取得できる。
-
-[M25.6.9 の総合評価](m25-6-final.md)で現行構成の採用を確認した。Alpha 比でコンパイル関連は 8 入力すべて OK。実行系は追加測定で 4 項目が RECHECK だが、4 例の生成物は一致し、再現性のある低下は確認されなかった。独立した探索では初回の実装先が両版 4/4、試験が Alpha 4/4、現行 3/4。言語をまたぐ試験の選択が課題として残る。
-
-| 段階 | 作業 | 完了を判断する結果 |
-|---|---|---|
-| M25.6.0〜1 | Alpha と同じ入力で比較できる環境を整え、LLVM のシンボル生成を切り出す | 最初の移動で IR・診断・実行結果に差が出ない。既存の診断順の揺れ、列位置の欠落、古い分割出力は[再現例](m25-6-verification.md)を固定する |
-| M25.6.1a | [単体テストと外部仕様テスト](m25-6-architecture.md#単体テストと外部仕様テストの配置)を整理し、依存方向・テスト登録の検査を CI に追加する | Rust のテスト名・除外指定が一致し、Naxus 製パーサーで `src/**/*.test.nx` と `spec/**/*.spec.nx` を Debug・Release で実行できる。既存の比較・計測で参照先が欠落しない |
-| M25.6.2 | `CheckedProgram` から元の宣言、解決済みの意味、変換後の処理を目的別に参照する | 非同期処理とジェネリクスの変換結果を元の宣言に対応付けられる。`graph` と LSP は必要な段階までの情報を利用できる |
-| M25.6.2a | 診断を構造化し、複数の違反の報告順と構文エラーの列位置を個別に修正する | 通常・増分・並列で報告順が安定し、未保存の Unicode 入力を含めて CLI・LSP で同じ入力位置を指せる。Alpha との差を説明できる |
-| M25.6.3 | `cli/commands/` から `driver/` に型付き設定を渡し、キャッシュと生成物の管理を分ける | LLVM が CLI 引数を解釈せず、各経路の警告を保つ。キャッシュ破損、分割数の減少、書き出し失敗を試し、前回の成功分と利用者のファイルを保護する |
-| M25.6.4 | LLVM のファイル移動と、モジュール・関数ごとの状態の分離を段階的に行う | IR の順序と採番、早期終了・例外・非同期再開時の動作が一致する |
-| M25.6.5 | LLVM の独立 crate 化を評価する | CI で逆依存とビルド識別対象を検査する。移動先だけの変更で古い IR が無効になり、再生成結果が通常ビルドと一致する。Rust のビルド時間と Naxus の性能を測り、採否を記録する |
-| M25.6.6〜7 | 意味解析、構文解析、ロードの責務を分け、機能名から実装・テスト・ADR をたどれるようにする | トークン、構文木、診断、DI の結果を維持する。未完成の入力、深い入れ子、循環依存、生成した入力で異常終了や停止を検査し、呼び出し先の再利用に伴う効果と負担を測る |
-| M25.6.7a | 比較用の字句出力を独立させ、Naxus 版の字句を拡張する | 自身の実装全件で EOF までのトークンが一致し、位置のずれを検出できる |
-| M25.6.7b | import と宣言を扱う | enum・struct の 5 ファイルで構文木が一致し、import の欠落・順序の違いを検出できる |
-| M25.6.7c | クラス・object、文と式を拡張する | [全実装ファイル](m25-6-architecture.md#部分的セルフホスティング)の構文木と異常例の段階・位置を Rust と Debug・Release の Naxus 版で照合できる |
-| M25.6.8a | ネイティブ生成、プロジェクト、テスト実行と[ランタイムの境界](m25-6-architecture.md#コンパイラとランタイムの境界)を整理する | 機能ごとの依存、内部 ABI、リンク対象を追える。一括・分割で必要な機能が揃い、未使用の依存が増えない |
-| M25.6.8b | 責務とデータの所有範囲を整理する | 並列数の制約が一貫し、`ResolvedDi` と `FunctionEmitter` から各機能が参照する状態を絞り、正常・異常経路を検証できる |
-| M25.6.8c | 機能名、機能単位の配置（VSA）、探索性を改善する | 同じ機能名から解析・生成・試験をたどれる。非同期再開の生成側と利用側で規約のずれを検出できる |
-| M25.6.8d | [AI の探索と自動検査](m25-6-architecture.md#中間評価後の構造改善と検証)を整える | 短い案内と実ファイルから変更対象を抽出でき、依存違反・登録漏れ・古い参照を検出できる |
-| M25.6.9 | [SDK、CLI、LSP、Debug・Release、性能、AI 探索の総合検証](m25-6-final.md) | [8 項目の評価](m25-6-compiler-comparison.md#m2569-の最終評価)ごとに根拠と未確認事項を示し、独立セッションの探索精度と読み込み量を報告する |
-| M25.6.10 | [測定基盤の独立化](m25-6-verification.md#m25610-測定基盤の独立化) | 測定用タスク、比較対象の処理系、レポートを `naxus-benchmarks` に分離し、測定リポジトリなしでコンパイラの検査と SDK 作成ができる |
-
-構造の移動、障害修正、機能追加、性能改善を別々に差し戻せるようにする。Naxus 製パーサーの作業は比較方法を固定した時点から独立して進められる。[実装中に機能が足りない場合](m25-6-architecture.md#実装中に機能が足りない場合)は既存仕様への対応と新しい仕様の追加を区別する。新しい公開仕様は合意後、対応する処理系と SDK を先に用意してからパーサーが利用する。Alpha と共通の比較入力を維持する。
-
-M26.1 の JavaScript 出力は引き続き Rust 版の共有解析器を利用できる。コンパイラ自身の再ビルドは M26.1 の前提に含めない。
-
-### M25.7 ランタイムの比較基盤と試験移植
-
-[ADR 0083](../adr/compiler/0083-runtime-migration.md) に従い、C 版を残したまま 1 機能を Naxus で実装する。最初の候補は文字列の検索・比較。対象機能が自分自身を呼び出さずに実装できるかを先に確認する。
-
-1. 既存の仕様、内部 ABI、正常系・異常系の期待値を固定し、同じ入力で C 版を反復測定する。
-2. コンパイラと呼び出し側を固定し、対象機能だけを切り替える。Debug・Release の両方で結果、失敗時の動作、所有権と解放を確認する。
-3. 単体と利用アプリで実行時間、メモリ、確保回数、サイズ、ビルド時間を比較する。実装言語の変更とアルゴリズムやコード生成の改善は別々に測る。
-4. 比較手順を再実行できる形で残し、測定結果と採否を記録する。性能が低下する場合は原因を分析し、解消まで C 版を使う。
-
-### M25.8 以降のランタイム移行
-
-依存関係と計測結果を見ながら、文字列、JSON、List、Map、メモリ管理の一部、HTTP・WebSocket、非同期処理・スレッド管理の順を目安に検討する。先に必要な機能があれば順序を入れ替える。OS や CPU に固有の部分は C やアセンブリの継続利用も選べる。
-
-移行の採否は機能ごとに判断する。コンパイラのセルフホスティングとは別に進捗を管理し、ランタイムの全面移行を M26 の開始条件に含めない。
-
-## M26 以降の計画
-
-M26 からは同じ記事アプリを段階的に育てる。M27 までは既存の PostgreSQL を使う。公式サイトで使用した Angular と NGXS を参考に、コンポーネントと Store・State・Action・Selector による状態管理を検討する。以下は開発順の案で、構文や API は各段階の設計時に決める。
-
-| 段階 | 開発内容 | 動作確認 |
-|---|---|---|
-| M26.1 | 検査済みのプログラムから JavaScript の ES Modules を出力。利用できる型と標準 API を定め、LP64 の配置やネイティブの再開キューに依存していないか確認する | 文字列・数値・DI を使う共通例でネイティブ版と結果を照合し、サーバー専用の依存をブラウザ向けビルドで診断する |
-| M26.2 | Naxus Frontend（仮）のコンポーネント、HTML テンプレート、CSS、イベント、状態更新 | ローカルデータで記事一覧を表示し、クリックで記事を選択。存在しないフィールドをテンプレートの位置で診断する |
-| M27.1 | ルーティング、フォーム、型付き HTTP 通信、M24 の Controller と非同期 PostgreSQL プール | ブラウザ → Naxus API → PostgreSQL の経路で記事を作成・参照・更新し、再読み込み後も結果を確認する |
-| M27.2 | 保存失敗、同時更新、切断時のエラー処理 | ロールバック後の DB と画面表示の整合性、貸出接続の返却、次のリクエストの成功を検証する |
-| M28 以降の候補 | Web サーバー付き配信（SSR・Hydration・ISR）、静的サイト生成（SSG）、WebAssembly と JavaScript の併用 | 同じ画面で出力を比較する。配信方法とブラウザの実行方式を分け、静的配信時のデータ取得先を明示する |
-
-DBMS 連携は [M24 の PostgreSQL プール](../adr/dbms/0005-async-pool.md) を出発点に、実際のアプリで必要になったクエリや接続管理を拡張する。Naxus 製 DBMS の開発は[独立した将来構想](ecosystem.md)で、初回公開にも記事アプリの完成にも必要としない。
-
-## 実施結果
-
-| 計画 | 実装と確認内容 |
-|---|---|
-| M1 | bench の数値型を修正した。`mise run check-examples` で正常系 17 本の LLVM IR とスコープ違反 1 本の診断を検証する。ベンチマークの終了コードは 8。 |
-| 定数 | [namespace 内の const](../adr/compiler/0037-namespace-constants.md) に移行した。`examples/pg/schema/tables.nx` の `Tables.users` は、ローカル別名からも同じ SQL を生成する。 |
-| M2 | [コンパイル時の呼び出し合成](../adr/compiler/0038-compile-time-call-composition.md) で独自デコレータを定義できる。[App・Controller・メソッドの Interceptor](../adr/compiler/0036-interceptor-scopes.md) と [トランザクション](../adr/dbms/0002-pg-request-transaction.md) を標準ライブラリに実装した。 |
-| M3 | [Lifecycle](../adr/compiler/0024-pg-datasource-lifecycle.md) でアプリ共有の provider を依存順に起動し、途中失敗時も開始済みのものを逆順に閉じる。トランザクションの extern をパッケージに移動した。 |
-| M4 | [検証済みの解析結果](../adr/compiler/0004-semantics-in-naxus-syntax.md) を IR 生成に渡す。`naxus check <main.nx>` はファイルを出力せず、`compile` と同じ意味診断を返す。 |
-| M5 | [CLI と LSP の診断](../adr/lsp/0001-diagnostics-from-naxus-syntax.md) に宣言元のファイルと位置を反映した。日本語と絵文字を含む行で UTF-16 の列を確認した。 |
-| 型付きエラー（計画上の M6） | [Interceptor の失敗処理](../adr/compiler/0036-interceptor-scopes.md) として実装した。最も近い型一致の `error(e)` が HTTP 応答または CLI 終了コードに変換する。 |
-| M7 | [クラス単位の合成](../adr/compiler/0040-class-composition.md) と [任意の DI 依存制約](../adr/compiler/0041-optional-dependency-policies.md) を追加した。通常の DI、直接 DI と自動生成 Bus、厳格な層と PostgreSQL の接続分離を CLI と HTTP で検証した。 |
-| M7.5 | [所有権と初期化](../adr/compiler/0042-ownership-plan.md)、[コレクションの複製](../adr/compiler/0043-collection-value-copy.md)、[HTTP 応答の寿命](../adr/compiler/0045-http-response-lifetime.md) を整理した。 |
-| M8 | [所有する戻り値](../adr/compiler/0044-owned-results.md) を実装し、[記事の作成と更新](../adr/compiler/0046-command-results.md) と [UTF-8 を使った字句解析・構文解析](../adr/compiler/0047-string-scalar-index.md) で検証した。 |
-| M9 | [固定幅の数値型とビット演算](../adr/compiler/0048-fixed-width-numbers.md) を追加した。`examples/numeric` で 48 ビットの値の分解と再構築、`examples/compiler-mini` で `u64` のトークン位置を検証した。 |
-| M9.5 | [任意精度の decimal](../adr/compiler/0049-arbitrary-precision-decimal.md) を実装した。中間計算、明示的な丸め、JSON、PostgreSQL の `numeric(36,10)` の往復、除算エラー時の解放と rollback を検証した。 |
-| M10 | [固定長配列と読み取り専用スライス](../adr/compiler/0050-arrays-and-slices.md) を実装した。[パケットの例と検証手順](m10-arrays-and-slices.md) でコピーと借用、範囲外の診断と例外、初期化途中の解放を確認した。 |
-| M11 | [通常のジェネリックメソッドと型引数の推論](../adr/compiler/0051-generic-methods-and-inference.md) を実装した。[使用例と検証手順](m11-generics.md) で具体型ごとの生成数、所有権、記事の JSON 復号、トークンの読み出しを確認した。 |
-| M12 | [enum と網羅性を検査する match](../adr/compiler/0052-enums-and-match.md) を実装した。[記事検索とトークンの例](m12-enums-and-match.md) で、空文字と条件なしの区別、型検査、分岐内の借用、複製と解放を確認した。 |
-| M12.5 | [コンパイル工程の計測と LLVM IR の再現性](../adr/compiler/0053-deterministic-ir-and-timings.md) を実装した。`--timings` で工程を計測し、別プロセス間の出力を比較できる。 |
-| M13 | [UTF-8 の位置変換、部分文字列と検索](../adr/compiler/0054-utf8-string-operations.md) を追加した。[使用例と計測結果](m13-utf8-strings.md) で字句解析のコピー量と記事タイトルの往復を確認した。 |
-| M14 | [型付きハンドルとファイル I/O](../adr/compiler/0055-file-io-and-native-ownership.md) を実装した。[通常の DI メソッドの Interceptor](../adr/compiler/0056-method-interceptors.md) で型の合う代替値を返し、呼び出し元を続行できる。[使用例と検証結果](m14-file-io.md) にディレクトリ操作、文字コード変換、ファイル入力版の構文解析と記事の JSON Lines 出力をまとめた。 |
-| M14.5 | [直接分割 AOT とオブジェクト再利用](../adr/compiler/0058-split-aot.md) を開発用に採用。[一括 IR・AST の永続キャッシュ](../adr/compiler/0057-incremental-build.md) は実験機能として維持。 |
-| M15 | [Naxus 製の部分構文解析器](../adr/compiler/0059-partial-self-hosting.md) と [List の連続格納](../adr/compiler/0060-contiguous-list-values.md) を実装。 |
-| M15.5 | [並列コンパイル](../adr/compiler/0061-parallel-compilation.md) と [依存関係による配置](../adr/compiler/0062-compilation-unit-partitioning.md) を明示指定で比較できる。 |
-| M16 | [値型の配置](../adr/compiler/0063-value-layout.md)を計算し、サイズ、境界、フィールド位置をコンパイル時に取得できる。C 互換配置と 16 バイトまでの整列指定を追加した。 |
-| M17 | [明示的な参照と生ポインタ](../adr/compiler/0064-lexical-references.md) を追加。既存の暗黙借用を維持し、List の struct 行と配列要素を直接更新できる。 |
-| M17.5 | [NLL と参照返却](../adr/compiler/0065-nll-reference-returns-and-views.md) を追加。最後の使用後に同じブロック内で所有元を変更できる。 |
-| M17.6 | [view](../adr/compiler/0065-nll-reference-returns-and-views.md) を追加。参照・Slice・数値・真偽値をまとめて同期メソッドに渡せる。 |
-| M18 | [カスタムアロケータ](../adr/compiler/0066-scoped-allocators.md)で確保先を選択できる。フレーム再利用、Pool、容量予約、64 バイトまでの整列に対応。 |
-| M19 | [明示的な C ABI](../adr/compiler/0067-c-abi.md)で外部資源、文字列とバイト列の借用、構造体の値渡しと返却に対応。[検証記録](#m19-の検証) |
-| M19.5 | [libpq の直接呼び出し](../adr/dbms/0004-direct-libpq.md)と[構造体のフィールド展開](../adr/compiler/0068-record-fields.md)で型付き取得から中間 JSON を撤去。[検証記録](#m195-の検証) |
-| M20 | [入口と依存制約](../adr/compiler/0069-runtime-and-entry.md)を追加し、未使用のランタイム依存を削減した。ホストからの逐次呼び出しと AArch64 QEMU virt での起動を確認した。[検証記録](#m20-の検証) |
-| M20.5 | [統合性能測定](../adr/common/0007-performance-measurement.md)を compiler の benchmarks に追加した。コミット間の交互比較、同一バイナリの校正、測定履歴、回帰の判定に対応した。[検証記録](#m205-の検証) |
-| M20.6 | 日常は Naxus 単体、通常比較は Naxus、C、C++23、Rust、Go、全言語比較は TypeScript、C#、Java も含む 8 言語。ソースから実行ファイル完成までを測り、単体起動と出力を検査する。[検証記録](#m206-の検証) |
-| M21.1〜M21.6 | [スレッド、Atomic、Mutex、ThreadPool、並列操作、`Channel<int>`](../adr/compiler/0072-structured-concurrency.md) を追加した。[検証記録](#m21-の検証) |
-| M21.7〜M21.9 | Tuple を廃止し、[分割代入、関数型、クロージャ](../adr/compiler/0073-lexical-functions-and-async.md)を追加した。 |
-| M22 | async/await、Future、Task を単一スレッドでも実行できる。[検証記録](#m22-の検証) |
-| M22.5 | タイマー、キャンセル、TCP・TLS、ファイル I/O、AsyncStream と for await の初版を実装した。ジェネレータの再帰や複数購読者による列の共有には未対応。[実装範囲と完了条件](../adr/compiler/0074-async-io-and-cancellation.md) |
-
-## 再検証
-
-`naxus-compiler` で以下を実行する。AOT テストは macOS の `xcrun clang` を使用する。過去の記録にある `perf-*` や `bench-*` は、現在は [naxus-benchmarks](dev-setup.md#性能測定) で実行する。
-
-```sh
-mise run check-examples
-mise run aot-references
-mise run check-borrows-generated
-mise run check-layout
-mise run check-layout-generated
-mise run check-determinism
-mise run check-incremental
-mise run check-split
-mise run check-thinlto
-mise run aot-enums
-mise run aot-bench
-mise run aot-ownership
-mise run aot-returns
-mise run aot-strings
-mise run aot-io
-mise run aot-numeric
-mise run aot-decimal
-mise run aot-arrays
-mise run aot-generics
-mise run aot-generic-methods
-mise run aot-compiler-mini
-mise run aot-compose
-mise run aot-entries
-mise run aot-cqrs
-mise run aot-di-scopes
-mise exec -- cargo test --workspace --locked
-mise exec -- cargo test --workspace --locked -- --ignored --skip pg_handle_lifecycle
-mise run aot-pg-isolated
-```
-
-個別の性能測定は、次のように測定用リポジトリへ移動して実行する。
-
-```sh
-cd ../naxus-benchmarks
-mise run bench-references
-mise run bench-layout
-mise run bench-compile
-mise run bench-incremental
-mise run bench-incremental-scale
-mise run bench-split
-mise run bench-split-runtime
-mise run bench-thinlto
-mise run bench-lexer
-```
-
-- M14.5 の `naxus-compiler#2b4257b` で通常 203 件、追加 4 件、LSP 27 件、AOT 16 タスクと一時 PostgreSQL の統合テストが成功した。34 例で IR の決定性、差分キャッシュの有無による一致、直接分割・外部分割の LLVM 検証を行った。代表例では一括版と分割版の標準出力・標準エラー・終了コードを比較し、ThinLTO を含めて編集時の再利用と破損時の復旧を確認した。
-- M14 の `naxus-compiler#f74e311` と `naxus-lsp#d002a81` で通常 203 件、追加 4 件、LSP 27 件、一時 PostgreSQL の統合テストが成功した。サンプル 34 本を LLVM で検証し、両 DI 配置・両最適化設定で I/O の失敗時を含めて未解放数ゼロを確認した。
-- M13 の `naxus-compiler#3f4b557` と `naxus-lsp#3d5d2e4` で通常 199 件、追加 4 件、LSP 26 件、一時 PostgreSQL の統合テストが成功した。サンプル 29 本を LLVM で検証し、デバッグ版とリリース版のそれぞれで別プロセス間の IR の一致を確認した。
-- M12 と M12.5 の `naxus-compiler#f2d3b38` と `naxus-lsp#7ede4e5` でサンプル 28 本の LLVM 検証とプロセス間の IR 比較、通常 196 件、追加 4 件、LSP 25 件が成功した。両 DI 設定で enum の初期化・複製・解放を `-O0` と `-O2` で検証し、一時 PostgreSQL で QueryBus の 4 種類の絞り込みと既存のトランザクションを確認した。
-- M11 の `naxus-compiler#d546ad3` と `naxus-lsp#ac4b7c0` でサンプル 27 本、通常 189 件、追加 4 件、LSP 24 件が成功した。両 DI 設定で `-O0` と `-O2` の AOT テストを行い、復号失敗や構文エラーを含めて追跡対象の未解放数がゼロになることを確認した。一時 PostgreSQL で記事作成、更新、取得、競合、ロールバックも検証した。
-- M10 の `naxus-compiler#0fdf3db` と `naxus-lsp#e1aaa5a` でサンプル 26 本、通常 180 件、追加 4 件、LSP 23 件が成功した。配列の AOT テストは両 DI 設定で `-O0` と `-O2` を検証した。一時 PostgreSQL で記事を挿入した直後の範囲外アクセスによって挿入が取り消されることも確認した。
-- M9・M9.5 の `naxus-compiler#c397800` と `naxus-lsp#a74e221` でサンプル 25 本、通常 178 件、追加 4 件、一時 PostgreSQL での接続・記事・十進数テスト、LSP 22 件が成功した。生成したプログラムと Python の `Decimal` を 85 ケースで照合した。
-- M9 の作業ツリーでサンプル 24 本、通常 175 件、追加 4 件、一時 PostgreSQL での記事処理と接続テスト、LSP 21 件が成功した。
-- M7.5・M8 の `naxus-compiler#951f656` でサンプル 23 本、通常 172 件、追加 4 件、一時 DB での接続テスト 1 件が成功した。`naxus-lsp#a3a5698` では 20 件が成功した。
-- M7 の `naxus-compiler#98cd6e0` でサンプル 22 本、通常 172 件、追加 4 件、一時 DB での接続テスト 1 件が成功した。`naxus-lsp#071d7ba` で `mise exec -- cargo test --locked --offline` を実行し、19 件が成功した。
-- `aot-entries` では生成したコールバックを連続して呼ぶ。別途 `examples/interceptors` をループバックに限定して実行し、業務エラー 404 → 正常 200 → 未定義ルート 404 → 正常 200 を確認した。
-- `aot-pg-isolated` は一時 PostgreSQL を Unix ソケットだけで起動する。接続の開閉と正常系、SQL 失敗時の rollback に加え、型付きエラーの変換時点で同一接続から挿入行が消えていることを確認する。
-
-### M12.5 の計測結果
-
-2026-12-14 に macOS 上で `mise run bench-compile` を実行した。リリース版のコンパイラで 1 回の予備実行後、別プロセスで 11 回ずつ全体をコンパイルした。表は各工程の中央値で、単位はマイクロ秒。プロセス起動や外部ツールによる最適化・リンクは含まない。列ごとに中央値を求めるため、各工程の合計と total には差が出る。
-
-| 入力 | load | resolve | check | emit | write | total |
-|---|---:|---:|---:|---:|---:|---:|
-| compiler-mini | 834 | 57 | 135 | 407 | 75 | 1,509 |
-| interceptors | 1,046 | 88 | 72 | 371 | 73 | 1,662 |
-| cqrs-strict | 6,039 | 351 | 335 | 1,807 | 108 | 8,675 |
-
-3 例とも `load` が最も長かった。この工程にはファイル探索、読み込み、字句・構文解析、宣言検証が含まれる。差分ビルドを設計するときは、同じ条件で各処理の内訳と再利用できる範囲を測る。
-
-### M14.5 の実施結果
-
-- `naxus check` は意味解析まで、`naxus compile` は既定で一括 LLVM IR を生成する。`--incremental` の出力は一括 IR とバイト単位で比較する。
-- 実行ファイルは現行の `scripts/split_build.py` で生成する。開発時は直接 4 分割と `-O0`、リリース時は一括と `-O2` を推奨する。ThinLTO は任意、外部分割は比較用とする。分割時は LLVM による検証と一括版との実行結果の比較を行う。
-- [将来の CLI 案](../adr/compiler/0058-split-aot.md#決定) にある `naxus build` の実装は別途計画する。
-
-### M14.5 の計測結果
-
-2026-12-15 に [差分ビルド](../adr/compiler/0057-incremental-build.md) のキャッシュを依存情報・AST・IR に分離した。以下は作業ツリーのリリース版で各条件を 1 回予備実行し、別プロセスで 11 回測った total の中央値（ms）。キャッシュの照合と保存を含み、プロセス起動・外部 LLVM ツールによる最適化・リンクは含まない。
-
-#### 既存サンプル
-
-`mise run bench-incremental` を実行した。初回は毎回キャッシュが空の状態、編集時は main.nx の run の戻り値を毎回異なる数値に変更した。
-
-| 入力 | 通常 | 差分初回 | 変更なし | 1 ファイル編集 |
-|---|---:|---:|---:|---:|
-| compiler-mini | 1.401 | 2.017 | 0.505 | 1.884 |
-| interceptors | 1.382 | 2.080 | 0.655 | 1.934 |
-| cqrs-strict | 6.271 | 7.570 | 3.277 | 7.271 |
-
-#### ファイル数とメソッドの処理量
-
-`mise run bench-incremental-scale` で、App から各クラスに最大 4 個の子を注入し、全クラスの run を呼び出すツリーを生成した。各メソッドで 8 回加算する。末端の最後の 1 ファイルの数値だけを毎回変更し、通常と差分の実行順を交互に入れ替えた。その後、変更なしで再実行した。毎回 3 通りの IR がバイト単位で一致し、前回と IR が異なること、未変更の全ファイルの AST が再利用されたことを確認した。
-
-| ファイル数（App 込み） | 通常 | 差分編集 | 変更なし | 旧 v1 での差分編集（別計測） |
-|---|---:|---:|---:|---:|
-| 100 | 5.319 | 6.009 | 2.618 | 6.235 |
-| 500 | 26.075 | 27.766 | 13.336 | 29.953 |
-| 1,000 | 53.022 | 57.093 | 27.015 | 61.905 |
-| 5,000 | 286.837 | 309.625 | 143.994 | 340.443 |
-
-同じ構成で `python3 scripts/bench-incremental-scale.py --steps 64` を実行し、各メソッドの加算を 64 回に増やした。
-
-| ファイル数 | 通常 | 差分編集 | 変更なし |
-|---|---:|---:|---:|
-| 100 | 16.144 | 16.737 | 4.405 |
-| 500 | 84.581 | 85.288 | 22.051 |
-| 1,000 | 173.574 | 174.746 | 44.468 |
-| 5,000 | 891.985 | 903.717 | 234.594 |
-
-編集時は省けた処理時間が照合・復元・保存などの追加時間を上回る場合に差分が有利になる。今回の中央値では全条件で通常が速かった。5,000 ファイル・8 回加算では load が 172.320 ms から 94.589 ms に短縮した一方、lookup に 78.723 ms、cache_store に 21.184 ms かかった。工程別の中央値は独立に求めている。64 回加算では差が小さく、実行環境や入力の違いで順位が変わり得る。
-
-変更なしでは全条件で差分が速い。ファイル数だけで切り替える閾値は設けず、明示指定を維持する。今回の測定は同じ末端を繰り返し編集した結果であり、異なるファイルを順に編集したときの AST ファイル数の増加や、DI 構成を変えたときのコストは別途評価する。
-
-通常 203 件、追加 4 件（pg_handle_lifecycle を除く）、LSP 27 件が成功した。正常サンプル 34 本で LLVM 検証、再現性、差分と通常の出力一致を確認した。別途、型・DI・Interceptor・ジェネリック・ディレクトリ import の変更、破損したキャッシュからの復旧を検証した。
-
-#### LLVM 分割 AOT の初回計測（外部分割）
-
-2026-12-15 に [分割 AOT](../adr/compiler/0058-split-aot.md) を macOS arm64、LLVM 20.1.8、Apple clang 21.0.0 で試した。上記の 8 回加算の DI ツリーを使い、毎回同じ末端の数値を変えた。`mise run bench-split` の結果は、予備実行後 5 回の中央値（ms）。通常の `naxus compile` のプロセス起動からリンク完了までを測った。両方で AST・IR キャッシュを無効にし、事前に用意した同じランタイムのオブジェクトをリンクした。Python の起動、ツールの識別情報の取得、ランタイムのコンパイル、生成プログラムの実行時間は含まない。
-
-| ファイル数 | -O0 一括 | -O0 分割編集 | -O2 一括 | -O2 分割編集 | -O2 分割変更なし |
-|---|---:|---:|---:|---:|---:|
-| 100 | 82.06 | 84.34 | 66.50 | 70.01 | 49.53 |
-| 500 | 138.63 | 132.11 | 220.21 | 133.60 | 102.35 |
-| 1,000 | 229.22 | 226.90 | 459.89 | 292.63 | 178.55 |
-| 5,000 | 1,376.47 | 1,345.64 | 2,822.68 | 1,530.92 | 691.78 |
-
-全規模で 1 件編集時は 4 単位中 3 単位、変更なしでは全単位のオブジェクトを再利用した。5,000 ファイルの -O2 ではオブジェクト生成工程が 2,422.14 ms から 843.62 ms に短縮し、分割に 285.86 ms を費やしても合計で約 46% 短縮した。100 ファイルでは分割の負担が上回った。分割によって LLVM の最適化範囲も変わるため、短縮幅には再利用と最適化範囲の両方が影響する。分割数の自動選択や既定化を判断するには、変更箇所を変えた測定と生成プログラムの性能比較が必要になる。
-
-`check-split` で正常サンプル 34 本を各 4 分割して LLVM で検証した。bench、compiler-mini、generic-methods、enums、cqrs、io/fallback では一括版と分割版の標準出力、標準エラー、終了コードを -O0 と -O2 で照合した。オブジェクト破損時の再生成と構文解析器の失敗時の出力も確認した。
-
-#### コード生成時の直接分割
-
-同日、[直接分割](../adr/compiler/0058-split-aot.md) を追加して `mise run bench-split` で 3 方式を再計測した。条件は上記と同じで、末端の 1 ファイルを変更し、一括・外部分割・直接分割の実行順を交代した。下表はコンパイラ起動からリンク完了までの 5 回の中央値（ms）。両分割方式とも 4 単位中 3 単位のオブジェクトを再利用した。
-
-| ファイル数 | -O0 一括 | -O0 外部 | -O0 直接 | -O2 一括 | -O2 外部 | -O2 直接 |
-|---|---:|---:|---:|---:|---:|---:|
-| 100 | 62.11 | 68.64 | 59.96 | 72.68 | 69.65 | 57.51 |
-| 500 | 133.24 | 128.90 | 105.38 | 238.07 | 158.51 | 122.99 |
-| 1,000 | 224.20 | 221.51 | 154.92 | 493.03 | 297.16 | 198.66 |
-| 5,000 | 1,447.18 | 1,465.40 | 566.52 | 2,888.04 | 1,545.27 | 845.23 |
-
-5,000 ファイル・-O2 の編集時は一括比で約 71%、外部分割比で約 45% 短縮した。外部分割にかかっていた 295.51 ms が不要になり、オブジェクトの生成・再利用も 851.54 ms から 434.37 ms に短縮した。単位の構成が異なるため、外部プロセスの省略だけで差を説明できない。直接分割の初回は 2,372.18 ms（単発）、変更なしは 394.46 ms（中央値）。変更なしでもすべての単位の IR を再生成する。
-
-`mise exec -- python3 -B scripts/bench-split.py --sizes 1000 --edit-root --opt 2` で App の値を変更した場合も、一括 486.89 ms、外部分割 298.21 ms、直接分割 179.92 ms となった。いずれも生成した DI ツリー上の結果であり、生成プログラムの実行速度は次節で別に計測した。
-
-正常サンプル 34 本で直接生成した全 136 単位を検証し、各組を LLVM で再結合した。一括版の IR は変更前の 34 本とバイト単位で一致した。前述の 6 例に object・json-list・compose を加え、3 方式の実行結果を両最適化条件で比較した。bench では 2・3・8 分割の出力の再現性も確認した。
-
-#### 分割 AOT と生成プログラムの実行時間
-
-2026-12-15 に macOS arm64 で `mise run bench-split-runtime` を実行した。単位は ms。分割数は 4。各条件で 1 回予備実行し、一括・外部分割・直接分割の順番を入れ替えながら各 12 回測った中央値を示す。C ランタイムは全条件で同じ -O2 のオブジェクトを使い、表の最適化条件は Naxus が生成した IR に適用した。
-
-`App.run` のループ前後を単調時計で測り、コンパイル、リンク、プロセス起動、DI 初期化、結果表示は除いた。すべての実行で終了コードと集計値を確認した。各行の処理量は異なるため、同じ行の方式間で比較する。
-
-| 入力 | -O0 一括 | -O0 外部 | -O0 直接 | -O2 一括 | -O2 外部 | -O2 直接 |
-|---|---:|---:|---:|---:|---:|---:|
-| compiler-mini | 35.812 | 36.620 | 35.509 | 30.090 | 29.733 | 29.240 |
-| query-bus | 41.184 | 40.349 | 40.192 | 37.261 | 38.102 | 39.786 |
-| bench | 125.190 | 100.671 | 121.563 | 22.602 | 21.230 | 21.233 |
-| di-100 | 92.195 | 92.099 | 92.287 | 4.437 | 9.533 | 8.913 |
-| di-1000 | 92.770 | 92.715 | 92.657 | 3.792 | 9.924 | 9.442 |
-| di-5000 | 92.727 | 92.893 | 92.728 | 3.763 | 12.052 | 11.726 |
-
-- compiler-mini は固定の式を 4 万回字句・構文解析し、構文木の文字数を集計した。query-bus は ID を交互に変えて 200 万回問い合わせ、戻り値の文字数を集計した。DB やネットワークは使わない。bench は初期値を変えながら 1〜10,000 の加算を 4,000 回繰り返した。
-- DI ツリーでは全クラスにループごとに変化する引数を渡した。各ノードで 8 回加算し、全ノードの処理回数が合計 1,000 万回相当になるように反復した。-O0 では 3 方式の中央値の差が 0.2% 以内だった。-O2 で直接分割の所要時間は一括の約 2.01 倍、2.49 倍、3.12 倍となった。短いメソッドを繰り返し呼ぶ負荷であり、一般のアプリケーションで同じ倍率になるとは限らない。
-- 1,000 クラスで Clang の `-O2 -S -emit-llvm` 出力を調べた。main から直接呼び出しを再帰的にたどり、各関数の定義を一度ずつ調べると、Service 各クラスの run を呼ぶ箇所は一括 51、外部分割 756、直接分割 673 だった。これは静的な呼び出し箇所数で、実行回数とは異なる。分割境界でインライン化などが制限されることと整合する。
-- `mise exec -- python3 -B scripts/bench-split-runtime.py --opt 2 --runs 21 --sizes` で既存例だけを再測定した。直接分割の一括比は compiler-mini が +3.4%、query-bus が +2.5%、bench が −6.4%。compiler-mini の差の向きは初回と逆だった。小さい差の解釈には注意が必要である。
-
-#### ThinLTO の計測結果
-
-2026-12-15 に macOS arm64、Apple Clang 21.0.0 で `mise run bench-thinlto` を実行した。一括・直接 4 分割・直接 4 分割＋ThinLTO をすべて -O2 で再計測した。各方式に同じビルド済みの C ランタイムをリンクした。以下の 2 表ではそれぞれ前節と同じビルド用、実行用の入力を使っている。
-
-末端 1 ファイルを編集した後のコンパイラ起動からリンク完了まで。単位は ms、5 回の中央値。リンク時間は ThinLTO 合計に含まれる。
-
-| ファイル数 | 一括 | 直接 | 直接＋ThinLTO | うちリンク |
-|---|---:|---:|---:|---:|
-| 100 | 88.57 | 73.11 | 83.73 | 41.70 |
-| 500 | 233.30 | 119.97 | 217.14 | 129.39 |
-| 1,000 | 465.90 | 208.78 | 430.80 | 295.13 |
-| 5,000 | 2,831.82 | 823.18 | 2,336.10 | 1,780.43 |
-
-5,000 ファイルの ThinLTO は一括より約 17.5% 短く、直接分割の約 2.84 倍かかった。変更なしの ThinLTO は 439.58 ms、うちリンクは 52.03 ms。1 ファイル編集時は全規模で 4 単位中 3 単位のビットコードを再利用した。別途 100・1,000 ファイルの入力で末端の値を 2 回変えたところ、毎回リンカーの機械語キャッシュに新しいキーが 4 件増えた。同一入力の再実行では増えなかった。
-
-生成プログラム内の処理時間。単位は ms、12 回の中央値。最後の列は一括に対する ThinLTO の所要時間の増減率。
-
-| 入力 | 一括 | 直接 | 直接＋ThinLTO | 一括比 |
-|---|---:|---:|---:|---:|
-| compiler-mini | 31.599 | 33.452 | 30.736 | −2.7% |
-| query-bus | 41.212 | 41.177 | 40.986 | −0.5% |
-| bench | 23.294 | 21.715 | 23.396 | +0.4% |
-| di-100 | 4.601 | 9.481 | 4.659 | +1.3% |
-| di-1000 | 3.909 | 9.908 | 4.069 | +4.1% |
-| di-5000 | 3.881 | 12.235 | 4.029 | +3.8% |
-
-すべての集計値は期待値と一致した。小さなメソッドを反復する DI ツリーで、直接分割時の実行時間の増加が ThinLTO で一括比 1〜4% 程度に収まった。今回の合成負荷と既存例だけで優劣を一般化せず、編集の待ち時間を優先するときは直接分割、実行性能を優先するときは一括を基準とする。ThinLTO は両者の折衷案として明示的に選べる。次の比較候補は頻繁に呼び合うクラスを同じ単位に集める方法。
-
-### M15 の検証
-
-2026-12-16、macOS arm64。check-self-hosting-generated の固定 122 件と生成 1,000 件（seed 1500、正常 568、異常 554）の全件で Rust と一致。ASan と確保数の検査で live=0。Lexer の識別子判定やキーワード分類など 6 メソッドと ParseSession の rightMinimum、precedence を実装から取り出し class 内で解析した。クラス全体や import の自己解析は未対応。整数の範囲外、非 ASCII の識別子、浮動小数点数、for などは比較対象外。
-
-bench-self-hosting、Clang -O2、各入力 100 回の字句・構文解析と解放、予備 1 回後 7 回の中央値（ms）。読込とダンプは除外。Naxus の各方式でトークン数とノード数の合計を照合した。混合は識別子とリテラルのみ、全文字列は記号も保持し、双方ともトークンは個別確保。Rust は release の parse_source_file を同じ入力で実行した参考値で、対応文法・数値変換・AST の内容が違うため言語の速度比較には使えない。
-
-| 入力 | 範囲・連続 | 範囲・個別 | 混合 | 全文字列 | Rust 参考 |
-|---|---:|---:|---:|---:|---:|
-| Calculator | 0.349 | 0.510 | 0.863 | 0.855 | 0.487 |
-| 4096 文字の識別子 | 1.657 | 1.548 | 1.790 | 1.790 | 0.946 |
-| 括弧 64 段 | 0.417 | 0.584 | 1.113 | 1.194 | 0.732 |
-| 100 メソッド | 8.503 | 13.336 | 79.970 | 99.396 | 10.729 |
-
-100 メソッドで範囲・連続の最大 RSS 中央値は 2,277,376 bytes、範囲・個別は 2,146,304 bytes。時間が短くなってもピークは増えた。長い識別子単体では連続配置に優位性は見られなかった。現行の object に位置だけを置き、呼び出し側で所有する List を引数に渡すことで安全な参照や再帰型の追加は不要だった。汎用的な改善候補は識別子の Unicode 分類、文字列の借用ビュー、容量予約、所有フィールドの取り出し。
-
-### M15.5 の検証
-
-macOS arm64、release コンパイラ、直接 4 分割、-O2。bench-parallel は各メソッドが 8 回加算する合成 DI ツリーに対して空のオブジェクトキャッシュから順に変更し、各回で実行結果を検査する。最初のファイル生成と C ランタイムの事前ビルドは除外。計測用の Clang time trace を有効にしてコンパイラの起動からリンク終了までを測った。下表は 5,000 ファイル、3 回の中央値（ms）。各条件の実行順を巡回した。一部は他の検証と同時に走っており、小差の順位や M14.5 との絶対値比較には使わない。
+# 開発計画の移動先
 
-| 配置 | 解析並列度 | Clang 並列度 | 初回 | 変更なし | 末端 | ルート直下 | 引数追加と呼出元修正 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| hash | 1 | 1 | 3158.83 | 420.19 | 1036.14 | 1042.46 | 1803.83 |
-| hash | 1 | 4 | 1278.00 | 420.97 | 1038.48 | 1051.20 | 1198.29 |
-| hash | 4 | 4 | 1255.97 | 336.14 | 959.79 | 967.10 | 1112.01 |
-| di | 4 | 4 | 1093.76 | 331.27 | 855.72 | 872.03 | 1077.95 |
-| calls | 4 | 4 | 1117.63 | 324.69 | 870.99 | 879.66 | 1093.42 |
+[現在地と次の作業](../ROADMAP.md) · [機能別の仕様](../README.md)
 
-DI 順の初回は load 146.81、resolve 26.73、check 25.30、emit 73.37、write 1.48 ms。読込・字句・構文の累積は 117.88 / 21.59 / 36.19 ms。オブジェクト処理の経過時間は 777.56 ms、Clang の最適化・機械語生成の累積は 830.47 / 1431.17 ms、リンクは 27.79 ms。並列のため累積は経過時間を上回り得る。単位の再利用数は表の順に 0、4、3、3、2。末端編集では Clang を並列にしても再生成対象は 1 個だけだった。
+以下は旧リンク用の索引です。
 
-- 1,000 ファイルに全末端から呼ぶ Shared を 1 つ追加した --shared では DI 順・各 4 並列で本体編集 238.60 ms、引数追加と全呼出元修正 310.28 ms。再利用は 3/4 と 1/4。
-- --scale、1,000 ファイル、-O0、DI 順では分割数 / 並列度が 4/4、8/8、16/8、32/8 の順で初回 222.70、178.77、188.09、286.87 ms、末端編集 144.34、123.21、157.90、157.59 ms。分割を増やすだけでは短縮しない。
-- --large、10,000 ファイル、DI 順・各 4 並列の動作確認は 1 回。初回 4011.63 ms、変更なし 704.57 ms、末端編集 1849.27 ms。統計比較には含めない。
-- bench-build-memory.py は 5,000 ファイル、DI 順、初回ビルドでプロセスグループの合計 RSS を観測した。並列度 1、4、8 で 202.4、603.8、616.3 MiB（83、43、44 標本）。共有ページの重複と瞬間ピークの見落としがあり得る。
-- bench-runtime-cache.py は examples/bench の変更なし、予備 1 回後 9 回の中央値。runtime/naxus_rt.c の再利用で -O0 は 51.57 → 46.19 ms、-O2 は 112.48 → 45.30 ms。プリプロセスは毎回必要。外部入力を完全に追跡できないためリンク省略は保留した。
+<a id="naxus-compiler-の開発計画と実施結果"></a>
 
-#### 生成プログラム内の処理時間
+- [naxus-compiler-の開発計画と実施結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#naxus-compiler-の開発計画と実施結果)
 
-bench-graphs の -O2、予備 1 回後 9 回の中央値（ms）。各ケースで同じ集計値を確認。DI ツリーは M14.5 と同じ反復処理。今回のツリーでは各子を 1 回ずつ呼ぶため di と calls は同じ配置になる。
+<a id="マイルストーン一覧"></a>
 
-| 入力 | 一括 | hash | di | calls | hash＋ThinLTO |
-|---|---:|---:|---:|---:|---:|
-| 固定式 compiler-mini | 30.916 | 30.846 | 31.205 | 31.548 | 30.620 |
-| query-bus | 39.751 | 41.402 | 40.295 | 39.704 | 39.398 |
-| bench | 22.646 | 21.224 | 21.253 | 21.239 | 22.634 |
-| DI 1,000 | 3.940 | 10.050 | 4.018 | 4.016 | 4.139 |
-| DI 5,000 | 4.062 | 12.425 | 4.050 | 3.959 | 4.134 |
+- [マイルストーン一覧](../ROADMAP.md)
 
-小さいメソッドの反復では DI 順で一括に近づいたが、全例で改善する根拠はない。開発時の既定は hash、4 分割、-O0、逐次。リリースは一括 -O2 を維持する。check-parallel では正常 35 例と異常 1 例で並列度を変えた IR・診断を照合した。一時 PostgreSQL の記事機能は回帰検証に使用し、合成ベンチには含めていない。
+<a id="m25-初回公開"></a>
 
-### M16 の検証
+- [m25-初回公開](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m25-初回公開)
 
-macOS arm64 でコンパイラ 208 件成功、既定除外 5 件、LSP 28 件成功。正常サンプル 36 本、異常系 1 本の診断、IR の再現性、差分キャッシュ、直接分割・外部分割、ThinLTO、並列度変更、セルフホスティング 1,122 件の一致を確認した。配列、enum、object、所有権と返却、I/O、専用の一時 PostgreSQL を用いた記事処理と rollback も再検証した。
+<a id="m256-コンパイラの構造整理と部分的セルフホスティング"></a>
 
-- `target/debug/naxus layout examples/layout/main.nx` で Vector のサイズと境界はともに 16、Row はサイズ 48、境界 16、各位置は 0、16、32 になる。ジェネリックな問い合わせ、List の拡張・pop と長さ 0 の配列だけを持つ struct の追加を実行した。
-- `mise run check-layout-generated` は固定シードで 1,000 型を生成し、共有の配置表、LLVM の GEP による位置、C の sizeof・_Alignof・offsetof の 6,390 項目を照合した。16 バイト境界の所有値を含む JSON・enum の成功と失敗も検査し、未解放は 0 件。Linux の i686、x86_64、AArch64 は代表型の Clang 静的検査のみ。32 ビットは計算テストの範囲で、ランタイムの実行は未検証。
+- [m256-コンパイラの構造整理と部分的セルフホスティング](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m256-コンパイラの構造整理と部分的セルフホスティング)
 
-#### コンパイルと解析器の実行
+<a id="m257-ランタイムの比較基盤と試験移植"></a>
 
-35afd5b の release バイナリを別名で保存し、`python3 -B scripts/bench-layout.py --before <旧バイナリ>` で新旧の順を交互に変えて計測した。初回を除く 11 回の中央値。コンパイラ内部の合計時間であり、Clang の最適化やリンクは含まない。
+- [m257-ランタイムの比較基盤と試験移植](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m257-ランタイムの比較基盤と試験移植)
 
-| ソース | M15.5 | M16 |
-|---|---:|---:|
-| compiler-mini/self | 5.855 ms | 5.751 ms |
-| cqrs-strict | 6.137 ms | 6.153 ms |
-| 合成 DI ツリー 5,000 ファイル | 239.803 ms | 244.699 ms |
+<a id="m258-以降のランタイム移行"></a>
 
-`python3 -B scripts/bench-self-hosting.py --before <旧バイナリ> <旧naxus_list.c>` で旧版の C 実装と組み合わせ、同じ入力で実行順を交代した。100 メソッドを 100 回解析する時間は旧版 8.865 ms、新版 8.805 ms。プロセスのピーク RSS の中央値は 2,260,992 から 2,293,760 バイトに増えた。Token は 24 バイト、Node は 32 バイトのまま。計測中の負荷によっても差が出るため、コンパイルや実行の一律の高速化は判断できない。
+- [m258-以降のランタイム移行](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m258-以降のランタイム移行)
 
-#### 宣言順による容量と実行時間の差
+<a id="m26-以降の計画"></a>
 
-`mise run bench-layout` の Particle は boolean、int、i32、u8 を保持する。生成したプログラムを -O2 で実行し、List に 100 万件追加して全件を読み出し、合計を照合した。両方とも M16 でコンパイルした。初回を除く 11 回の中央値。
+- [m26-以降の計画](../ROADMAP.md#m26-以降の計画)
 
-| 宣言順 | 要素間隔 | 最終要素領域 | 追加 | 走査 | 返却と解放 |
-|---|---:|---:|---:|---:|---:|
-| boolean、int、i32、u8 | 24 B | 24 MiB | 8.408 ms | 2.344 ms | 0.002 ms |
-| int、i32、boolean、u8 | 16 B | 16 MiB | 6.806 ms | 1.400 ms | 0.002 ms |
+<a id="実施結果"></a>
 
-最終要素領域は確保容量 1,048,576 要素に間隔を乗じた値。管理領域と拡張中の旧領域は除く。フィールド順は手動で変更した。自動並べ替え、enum タグや AST の ID の縮小は導入していない。packed は M17 の参照規則、16 バイトを超える整列は M18 の確保方法、C 関数の値渡しは M19 で検討する。
+- [実施結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#実施結果)
 
-### M17 の検証
+<a id="再検証"></a>
 
-[ADR 0064](../adr/compiler/0064-lexical-references.md) の初版を macOS arm64 で検証した。コンパイラは 211 件成功、既定除外 5 件、LSP は 30 件成功。安全な参照はブロックまたは同期呼び出しの間だけ有効とし、LLVM の ptr に変換する。通常の引数と添字は従来の動作を維持する。Linux・32 ビットの実行検証は今回行っていない。
+- [再検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#再検証)
 
-- 正常サンプル 37 本の IR、既存の異常サンプル、決定性、差分キャッシュ、直接・外部分割、ThinLTO、並列度を検証。M16 の 1,000 型・6,390 項目も一致した。
-- `mise run aot-references` は連続格納と個別確保、所有文字列を含む入れ子の行、ジェネリックメソッド、配列、ポインタの型変換、範囲外の BoundsError と解放を検証する。生成 IR に sanitize_address を指定し、C とともに Clang の ASan・UBSan オプションで -O0、-O2 を実行した。追跡した確保の残りは各 0 件。UBSan による C 側の検査は手書きの LLVM IR 全体の未定義動作を網羅しない。
-- `mise run check-borrows-generated` は異なる借用順、親子フィールド、配列の定数・変数添字、同一 List の別名、後続の引数による変更、unsafe 外の間接操作など 97 件を check と compile の両方で拒否する。
-- compiler-mini/self は単項の * を Unary として扱う。従来の `1 + * b` は構文上有効になった。型検査は別で行う。オペランドのない異常例も追加し、正常 572 件・異常 554 件が Rust と一致した。参照型を含む全言語の自己ホストは対象外。
-- 所有権、返却、配列、enum、object、decimal、ジェネリクス、Interceptor、CQRS、compiler-mini、I/O の AOT テストを実行した。一時 PostgreSQL だけを使う aot-pg-isolated で記事の往復、権限分離、識別子、CLI・HTTP の rollback を確認した。
+<a id="m125-の計測結果"></a>
 
-#### コンパイラ内部の処理時間
+- [m125-の計測結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m125-の計測結果)
 
-M16 の release バイナリ（798dcc7）を保存し、M17 開発版と同じ入力で `python3 -B scripts/bench-layout.py --before <旧バイナリ>` を実行。順序を交互に変え、初回を除く 11 回の中央値を記録した。check は借用検査を含む意味解析全体。合計には外部 LLVM の最適化・リンクを含めない。
+<a id="m145-の実施結果"></a>
 
-| 入力 | M16 check | M17 check | M16 合計 | M17 合計 |
-|---|---:|---:|---:|---:|
-| compiler-mini/self | 0.853 ms | 0.885 ms | 5.446 ms | 5.554 ms |
-| cqrs-strict | 0.384 ms | 0.393 ms | 6.458 ms | 6.435 ms |
-| 合成 DI 5,000 ファイル | 10.232 ms | 10.798 ms | 205.657 ms | 206.228 ms |
+- [m145-の実施結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m145-の実施結果)
 
-#### 生成プログラムの実行
+<a id="m145-の計測結果"></a>
 
-`mise run bench-references` は同じ M17 コンパイラと一括 -O2 で従来の値取得・置換と参照版を比較する。初期データ構築後に計測し、各回の合計値を照合した。順序を交互に変え、初回を除く 11 回の中央値。RSS は初期化を含むプロセスのピーク。
+- [m145-の計測結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m145-の計測結果)
 
-| 処理 | 値版 | 参照版 | 値版 RSS (B) | 参照版 RSS (B) |
-|---|---:|---:|---:|---:|
-| ECS 100 万行の更新と合計 | 36.521 ms | 2.482 ms | 34,750,464 | 34,717,696 |
-| 256 B の行を 10 万件読み、メソッドで先頭の int を取得 | 0.678 ms | 0.721 ms | 61,046,784 | 61,046,784 |
-| 文字列付きの行を 10 万件読み、同じ int を取得 | 1.698 ms | 0.154 ms | 7,487,488 | 7,487,488 |
+<a id="既存サンプル"></a>
 
-ECS は取り出しと置換を直接更新に変更した。文字列付きの行では利用しない文字列の複製を省いた。大きな行の読み取りでは参照版の方が遅く、サイズだけで参照を推奨できない。ピーク RSS の明確な削減も確認できない。
+- [既存サンプル](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#既存サンプル)
 
-`mise run bench-self-hosting` の reference は expect で Token を借り、通常版の range と比較する。100 メソッドを 100 回解析した 7 回の中央値は 8.752 → 8.716 ms、ピーク RSS は 2,277,376 → 2,293,760 B。長い識別子の例では 1.504 → 1.538 ms。既存の単一フィールド読み取りも行全体の複製を省略するため、参照化による一貫した改善は確認できない。
+<a id="ファイル数とメソッドの処理量"></a>
 
-### M17.5・M17.6 の検証
+- [ファイル数とメソッドの処理量](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#ファイル数とメソッドの処理量)
 
-[ADR 0065](../adr/compiler/0065-nll-reference-returns-and-views.md) の実装を macOS arm64 で検証した。上記 M17 初版から、明示的な借用の終了位置、参照返却、view への保存の規則を更新した。Linux と 32 ビットでは未検証。
+<a id="llvm-分割-aot-の初回計測外部分割"></a>
 
-- コンパイラは `mise exec -- cargo test --workspace --locked` で 214 件成功、既定除外 5 件。LSP は 31 件成功。分岐での早期 return、ループの次の反復、返却候補の保護、view のフィールド補完と所有型への保存禁止を含む。
-- `mise run aot-references` で参照返却、ジェネリックメソッド、配列、List の両格納方式、view の読み出し、最後の使用後の変更を実行。例外・解放も含め -O0 と -O2 で ASan・UBSan を使い、追跡した未解放は各 0 件。拒否例 115 件は check と compile の両方で診断した。
-- 正常例 38 本の LLVM 検証、決定性、差分ビルド、外部・直接分割、ThinLTO、並列ビルドを確認した。compiler-mini/self の正常 572 件と異常 554 件、1,000 型の配置 6,390 項目も一致。配列、compiler-mini、I/O の AOT 検証と、一時 PostgreSQL での記事の往復、権限分離、CLI・HTTP の rollback が成功した。
-- 変更直前の M17 開発版と今回の release バイナリで、既存の正常例 37 本の LLVM IR はバイト単位で一致した。新規の examples/views は 5、19、8 を順に出力する。PositionView の LLVM 型は `{ ptr, ptr, { ptr, i64 }, i64 }` で、最適化前のスタック領域はこの環境で 40 バイト。新機能を使ったプログラムの一般的な高速化は確認していない。
+- [llvm-分割-aot-の初回計測外部分割](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#llvm-分割-aot-の初回計測外部分割)
 
-#### コンパイル時間とピークメモリ
+<a id="コード生成時の直接分割"></a>
 
-`python3 -B scripts/bench-layout.py --before <M17 開発版>` で二つの release バイナリを交互に実行。初回を除く 11 回の中央値。単位は µs。合計は IR 出力までで外部 LLVM の最適化・リンクを含まない。
+- [コード生成時の直接分割](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#コード生成時の直接分割)
 
-| 入力 | M17 check | M17.6 check | M17 合計 | M17.6 合計 |
-|---|---:|---:|---:|---:|
-| compiler-mini/self | 861 | 956 | 5,436 | 5,558 |
-| cqrs-strict | 377 | 386 | 5,964 | 6,108 |
-| DI 5,000 クラス | 10,607 | 10,814 | 197,825 | 199,341 |
+<a id="分割-aot-と生成プログラムの実行時間"></a>
 
-合計の中央値は約 0.8〜2.4% 増加した。別の測定で同じ順序と回数を使い、各コンパイラプロセスの最大 RSS を macOS の wait4 から取得した。中央値は references で 4,407,296 → 4,505,600 バイト、compiler-mini/self で 7,782,400 → 7,733,248 バイト、cqrs-strict で 6,848,512 → 6,832,128 バイト。小さな差の再現性や多数の借用を保持する巨大メソッドでの負荷は未確認。
+- [分割-aot-と生成プログラムの実行時間](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#分割-aot-と生成プログラムの実行時間)
 
-#### 明示的なライフタイム記法の判断
+<a id="thinlto-の計測結果"></a>
 
-2 行の List と検索キーを参照引数に取り、キーに応じて行を選ぶ小例を比較した。行の参照を返すと、利用前のキー変更は現在の保守的な規則で拒否された。添字を返す版はキーを変更してから元の行を読み出せた。ただし削除や並べ替えの後にも同じ行を指す保証はない。compiler-mini/self でもトークンは開始・終了位置、構文木はノード ID で管理している。
+- [thinlto-の計測結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#thinlto-の計測結果)
 
-M18 では明示的なライフタイム記法の導入を前提にしない。寿命の異なる領域が必要な場合は、所有境界、スコープ、ID と世代管理、借用元の推論を先に比較する。既存の方法で安全性・性能・使いやすさを満たせない具体例を確認してから言語拡張を検討する。
+<a id="m15-の検証"></a>
 
-### M18 の検証
+- [m15-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m15-の検証)
 
-[ADR 0066](../adr/compiler/0066-scoped-allocators.md) に従って、通常の new を維持し、選択した値に確保先を指定する。2026-12-16 に macOS arm64 で確認した。Linux、32 ビットでの実行は未確認。
+<a id="m155-の検証"></a>
 
-- 実装前と実装後に compiler の Cargo テストは 214 件成功、5 件既定除外。LSP は 31 件から 32 件、正常例は 38 本から 39 本に増加。既存の参照拒否例は 115 件。決定性、差分、一括・分割、ThinLTO、並列ビルドを検証した。
-- 32・64 バイト整列を含む 1,000 型の配置 6,390 項目が Naxus・LLVM・C で一致。compiler-mini/self は正常 572 件、異常 554 件が一致。参照・所有権・配列・compiler-mini・I/O・Interceptor の AOT と、一時 PostgreSQL での記事処理、権限分離、CLI・HTTP の rollback が成功した。
-- `mise run aot-allocators` は ASan・UBSan で JSON の部分的な再確保失敗、領域の入れ子、固定容量、フレーム、独自 C 実装、Pool、throw、エラー変換を検査する。通常の検査とコンパイルの両方で追加の 12 件を拒否した。整数と整列付き行を格納する例で各確保位置に失敗を注入した。全ランタイム関数の網羅検査はしていない。
+- [m155-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m155-の検証)
 
-#### 実行時間とメモリ
+<a id="生成プログラム内の処理時間"></a>
 
-`mise run bench-allocators` で同じ release コンパイラと一括 -O2 を用いた。実行順を交代し、初回を除く 7 回の中央値。RSS はプロセス全体の最大値。確保回数とバイト数は計測専用の別実行で追跡した C と生成 IR の要求値で、再確保を含む。全行で終了時の追跡残量は 0。ピークは追跡した値の同時生存量で、アロケータ内部の消費量は含まない。
+- [生成プログラム内の処理時間](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#生成プログラム内の処理時間)
 
-- self は compiler-mini/self のコピーを引数へ書き込む形式に変え、100 メソッドを 100 回解析する。入力の読み込み時間は含まない。
-- list は 1 万整数の追加と全件更新を 100 回、article は cqrs-strict の Article を使って 1,000 件の構築・version 更新を 50 回繰り返す。DB 往復は測定に含まない。
-- reserved は容量を予約する。frame-reserved は外側の Arena を維持し、各反復でフレームを開く。entity は同時に 1 個の行を扱い、List の add・pop と Pool の insert・get・remove を 10 万回ずつ比較する。
+<a id="m16-の検証"></a>
 
-| 処理 | 方式 | ms | RSS (B) | 確保回数 | 累積 (B) | ピーク (B) |
-|---|---|---:|---:|---:|---:|---:|
-| self | standard | 8.912 | 2,244,608 | 82,308 | 24,477,984 | 151,565 |
-| self | reserved | 8.42 | 1,949,696 | 80,708 | 13,053,984 | 118,812 |
-| self | arena | 8.758 | 2,162,688 | 81,608 | 24,757,884 | 235,836 |
-| self | arena-reserved | 8.602 | 1,982,464 | 80,808 | 13,879,384 | 127,066 |
-| self | frame-reserved | 8.475 | 1,966,080 | 80,314 | 1,697,102 | 127,130 |
-| list | standard | 4.595 | 2,064,384 | 1,301 | 26,211,208 | 131,112 |
-| list | reserved | 4.396 | 1,867,776 | 201 | 8,003,208 | 80,040 |
-| list | arena | 4.658 | 2,064,384 | 801 | 26,241,808 | 262,426 |
-| list | arena-reserved | 4.423 | 1,867,776 | 301 | 8,421,508 | 84,223 |
-| list | frame-reserved | 4.372 | 1,818,624 | 5 | 84,287 | 84,287 |
-| article | standard | 10.244 | 2,195,456 | 650,451 | 16,818,808 | 200,384 |
-| article | reserved | 10.174 | 2,097,152 | 650,101 | 16,402,808 | 200,192 |
-| article | arena | 10.299 | 2,080,768 | 650,201 | 16,826,708 | 208,670 |
-| article | arena-reserved | 10.194 | 2,097,152 | 650,151 | 16,610,758 | 204,351 |
-| article | frame-reserved | 10.173 | 2,064,384 | 650,005 | 16,012,287 | 204,415 |
-| entity | list | 2.636 | 1,753,088 | 100,003 | 1,600,192 | 208 |
-| entity | pool | 0.73 | 1,736,704 | 3 | 96 | 96 |
+- [m16-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m16-の検証)
 
-整数 List ではフレーム再利用で確保回数が大きく減った。一方、予約せずにアリーナだけを使うと旧領域も残り、ピークは標準の約 2 倍になった。記事処理では所有文字列と行の独立確保が多く残る。Pool はこの反復例で有利だった。任意の処理で速度が向上する保証はない。
+<a id="コンパイルと解析器の実行"></a>
 
-別に M17.6 の 4435c83 と M18 の標準方式を、それぞれ対応する C ランタイムと同じ入力で交互に測った。self は 8.528 → 8.844 ms、list は 4.628 → 4.615 ms、article は 10.137 → 10.212 ms。各組で確保回数と RSS 中央値は同じ。この短時間測定での self の約 3.7% 増加は、下記の再測定では再現しなかった。
+- [コンパイルと解析器の実行](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#コンパイルと解析器の実行)
 
-標準方式の再測定では同じ入力でループ回数を 10 倍にし、各方式の最初の 2 回を除いて 32 組を比較した。各組の実行順を 2 組ごとに無作為に決め、次の組では逆順にした。計測区間は生成プログラム内の処理のみ。全方式で処理結果の合計が一致した。時間は各方式の中央値、変化率は各組の (M18 / M17.6 − 1) の中央値で、正の値が遅延を示す。95% 区間は組を単位とした 5,000 回のブートストラップ推定。
+<a id="宣言順による容量と実行時間の差"></a>
 
-| 対象 | M17.6 (ms) | M18 (ms) | 変化率 | 95% 区間 |
-| --- | ---: | ---: | ---: | ---: |
-| self（ベンチ用の出力先引数） | 83.174 | 82.790 | +0.27% | −1.01 ～ +0.87% |
-| self（元の tokenize / parse が List を返す） | 83.388 | 85.207 | +2.49% | +2.04 ～ +3.59% |
-| List<int> | 41.791 | 43.080 | +2.66% | +2.25 ～ +3.35% |
-| article | 99.669 | 99.596 | +0.09% | −0.16 ～ +0.39% |
+- [宣言順による容量と実行時間の差](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#宣言順による容量と実行時間の差)
 
-一時的な C ランタイムで個別に切り分けた。整数の追加で容量拡張を別関数に分けると M17.6 比 −3.05%、値の追加でサイズとアラインメントの剰余検査を初回などに限定すると元の tokenize / parse で −0.28% だった。後者は事前予約時の検証も必要。いずれも試作で、上表の M18 には含めていない。
+<a id="m17-の検証"></a>
 
-#### 標準方式の改善後
+- [m17-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m17-の検証)
 
-[ADR 0066](../adr/compiler/0066-scoped-allocators.md) の改善を反映し、上と同じ条件で M17.6、改善前 M18、改善後 M18 を各 32 組測定した。M18 の 2 方式は同一の LLVM IR を使い、C ランタイムを差し替えて clang -O2 で再リンクした。全組の処理結果の合計は一致した。変化率と 95% 区間は M17.6 に対する改善後の値。
+<a id="コンパイラ内部の処理時間"></a>
 
-| 対象 | M17.6 (ms) | 改善前 (ms) | 改善後 (ms) | 変化率 | 95% 区間 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| self（出力先引数） | 81.346 | 81.480 | 78.950 | −3.07% | −3.97 ～ −2.30% |
-| self（元の tokenize / parse） | 80.961 | 82.204 | 79.715 | −1.59% | −2.41 ～ −0.22% |
-| List<int> | 41.043 | 41.985 | 40.371 | −1.81% | −1.98 ～ −1.68% |
-| article | 98.500 | 98.877 | 98.176 | +0.20% | −0.16 ～ +0.70% |
+- [コンパイラ内部の処理時間](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#コンパイラ内部の処理時間)
 
-article のみで各 4 回の予熱後に 100 組を追加測定した。M17.6 は 99.456 ms、改善後は 99.741 ms。組ごとの変化率の中央値は +0.47%（95% 区間 −0.10 ～ +0.70%）。差がない場合も小幅な低下もこの結果と矛盾しない。
+<a id="生成プログラムの実行"></a>
 
-#### Article の一時値を List に移動した後
+- [生成プログラムの実行](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#生成プログラムの実行)
 
-上記は一時値の移動を導入する前の記録。ポインタ配列の容量拡張を分離し、[ADR 0066](../adr/compiler/0066-scoped-allocators.md) に従って直接生成した Article の文字列を行へ移した。release コンパイラで生成した IR を clang -O2 でリンク。標準方式で 1,000 件 × 500 周、各方式 4 回の予熱後に 100 組を比較し、全組で合計 1,000,000 を確認した。
+<a id="m175m176-の検証"></a>
 
-| 方式 | 中央値 (ms) | M17.6 比（組ごとの中央値） | 95% 区間 |
-| --- | ---: | ---: | ---: |
-| M17.6 (4435c83) | 98.841 | 基準 | — |
-| M18 移動導入前 | 99.350 | +0.61% | +0.29 ～ +1.07% |
-| M18 移動導入後 | 52.425 | −47.00% | −47.36 ～ −46.73% |
+- [m175m176-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m175m176-の検証)
 
-移動導入前の M18 比で −47.26%。計時とは別に全行の id、文字列 6 個、更新前の version を検査した。確保回数は 6,504,501 → 3,504,501、累計確保量は 168,188,008 → 104,188,008 B、ピークは 200,384 → 200,256 B。9 件の縮小例では 67 回の確保を順番に失敗させ、-O0 と -O2 の両方で OutOfMemoryError と未解放 0 を確認した。既存変数を追加する場合にはこの短縮は適用されない。
+<a id="コンパイル時間とピークメモリ"></a>
 
-通常の `mise run bench-allocators`（5 万件）でも article は standard 5.168、reserved 5.100、arena 5.341、arena-reserved 5.122、frame-reserved 5.804 ms。各方式で未解放 0。
+- [コンパイル時間とピークメモリ](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#コンパイル時間とピークメモリ)
 
-#### Article で共通の最適化を揃えた比較
+<a id="明示的なライフタイム記法の判断"></a>
 
-上記の 47% 短縮には M17.6 にも適用できる最適化が含まれる。そこで 4435c83 の一時コピーに一時値の所有権移動とポインタ配列の容量拡張の分離を移植した。M17.6 の公開版は変更していない。各方式 4 回の予熱後、同じ 50 万件を 100 組測定し、別実行で全件のフィールド内容を確認した。
+- [明示的なライフタイム記法の判断](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#明示的なライフタイム記法の判断)
 
-| 比較対象 | 中央値 (ms) | M18 (9f139fb) の変化率 | 95% 区間 |
-| --- | ---: | ---: | ---: |
-| M17.6 に共通の最適化を移植 | 51.590 | −0.16% | −0.86 ～ +0.43% |
-| M18 の生成 IR と最適化済み M17.6 のランタイム（追加の戻り値を調整） | 51.589 | −0.04% | −0.40 ～ +0.44% |
+<a id="m18-の検証"></a>
 
-M18 は 51.608 ms。上段は確保失敗検査の違いを含み、下段は生成コードを揃えている。変化率は各組の比率の中央値。この処理では M18 固有の明確な速度差は確認できなかった。
+- [m18-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m18-の検証)
 
-#### コンパイル時間
+<a id="実行時間とメモリ"></a>
 
-実装前に保存した 4435c83 の release バイナリと `python3 -B scripts/bench-layout.py --before <旧バイナリ>` で比較。交互に実行し、初回を除く 11 回の中央値。単位は µs。合計は LLVM IR 出力まで。
+- [実行時間とメモリ](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#実行時間とメモリ)
 
-| 入力 | M17.6 check | M18 check | M17.6 合計 | M18 合計 |
-|---|---:|---:|---:|---:|
-| compiler-mini/self | 960 | 988 | 5,473 | 5,563 |
-| cqrs-strict | 397 | 404 | 5,635 | 5,714 |
-| DI 5,000 class | 10,774 | 11,355 | 175,216 | 178,143 |
+<a id="標準方式の改善後"></a>
 
-## M19 の検証
+- [標準方式の改善後](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#標準方式の改善後)
 
-[ADR 0067](../adr/compiler/0067-c-abi.md) に宣言、借用、解放と対象 ABI を記載した。macOS arm64 で `mise run aot-ffi` を実行し、整数ペア、1 バイト、大型、浮動小数との混在、同種浮動小数、入れ子、固定長配列、32 バイト整列の 8 例を C と往復させた。-O0 と -O2、ASan・UBSan、分割出力、通常と早期の return、throw、部分初期化、確保失敗、Lifecycle の起動失敗を確認した。Linux x86_64 は Clang 20.1.8 のクロスターゲット IR と分類の単体テストまで。
+<a id="article-の一時値を-list-に移動した後"></a>
 
-`mise run aot-ffi-libpq` は PostgreSQL 19.0 のヘッダと実ライブラリを使用した。接続せずに C 側で PGresult を用意し、Naxus から 3 行を読み取った。SQL NULL と空文字はどちらも長さ 0、PQgetisnull は 1 と 0。「記事」は UTF-8 で 6 バイト。先頭バイト 232 を複製前に読み、所有 string は PQclear 後も保持した。実際の SQL、ロールバック、権限検査、旧ラッパー撤去は M19.5 に残す。
+- [article-の一時値を-list-に移動した後](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#article-の一時値を-list-に移動した後)
 
-### M18 との比較
+<a id="article-で共通の最適化を揃えた比較"></a>
 
-M18 の 9f139fb と M19 の release コンパイラを使用。`python3 -B scripts/bench-allocators.py --baseline /path/to/m18/naxus` で、各組の順序を入れ替え、予熱 2 組の後に 20 組の中央値を測る。コンパイルは CLI 起動から一括 IR 出力まで。実行は共通の C ランタイムと Clang -O2 を使用し、リンクと起動を除く。確保は別の計測用バイナリで集計する。extern は同じ C 関数を 1,000 万回呼び、旧版は従来の宣言、M19 は C 宣言を用いる。
+- [article-で共通の最適化を揃えた比較](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#article-で共通の最適化を揃えた比較)
 
-| 入力 | コンパイル ms（旧 → 新） | 実行 ms（旧 → 新） | 確保回数 | 累計 B | 確保ピーク B | 最大 RSS B（旧 → 新） |
-|---|---|---|---:|---:|---:|---|
-| compiler-mini/self | 7.977 → 8.125 | 8.276 → 8.253 | 82,308 | 24,477,984 | 151,565 | 2,277,376 → 2,277,376 |
-| List | 2.686 → 2.754 | 4.217 → 4.215 | 1,301 | 26,211,208 | 131,112 | 2,080,768 → 2,080,768 |
-| Article | 3.036 → 3.013 | 5.331 → 5.296 | 350,451 | 10,418,808 | 200,256 | 2,211,840 → 2,203,648 |
-| extern | 2.721 → 2.770 | 6.861 → 6.853 | 1 | 8 | 8 | 1,736,704 → 1,720,320 |
+<a id="コンパイル時間"></a>
 
-上表は回帰検証の終了後に再計測した結果。全 4 入力で確保回数・累計・ピークが一致し、未解放は 0。別の 20 組での実行中央値は self 8.502 → 8.493、List 4.300 → 4.351、Article 5.470 → 5.488、extern 7.419 → 7.427 ms。今回の入力で再現性のある実行時間の増加は確認しなかった。コンパイラ自体の Cargo release ビルドは開発途中に独立した空の出力先で旧 12.75 秒、新 11.37 秒の各 1 回。速度差の判定には使わない。
+- [コンパイル時間](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#コンパイル時間)
 
-回帰検証で C 整数のエラー番号 10 がユーザー定義エラーと衝突したため、構造体のエラー番号を 11 から割り当てた。修正後に旧版と IR が完全に一致したのは List のみ。compiler の Cargo テスト 218 件、LSP 33 件、通常は除外される DB 非依存の 4 件が成功。既存 DB を使う pg_handle_lifecycle は実行していない。40 例の検査、差分・分割、生成した 1,000 種の配置、I/O、参照、所有権、アロケータの各タスクも成功した。
+<a id="m19-の検証"></a>
 
-## M19.5 の検証
+- [m19-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m19-の検証)
 
-2026-12-17、macOS arm64、PostgreSQL 19.0。M18 の compiler 9f139fb に M19 の未コミット変更を適用した状態を旧版として保存した。両版の debug コンパイラで LLVM IR を生成し、実行ファイルはともに clang -O2 でビルドした。
+<a id="m18-との比較"></a>
 
-`mise run aot-pg-isolated` で一時サーバーだけを起動した。専用の C ラッパーを削除し、記事の作成・更新・参照、パラメーター、識別子の引用、権限不足と誤ったロール、未コミットの行の不可視性、CLI と HTTP の commit と rollback を確認した。さらに旧 PgConnection、再接続、二重 close、入れ子の begin、SQL エラー、列の数・型・順序・名前の不一致、2 行目での必須列の NULL、空文字、UTF-8、整数の両端、boolean、double、numeric(36,10) と除算エラーを検証した。
+- [m18-との比較](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m18-との比較)
 
-- ASan・UBSan とテスト専用の計数で、接続、結果、引用済み識別子の取得と解放の均衡を確認した。Arena と Stack のモックで接続失敗、結果の NULL、変換失敗、列の複製時の確保失敗を注入した。全確保地点での失敗を網羅した試験ではない。
-- compiler の通常テスト 220 件、通常は除外される DB 非依存 4 件と隔離 DB の 1 件、LSP 34 件が成功した。40 例の検査、差分ビルド、FFI の検証も成功した。CQRS HTTP の 3 分割 IR を検証してリンクした。非 DB の examples/main.nx は libpq への参照がなく、otool -L では libSystem のみだった。
-- Linux での実行は未検証。可変個数のパラメーター配列、バイナリ形式の結果、非同期実行は範囲外。明示的な JSON 出力は文字列連結を繰り返すため、大量行の性能は別途測定が必要。
+<a id="m195-の検証"></a>
 
-### 測定結果
+- [m195-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m195-の検証)
 
-整数 id と UTF-8 の name を持つ 500 行を 100 回取得した。各プロセスで計測前に 1 回取得し、旧版と新版の実行順を入れ替えながら 12 回実行した。先頭 2 回を除く 10 回の中央値を示す。DB 往復込みは同じ一時 DB への同期 SELECT、行変換単独は初回の PGresult を再利用して List の構築と破棄を含めた時間。接続とトランザクションの開始・終了は計時外。
+<a id="測定結果"></a>
 
-| 指標 | 旧版 | M19.5 |
-|---|---:|---:|
-| DB 往復込み | 23.259 ms | 8.723 ms |
-| 行変換単独 | 17.019 ms | 2.583 ms |
-| コンパイル（CLI 起動から IR 出力まで） | 6.988 ms | 12.555 ms |
-| 確保回数 | 708,719 | 102,520 |
-| 総確保バイト | 121,231,502 | 2,954,096 |
-| 同時確保ピーク（バイト） | 157,846 | 25,114 |
+- [測定結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#測定結果)
 
-確保は別ビルドで初回を含むプロセス全体の生成コードとランタイムを計数した。両版とも終了時の残量は 0。libpq 内部、DB サーバー、プロセス RSS は含まない。コンパイル時間は約 80% 増えた。パッケージの読み込みと具体化を含むこの小さな例での結果で、一般のアプリへの影響は未測定。
+<a id="m20-の検証"></a>
 
-再測定は旧版の naxus 実行ファイル、stdlib、packages、runtime、examples/pg を pg として保存したディレクトリを NX_PG_BASELINE に指定し、naxus-benchmarks で `mise run bench-pg` を実行する。旧 C ソースは外部の比較用コピーだけから使用する。
+- [m20-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m20-の検証)
 
-## M20 の検証
+<a id="再現手順"></a>
 
-[ADR 0069](../adr/compiler/0069-runtime-and-entry.md) に通常出力、ホスト用 C ABI、AArch64 ELF、依存制約を記載した。macOS arm64 で検証した。Linux と実機では未検証。
+- [再現手順](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#再現手順)
 
-### 再現手順
+<a id="依存の例"></a>
 
-compiler で `mise run check-m20` を実行する。LLVM、LLD、QEMU の qemu-system-aarch64 が必要。ホストから 1,000 回呼び出し、NULL、Lifecycle の open・close 失敗、その後の正常な 1.0 返却、出力先の保持を確認する。最小オブジェクトは -O0、-O2 とも nm -u が空。AArch64 virt は両条件で未定義シンボルと動的ライブラリ依存がなく、UART に Hello Naxus! を出力した。末尾の ! は起動コードがステータス 0 と戻り値 42 を確認した印である。
+- [依存の例](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#依存の例)
 
-compiler の通常 220 件、除外対象の DB 非依存 4 件、LSP 35 件、40 例の llvm-as、差分・分割・ThinLTO、FFI の失敗注入、Arena と Stack の所有権を検証した。DB は `mise run aot-pg-isolated` で一時サーバーだけを使用し、直接取得、権限、トランザクション、CLI と HTTP の rollback を確認した。
+<a id="測定結果-1"></a>
 
-### 依存の例
+- [測定結果-1](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#測定結果-1)
 
-既存の例を Arena、clang -O0 でオブジェクトにし、nm -u の主な直接参照を分類した。Arena の malloc と free は全行共通。C オブジェクトを加えると依存が増える場合がある。例えば JSON は Map と decimal も参照する。
+<a id="m205-の検証"></a>
 
-| 例 | 主な直接参照 | 参照なしの例 |
-|---|---|---|
-| bench | Arena のみ | console、文字列 |
-| numeric | console | decimal、List |
-| strings | 文字列、console、エラー報告 | JSON、HTTP |
-| allocators | List、Map、領域、Pool、memcpy | JSON、PG |
-| decimal | decimal、文字列、console | HTTP、PG |
-| json-list | JSON、List、文字列、strlen | HTTP、PG |
-| io | I/O、文字列、memcpy、bzero | HTTP、PG |
-| ffi | demo、C 変換、UTF-8 検査、文字列 | HTTP、PG |
-| http | HTTP、JSON、List、Map、文字列 | PG |
-| pg | libpq、C 変換、List、数値変換、文字列、memcpy | JSON、Map、HTTP |
+- [m205-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m205-の検証)
 
-### 測定結果
+<a id="合成-di-の規模試験"></a>
 
-変更前に保存した debug コンパイラと M20 の debug コンパイラで、同じソースから一括 IR を生成した。順序を交互に入れ替え、最初の 2 回を除く 12 回の中央値。変更なしの差分はバージョン別のキャッシュを使用。clang -O2 のオブジェクト生成とリンクは最初の 2 回を除く 6 回の中央値。時間は ms、サイズはバイトで、各欄は変更前 → M20。測定後の診断・分割時の宣言処理の調整後も、4 件の一括 IR の内容が同一であることを確認した。
+- [合成-di-の規模試験](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#合成-di-の規模試験)
 
-| 例 | CLI 起動から IR 出力 | 差分・変更なし | clang -O2 | IR | オブジェクト |
-|---|---:|---:|---:|---:|---:|
-| pg | 10.892 → 11.631 | 7.134 → 5.887 | 39.126 → 30.473 | 108232 → 63857 | 19568 → 14608 |
-| bench | 3.124 → 3.252 | 2.972 → 2.755 | 13.764 → 13.374 | 9115 → 2617 | 816 → 816 |
-| compiler-mini | 5.677 → 6.442 | 4.564 → 4.381 | 26.105 → 25.804 | 48176 → 39192 | 8024 → 8032 |
-| cqrs-strict | 22.921 → 23.321 | 16.181 → 11.101 | 84.997 → 49.701 | 311536 → 129445 | 49208 → 26640 |
+<a id="m206-の検証"></a>
 
-全例で初回 IR 出力は増加した。pg-service.nx の戻り値だけを交互に編集した差分は 16.487 → 15.918 ms。pg は libpq と事前コンパイル済み rt、List をリンクし、旧版だけ JSON、Map を追加した。dead_strip 指定なしのリンクは 23.371 → 23.271 ms、実行ファイルは 79000 → 59064 バイト。コンパイラの最大 RSS の 5 回の中央値は pg が 8454144 → 8503296、cqrs-strict が 10141696 → 10076160 バイト。M19.5 の 500 行取得用コードとは入力が異なる。
+- [m206-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m206-の検証)
 
-実行時間は生成 IR の main 名を測定用に変え、同じ C ドライバから __naxus_user_main を 100 回予熱後、10,000 回呼んだ。両版とも clang -O2、同じ rt と List、標準出力を破棄。順序を入れ替え、先頭 2 回を除く 20 回の中央値。compiler-mini は 7.301 → 7.365 ms、bench は 56.151 → 56.346 ms。どちらも中央値はわずかに増え、測定範囲は重なった。一般的な速度維持の保証には使えない。
+<a id="ソースから実行ファイル完成までms"></a>
 
-別ビルドで scripts/track-alloc.c を使い、予熱込みの 10,100 回を計数した。compiler-mini は両版とも 363600 回、累計 8544600 バイト、ピーク 718 バイト。bench は 10100 回、累計 161600 バイト、ピーク 16 バイト。いずれも終了時の残量は 0。対象は計数した割り当てであり、プロセス全体の使用量は含まない。
+- [ソースから実行ファイル完成までms](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#ソースから実行ファイル完成までms)
 
-## M20.5 の検証
+<a id="5-万ファイルの実行ファイル生成"></a>
 
-compiler で `mise run perf-quick` が短縮測定、`mise run perf` が全測定、`mise run perf-compare 96431cc` が固定基準との交互比較。測定履歴は `mise run perf-history`、各回の Markdown と JSON は `out/perf/results/` にある。判定の詳細は [ADR 0007](../adr/common/0007-performance-measurement.md) を参照。
+- [5-万ファイルの実行ファイル生成](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#5-万ファイルの実行ファイル生成)
 
-macOS arm64、Apple M4、Rust 1.88.0、LLVM 20.1.8、release コンパイラ、ネイティブ生成は Apple clang 21.0.0 -O2。M20 の debug コンパイラによる過去の表とは条件が異なる。単体テスト 7 件、同一バイナリの校正、短縮測定の履歴比較を確認した。Article はメモリ上での作成・更新・参照を測定し、cqrs-strict は IR 出力までとした。DB には接続していない。
+<a id="回帰検証"></a>
 
-M20 と測定基盤追加後の作業ツリーを比較した。コンパイラ本体の変更はない。ほかの規模試験と重ならない再測定では、8 入力すべてで生成 IR のハッシュが一致した。92 項目中 87 件が OK、5 件が RECHECK。bench と compiler-mini のプロセス実行時間、bench と allocators の反復時間、allocators の RSS に揺れが残った。WARN と REVIEW はなかった。同一バイナリでの短縮校正でも 34 項目中 2 件が RECHECK となった。
+- [回帰検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#回帰検証)
 
-次の表は固定基準 `96431cc` の中央値（ms）。2 回の予熱後に 11 回測定した。反復は bench と compiler-mini が 10,000 回、残りは 1,000 回。確保回数は別ビルドで 100 回の予熱を含む。
+<a id="di-の定数伝播後の再測定"></a>
 
-| 入力 | 一括 IR | 変更なし | 1 件編集 | 反復 | 確保回数 | 実行ファイル（B） |
-|---|---:|---:|---:|---:|---:|---:|
-| bench | 3.105 | 2.446 | 3.080 | 52.488 | 10,100 | 17,088 |
-| compiler-mini | 3.614 | 2.707 | 4.195 | 7.462 | 363,600 | 56,528 |
-| Article | 2.762 | 2.479 | 3.379 | 11.153 | 777,700 | 55,856 |
-| allocators | 2.924 | 2.456 | 3.422 | 1.332 | 16,500 | 57,872 |
+- [di-の定数伝播後の再測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#di-の定数伝播後の再測定)
 
-### 合成 DI の規模試験
+<a id="改善後の-8-言語比較"></a>
 
-`mise run perf -- --scale-only --sizes 10000 50000 --runs 3` で、4 分木、1 メソッド 8 回加算、末端 1 件の数値式を変更した。2 回の予熱後の 3 回の中央値。時間は CLI の起動から IR 出力までの ms、RSS は一括 IR 生成プロセスのピーク。ネイティブビルドやリンクは含まない。
+- [改善後の-8-言語比較](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#改善後の-8-言語比較)
 
-| ファイル数 | 行数 | 一括 IR | 変更なし | 1 件編集 | RSS（MiB） |
-|---:|---:|---:|---:|---:|---:|
-| 10,000 | 162,498 | 659.518 | 282.632 | 673.696 | 356.0 |
-| 50,000 | 812,498 | 3,610.826 | 1,636.550 | 3,877.992 | 1,835.8 |
+<a id="rust-と-naxus-のビルド条件別測定"></a>
 
-5 万ファイルでは 1 件編集時の差分が一括より約 7.4% 遅かった。load は一括の 1,998.7 ms から 876.8 ms に短縮したが、lookup に 1,152.9 ms、cache_store に 220.1 ms かかった。各工程の中央値は個別に計算した。共通 Provider の変更は `--scale-only --shared --sizes 1000 --runs 3` で直接参照元 749 件の入力も確認した。10 万ファイルと Linux は未検証。
+- [rust-と-naxus-のビルド条件別測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#rust-と-naxus-のビルド条件別測定)
 
-## M20.6 の検証
+<a id="512-型24-依存への拡大"></a>
 
-compiler での日常測定は `mise run perf-quick`、変更前との比較は `mise run perf-compare -- HEAD --quick` で行う。通常の 5 言語比較は `mise run perf-languages`、全 8 言語比較は `mise run perf-languages-all`、個別指定は `mise run perf-languages -- --languages java` を使う。言語間のレポートは `out/perf/languages/<UTC日時>/` に保存する。
-
-100 ファイルは `mise run perf-languages-all -- --sizes 100 --runs 3 --keep` で 8 言語をまとめて測定した。各回で新しい作業ディレクトリを作り、実行順を巡回した。1,000 ファイル以上は当初の 6 言語と同じ環境・入力・予熱回数・測定回数で C++ と Java を個別に追加測定した。100、1,000 ファイルは最初の 1 回を除く 3 回の中央値。1 万ファイルは `--sizes 10000 --runs 1` で予熱後 1 回の参考値。
-
-macOS arm64、Apple M4。各ノードで 8 回加算する 4 分木を生成し、根で 100 万回の整数演算を実行する。各ファイルに 1 ノードを置く。Naxus は DI、他言語は静的な関数呼び出しを使う。Rust は include! で 1 クレート、C と C++ は #include で 1 翻訳単位、Go は 1 パッケージにまとめた。定数畳み込みやインライン化の効果を含み、実アプリ全般の順位を示すものではない。
-
-### ソースから実行ファイル完成まで（ms）
-
-| 言語・条件 | 100 ファイル | 1,000 ファイル | 10,000 ファイル（参考） |
-|---|---:|---:|---:|
-| Naxus 96431cc・Apple clang 21 -O2 | 84.89 | 518.86 | 7,479.21 |
-| Rust 1.88.0 -O | 82.35 | 220.60 | 2,015.16 |
-| Go 1.26.12 | 105.12 | 215.64 | 1,802.04 |
-| C・Apple clang 21 -O2 | 42.37 | 102.59 | 856.26 |
-| C++23・Apple clang++ 21 -O2 | 42.56 | 103.73 | 841.98 |
-| TypeScript 5.9.3・Node.js 26.15.0 SEA | 2,215.89 | 2,274.71 | 3,390.46 |
-| C#・.NET SDK 10.0.405 Release | 1,397.97 | 1,633.72 | 5,107.37 |
-| Java・GraalVM Community 25.0.2 Native Image -O2 | 14,618.81 | 15,177.65 | 18,635.66 |
-
-TypeScript は型検査、JS 出力、Node.js の同梱、署名を含む。C# は .NET ランタイムを含む単一ファイルに発行した。Java は javac の起動から GraalVM Community 25.0.2 の `native-image --no-fallback -O2` によるネイティブリンク完了までを測る。100 ファイルの Java 成果物は arm64 の Mach-O で、JVM への動的依存はなかった。パッケージ復元は計測外。各実行ファイルを単独で起動した結果は全言語で一致し、100、1,000、10,000 ファイルの順に 318952358、1402768908、1214586232 となった。
-
-### 5 万ファイルの実行ファイル生成
-
-`mise run perf-languages -- --sizes 50000 --warmups 0 --runs 1` で確認した。予熱なしの単発測定で、上の表とは条件が異なる。各言語で 1,132,483,672 が出力された。実行時間は初回の検算後に別プロセスで取得し、起動、計算、出力、終了を含む。
-
-| 言語 | 完成まで（秒） | 実行（ms） | 実行ファイル（B） |
-|---|---:|---:|---:|
-| Naxus | 51.755 | 8.55 | 7,146,976 |
-| Rust | 9.369 | 9.14 | 437,072 |
-| Go | 9.088 | 9.46 | 6,116,034 |
-| C | 8.470 | 8.31 | 33,424 |
-| C++23 | 7.509 | 3.21 | 33,424 |
-| TypeScript | 8.065 | 275.44 | 159,508,512 |
-| C# | 22.045 | 350.38 | 84,150,564 |
-| Java | 34.590 | 9.38 | 12,927,248 |
-
-Naxus のビルドがこの規模で最も長かった。M20.5 の合成 DI とは値の型、計算内容、出力、計測範囲が異なる。差分から LLVM の処理時間を推定せず、原因を調べる際は同じ入力で工程を分けて測る。
-
-### 回帰検証
-
-単体テスト 13 件、Naxus 単体の短縮測定、通常 5 言語と全 8 言語の比較を確認した。10 ファイル入力では既存 7 言語と追加測定した Java の初回、変更なし、末端 1 件変更後の実行ファイル生成と検算を確認した。Linux は未検証。
-
-Naxus 単体の `mise run perf` にも実行ファイル完成までの `build_ms` とサイズ `build_bytes` を追加した。従来の `full_ms` は IR 生成までの工程診断として残す。cqrs-strict は libpq とのリンクまで確認し、DB には接続しない。測定コードの変更に伴い、M20.5 の JSON との直接比較には互換性がない。基準コミットの再測定には `mise run perf-compare 96431cc` を使う。
-
-### DI の定数伝播後の再測定
-
-[ADR 0071](../adr/compiler/0071-di-constant-folding.md) の変更前後を Apple M4、macOS 27.2.1、Apple clang 21.0.0、release、`-O2` で測った。比較元は `96431cc`。8 言語比較と同じ 50,000 ファイル、812,502 行、49,999 本の依存を使い、入力生成とコンパイラ自体の構築は除いた。ソース、生成器、反復回数、最適化レベルに変更はない。
-
-| 同じ入力での工程診断（各 1 回） | 変更前 | 変更後 |
-|---|---:|---:|
-| Naxus CLI から IR 出力まで | 3.380 秒 | 2.908 秒 |
-| Clang による最適化とリンク | 50.363 秒 | 0.045 秒 |
-| IR サイズ | 86,247,448 B | 3,502 B |
-| Naxus プロセスのピーク RSS | 1,796 MiB | 1,548 MiB |
-| Clang 工程のピーク RSS（wait4） | 4,270 MiB | 37 MiB |
-| 実行ファイル | 7,146,976 B | 34,192 B |
-
-この入力では、ルートの反復処理より手前の DI 呼び出しの結果がすべて定数になる。改善の大部分は Clang に渡す関数と初期化処理の削減による。動的な計算や状態を持つ大規模プロジェクトにも同じ短縮率を適用できるとは限らない。
-
-`mise run perf-languages -- --languages naxus --sizes 100 1000 50000 --warmups 0 --runs 3` で、実行ファイル完成までの中央値は順に 76.81 ms、98.00 ms、3,184.29 ms。5 万ファイルの 3 回は 3,184.29、3,238.11、3,122.89 ms。検算値は 1,132,483,672、起動込み 3.86 ms、実行時 RSS 1.64 MiB。上の旧版 51.755 秒は単発値で、同時期の交互比較ではない。
-
-小さい入力は `mise run perf-compare -- 96431cc --quick --runs 15` で再測定した。35 項目が OK、bench の反復時間（+0.12%）、compiler-mini の起動込み時間（+1.09%）と反復時間（+0.42%）は RECHECK。両入力とも IR は変更前とバイト単位で一致した。全体テストは 224 件成功、5 件無視。差分、分割 AOT は各 40 例、M20 のホスト・ベアメタル検証も通過した。
-
-#### 改善後の 8 言語比較
-
-同じ Apple M4 で `mise run perf-languages-all -- --sizes 100 1000 10000 50000 --warmups 0 --runs 3` を実行し、全 96 回で出力を確認した。以下は 5 万ファイルの中央値。Apple clang 21.0.0、rustc 1.88.0、Go 1.26.12、TypeScript 5.9.3、Node 26.15.0、.NET SDK 10.0.405、GraalVM 25.0.2 を使用した。
-
-| ファイル数 | 言語 | 条件 | 実行ファイル完成 (ms) | 起動込み (ms) | 実行 RSS (MiB) | サイズ (B) | 検算値 |
-|---:|---|---|---:|---:|---:|---:|---:|
-| 50000 | Naxus | full | 3,128.58 | 8.92 | 1.64 | 34,192 | 1132483672 |
-| 50000 | C | full | 8,505.87 | 9.63 | 1.64 | 33,424 | 1132483672 |
-| 50000 | C++23 | full | 8,610.87 | 3.63 | 1.64 | 33,424 | 1132483672 |
-| 50000 | Rust | full | 9,296.71 | 4.04 | 1.75 | 437,072 | 1132483672 |
-| 50000 | Go | full | 9,223.35 | 11.49 | 4.72 | 6,116,034 | 1132483672 |
-| 50000 | TypeScript | full | 8,095.90 | 275.88 | 154.59 | 159,508,512 | 1132483672 |
-| 50000 | C# | full | 23,294.66 | 342.75 | 65.39 | 84,150,564 | 1132483672 |
-| 50000 | Java | full | 33,438.91 | 10.38 | 9.09 | 12,927,248 | 1132483672 |
-
-短時間の起動込み測定はばらつきが大きかった。別途 5 万ファイルの実行ファイルを再生成し、4 回の予熱後に順序を入れ替えながら各 101 回起動した。中央値は Naxus 2.753 ms、C 2.748 ms、C++23 2.756 ms、Rust 2.964 ms。各バイナリから取り出した演算ループを同一プロセスで検算しながら各 101 回測ると、いずれも約 0.91 ms だった。この追加診断は手動で行った。通常の言語比較で得た 3 回の起動時間から計算性能の優劣は判断できない。
-
-### Rust と Naxus のビルド条件別測定
-
-[測定方針](../adr/common/0007-performance-measurement.md) に従い、8 言語の単一構成の比較とは分けて測る。上と同じ環境に rustc / Cargo 1.88.0 を使用した。最適化レベルは 2。各実行ファイルの出力を毎回検算し、変更のない Cargo の実行ファイル再利用も含めて測った。
-
-`mise run perf-stress -- --runs 5` で予熱 1 回後の中央値を取得した。構造体の定義数と呼び出し数をともに 128 に固定した。
-
-| 条件 | Naxus（ms） | Rust 単一クレート（ms） |
-|---|---:|---:|
-| 1 型を再利用 | 54.32 | 73.17 |
-| 128 型を使用 | 82.47 | 94.79 |
-| 128 型とフル LTO | 78.44 | 1,413.60 |
-| 128 型と 6 種類の derive | 対象外 | 128.95 |
-
-型の種類を増やすと Naxus は 1.52 倍、Rust は 1.30 倍になった。Naxus は IR 生成までが 7.20 → 14.08 ms、Clang が 45.09 → 65.56 ms。各工程の中央値は個別に算出した。LTO の対象に含まれるライブラリやコード量は処理系によって異なる。derive は Rust の組み込み機能で、外部の手続きマクロや build.rs は未測定。
-
-| 依存 12 個（ms） | 初回 | 変更なし | 入口変更 | 末端変更 |
-|---|---:|---:|---:|---:|
-| Naxus 共有 | 56.64 | 54.72 | 55.27 | 56.47 |
-| Naxus 直列 | 54.26 | 53.71 | 54.04 | 54.39 |
-| rustc 共有 | 77.41 | 75.45 | 81.68 | 87.00 |
-| rustc 直列 | 78.08 | 74.72 | 81.98 | 84.94 |
-| Cargo 共有 | 211.92 | 22.76 | 95.66 | 160.05 |
-| Cargo 直列 | 332.86 | 23.07 | 96.39 | 295.88 |
-
-共有では 11 個のノードが同じ末端を直接参照し、直列では 1 個だけが末端を直接参照する。Cargo は各ノードが独立したクレートで、Naxus は単一モジュール。Naxus は変更箇所による時間差が小さい一方、変更なしでも Clang に約 48〜49 ms を使った。編集時に再生成が必要な範囲と、変更なしの実行ファイル再利用を分けて改善する。
-
-#### 512 型・24 依存への拡大
-
-`mise run perf-stress -- --types 512 --nodes 24 --runs 3` の予熱 1 回後の中央値。型定義と呼び出しがともに 512 個の入力内で、使う型だけを変えた。
-
-| 条件 | Naxus（ms） | Rust 単一クレート（ms） |
-|---|---:|---:|
-| 1 型を再利用 | 70.65 | 83.93 |
-| 512 型を使用 | 225.72 | 134.87 |
-| 512 型とフル LTO | 193.30 | 1,446.25 |
-| 512 型と 6 種類の derive | 対象外 | 305.75 |
-
-512 型の使用で Naxus は 3.19 倍、Rust は 1.61 倍。Naxus は IR まで 18.80 → 83.88 ms、Clang は 49.18 → 135.67 ms。追加の単発診断（`--timings`）で load は両方とも約 10.5 ms、check は 1.10 → 55.01 ms、emit は 2.03 → 12.62 ms。IR 内の mix 定義数は 1 → 512、IR サイズは 193,170 → 1,075,422 B になった。次の調査対象は型引数ごとの検査処理と、型が異なっても同じ命令列になる特殊化の共有可否。型検査、所有権、レイアウト、drop の差を保つ必要がある。
-
-直列 24 依存で入口変更 → 末端変更は Naxus 57.33 → 57.93 ms、Cargo 97.68 → 507.20 ms。変更なしでは Naxus 56.73 ms、Cargo 24.69 ms。共有 24 依存で入口変更 → 末端変更は Naxus 60.14 → 58.99 ms、Cargo 99.43 → 214.68 ms。これらは小さな合成グラフの測定である。
+- [512-型24-依存への拡大](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#512-型24-依存への拡大)
 
 <a id="今後の計画m21"></a>
 
-## M21 の検証
+- [今後の計画m21](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#今後の計画m21)
 
-Apple M4、macOS 27.2.1 arm64、Apple clang 21.0.0 で実施した。仕様は [ADR 0072](../adr/compiler/0072-structured-concurrency.md)。Linux、ベアメタル実機、複数 CPU のベアメタルは未検証。
+<a id="m21-の検証"></a>
 
-- compiler のワークスペーステスト、共有構文の M21 テスト、LSP の 36 テストを確認した。既存 40 例と atomic、threads、parallel、thread-ownership の計 44 例で LLVM IR、差分、分割、ThinLTO を検証した。所有権、アロケータ、FFI、check-m20 と aot-pg-isolated も通過した。DB は隔離環境だけを使った。
-- `mise run check-m21` と `mise exec -- python3 -B scripts/check-m21.py --tsan` を使用する。-O0 と -O2 で llvm-as、リンク、nm、otool、各 10 回の実行結果を確認する。ASan・UBSan と TSan は別ビルド。TSan には生成関数の計測属性を付ける。サニタイザーは全実行順序の安全性を証明するものではない。
-- AArch64 QEMU virt、cortex-a53、単一 CPU で Atomic を実行し、両最適化条件で 42 を確認した。外部未定義シンボルと動的依存はない。メモリ順序は IR と不正な組み合わせの診断でも確認した。
-- 親の早期 return・throw、子の複数失敗、起動途中の失敗、ロック中の失敗、Channel の閉鎖と待機中の失敗を検査した。ASan・UBSan のビルドでは確保と解放をアトミックに数え、未解放がないことを検査する。手動の追加試験で成功 3 種類と異常 5 種類を各 10 回実行し、生成 IR と C ランタイムの確保数から解放数を引いた値は全回 0 だった。
+- [m21-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m21-の検証)
 
-### 逐次プログラム
+<a id="逐次プログラム"></a>
 
-`mise run perf-compare -- bbcc113 --sizes 100 --runs 11` の結果。コンパイラは release、生成プログラムは -O2。数値は変更前 → M21 の中央値で、時間は ms。初回は実行ファイル完成まで、編集時は差分 IR 生成までを測った。実行は bench と compiler-mini が 1 万回、article と allocators が 1,000 回の合計。
+- [逐次プログラム](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#逐次プログラム)
 
-| 入力 | 初回 | 編集時 | リンク | 実行 | 実行ファイル B（前後同じ） |
-|---|---:|---:|---:|---:|---:|
-| bench | 39.457 → 39.982 | 3.425 → 3.629 | 23.758 → 23.501 | 55.493 → 55.058 | 17,088 |
-| compiler-mini | 175.740 → 175.648 | 4.497 → 4.522 | 24.234 → 24.051 | 7.445 → 7.468 | 56,528 |
-| article | 163.839 → 164.199 | 3.884 → 3.868 | 24.151 → 23.991 | 10.949 → 11.101 | 55,856 |
-| allocators | 234.667 → 235.112 | 3.951 → 3.900 | 24.333 → 23.715 | 1.329 → 1.326 | 57,872 |
-| cqrs-strict | 212.544 → 213.087 | — | — | — | ビルドのみ |
-| DI 100 | 40.769 → 40.714 | — | — | — | ビルド検算 |
+<a id="並列プログラム"></a>
 
-| 入力 | IR B | オブジェクト B | 実行時 RSS B | 最大フレーム B | 確保回数（予熱含む） |
-|---|---:|---:|---:|---:|---:|
-| bench | 2,617 | 816 | 1,703,936 | 0 | 10,100 |
-| compiler-mini | 39,192 | 8,032 | 1,884,160 | 144 | 363,600 |
-| article | 13,231 | 3,696 | 1,884,160 | 112 | 777,700 |
-| allocators | 16,652 | 3,928 | 1,998,848 | 512 | 16,500 |
+- [並列プログラム](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#並列プログラム)
 
-上の 4 入力で 2 表目の値は前後で一致した。最大フレームは単一関数の値。既存 40 例の IR は bbcc113 とバイト単位で一致した。クラスに未使用のスレッド処理を宣言した場合には、到達不能な pthread 呼び出しは消えるが、最適化前にエラー処理の状態が残る場合がある。
+<a id="m22-の検証"></a>
 
-初回の判定は OK 88、REVIEW 1、RECHECK 3。bench の起動込み時間は 1.900 → 2.107 ms で要調査となった。追加で M20 の 96431cc、bbcc113、M21 のコンパイラに同じ入力とランタイムを使い、bench、compiler-mini、article の IR、オブジェクト、実行ファイルが各入力で全て同一であることを確認した。101 回の交互起動で bench は順に 2.022、1.957、1.960 ms。反復実行を 31 回ずつ再測定すると、bbcc113 → M21 で compiler-mini は 7.593 → 7.589 ms、article は 10.889 → 10.979 ms。起動時間の差は再現しなかった。最終修正後に bench の 1 ファイル編集を交互に 101 回ずつ再測定すると 3.340 → 3.370 ms（+0.90%）だった。既存 40 例の IR の一致も再確認した。
+- [m22-の検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m22-の検証)
 
-`mise run perf-languages -- --languages naxus --sizes 50000 --runs 3 --warmups 0` は実行ファイル完成まで 3,339.75 ms、起動込み 3.87 ms、実行時 RSS 1.64 MiB、34,192 B。追加で同一の 5 万ファイルを使い bbcc113 と交互に 1 回予熱、各 6 回測定した。中央値は 3,454.59 → 3,467.20 ms（+0.36%）。全回の実行ファイルが一致し、検算値は 1,132,483,672 だった。
+<a id="m22-初期実装での同期プログラムの比較"></a>
 
-### 並列プログラム
+- [m22-初期実装での同期プログラムの比較](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m22-初期実装での同期プログラムの比較)
 
-`mise run perf-threads` で 11 回の中央値を測定した。プロセスの起動と終了を含む。1 ワーカーのプールは呼び出し元で逐次実行する。起動・join の行だけは各列の本数だけ OS スレッドを生成する。
+<a id="初期実装での非同期の測定"></a>
 
-| 処理 | 1 | 2 | 4 | 8 |
-|---|---:|---:|---:|---:|
-| 剰余計算 ms | 201.529 | 103.151 | 60.788 | 39.393 |
-| 剰余計算の RSS B | 2,359,296 | 2,424,832 | 2,506,752 | 2,588,672 |
-| 個別要素への加算 ms | 3.056 | 2.859 | 3.163 | 2.809 |
-| 共有 Atomic への加算 ms | 2.990 | 4.114 | 5.767 | 9.194 |
-| 起動・join ms | 2.688 | 2.722 | 2.731 | 2.456 |
+- [初期実装での非同期の測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#初期実装での非同期の測定)
 
-65,536 要素を 4 周し、各要素で 256 回剰余を計算する例では 8 ワーカーで約 5.12 倍になった。同じ Atomic に対する加算では競合で遅くなる。集計にはワーカーごとに部分和を作る parallelSum を優先する。起動・join の行から OS スレッド単体の作成時間は求められない。測定は最終的な起動エラーの区別と動的容量検査の追加前に行った。
+<a id="m22-追加対応後の同期プログラムの比較"></a>
 
-## M22 の検証
+- [m22-追加対応後の同期プログラムの比較](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m22-追加対応後の同期プログラムの比較)
 
-[ADR 0073](../adr/compiler/0073-lexical-functions-and-async.md) の初期実装と追加対応を macOS arm64 で検証した。実機と複数 CPU のベアメタルは未検証。
+<a id="m22-追加対応後の非同期測定"></a>
 
-- `mise run check-m22` で 固定個数の両形式と可変長の Task.all、クロージャの返却と実行時選択、async アロー関数、spawn の個別待機、親の yield、ループ中の中断、本体を共有する子、途中の return、Interceptor、所有する List、throw、同期入口を確認する。-O0・-O2 と ASan・UBSan を使い、所有値の確保失敗を順次注入して解放後の件数とバイト数が 0 になることを検査する。直接分割と ThinLTO でも出力を照合する。
-- 追加で 4、5、8、17、63、85、128、129、257 件の固定グループを生成し、全要素を検算した。再開位置が 2 通りの場合、128 件で 1 バイト、129 件で 4 バイトのキュー要素を使用することを IR で確認した。全例 `--runtime none --no-extern` でコンパイルし、-O0 と -O2 で実行した。
-- 単一 CPU の AArch64 QEMU virt で、2 件の子が yield を実行し、合計 42 を返すことを確認した。`--runtime none --no-extern` を使用し、未定義シンボルと動的依存を検査した。
-- Linux AArch64 は、2 件の spawn と途中の return を含む例、および 64 件で処理本体を共有する例の host 入口を `--runtime none --no-extern` で生成し、終了システムコールだけを持つ起動コードと静的リンクした。Docker の Linux 上で -O0 と -O2 の両方が 42 を返した。Linux 上でのコンパイラのビルドや標準ライブラリ全体は未検証。
-- compiler `144049f` の既存 44 例のうち廃止した Tuple を除く 43 例は IR が完全一致した。分割代入へ移行した例と非同期の例を合わせた 45 例で LLVM IR、差分、分割、ThinLTO を検証した。DB は `mise run aot-pg-isolated` のみで確認した。
-- 追加対応後の compiler のワークスペーステストは 228 件、LSP は 37 件通過した。初期実装の検証では、通常除外される 5 件のうち PostgreSQL の 1 件は隔離テストで、残る 4 件は作業用コピーで別途実行し通過した。M20、M21、所有権、参照、アロケータ、FFI、性能測定基盤のテストも実行した。
+- [m22-追加対応後の非同期測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m22-追加対応後の非同期測定)
 
-### M22 初期実装での同期プログラムの比較
+<a id="m2250-の非同期処理の言語比較"></a>
 
-Apple M4、macOS 27.2.1 arm64、Apple clang 21.0.0。比較元は compiler `144049f`。作業ツリーは未コミットのため、両版の commit 欄は同じ値。測定 ID は `20261217T072335.231299Z`。release のコンパイラ、生成プログラムは -O2。初回 11 回の比較の後、`mise run perf-compare -- 144049f --sizes 100 --runs 21` で再測定した。以下は 21 回の中央値で単位は ms。比較元 → 作業ツリーの順。差分は IR 生成まで。初回はネイティブの実行ファイル完成まで。
+- [m2250-の非同期処理の言語比較](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m2250-の非同期処理の言語比較)
 
-| 入力 | 初回 | 一括 IR | 変更なし | 編集あり | リンク | 反復実行 |
-|---|---:|---:|---:|---:|---:|---:|
-| bench | 40.561 → 40.750 | 3.187 → 3.179 | 2.850 → 2.899 | 3.884 → 3.902 | 24.566 → 24.496 | 58.535 → 58.534 |
-| compiler-mini | 185.277 → 185.092 | 4.460 → 4.430 | 3.252 → 3.244 | 5.292 → 5.241 | 25.151 → 25.253 | 7.624 → 7.617 |
-| Article | 172.965 → 173.040 | 3.591 → 3.535 | 3.044 → 3.054 | 4.273 → 4.246 | 24.893 → 24.987 | 10.985 → 11.041 |
-| allocators | 248.709 → 248.549 | 3.621 → 3.621 | 3.010 → 2.970 | 4.332 → 4.372 | 24.948 → 25.390 | 1.345 → 1.338 |
-| cqrs-strict | 223.865 → 223.767 | 10.491 → 10.553 | 5.640 → 5.675 | 11.436 → 11.512 | — | — |
-| DI 100 | 43.086 → 43.013 | 8.391 → 8.385 | 5.039 → 4.958 | 8.891 → 8.808 | — | — |
+<a id="m2251-の再開処理と性能"></a>
 
-- 88 項目が OK、4 項目が RECHECK。6 入力の IR ハッシュとビルド後のサイズは一致した。反復実行を測った 4 入力では確保回数、総確保量、ヒープ最大、最大単一フレームも一致した。コンパイラの RSS は各入力の中央値で 32〜256 KiB 増えた。RSS は各 5 回。
-- RECHECK は compiler-mini と Article の起動込み時間、Article の反復時間と実行時 RSS。両入力を同じ測定基盤で追加検証し、IR、オブジェクト、実行ファイル、反復用ドライバの SHA-256 がそれぞれ一致した。起動込み 101 回の中央値は compiler-mini が 2.292 → 2.282、Article が 2.323 → 2.354。反復 51 回の中央値は compiler-mini が 7.628 → 7.629、Article が 11.172 → 11.182。実行時 RSS は 31 回の中央値が両入力の両版とも 1,900,544 バイト。時間のばらつきは残るが、生成物に起因する実行速度低下を示す差は確認できなかった。
-- `mise run perf-languages -- --languages naxus --sizes 50000 --runs 3 --warmups 0` では生成した 5 万ファイルを毎回新しいディレクトリでビルドした。実行ファイル完成までの中央値 3,429.15 ms、起動込み 4.00 ms、実行時 RSS 1.64 MiB、34,192 バイト、検算値 1132483672。
+- [m2251-の再開処理と性能](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m2251-の再開処理と性能)
 
-- 追加で同じ 5 万ファイルの入力を使い、測定基盤の生成・コンパイル手順を使って版の順序を交互に変更した。各版を 1 回予熱後、5 回の実行ファイル完成までの中央値は 3,618.54 → 3,545.39 ms。IR と実行ファイルの SHA-256 および検算値はすべて一致した。別測定のコンパイラ RSS は各 2 回の中央値で 1,633,476,608 → 1,630,642,176 バイト。標本が少なく、一般的な高速化や省メモリ化を示すものではない。
+<a id="m2252m2259-の実装と検証"></a>
 
-### 初期実装での非同期の測定
+- [m2252m2259-の実装と検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m2252m2259-の実装と検証)
 
-Apple M4、macOS 27.2.1 arm64、Apple clang 21.0.0。`mise run perf-async -- --runs 5` の中央値。時間は ms、サイズはバイト。実行はプロセス起動を除いた反復全体。確保回数は予熱 100 回を含み、時間測定と分けた。フレームは最大の単一関数で、呼び出し全体のスタック使用量ではない。
+<a id="m225-ランタイムの改善"></a>
 
-| 処理 | 反復 | 実行ファイル完成 | 反復実行 | 確保回数 | ヒープ最大 | フレーム | 実行ファイル |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| 2 件の即時完了 | 10,000 | 37.997 | 0.007 | 10,100 | 8 | 0 | 16,976 |
-| 2 件が各 8 回中断 | 10,000 | 42.616 | 0.085 | 10,100 | 8 | 16 | 16,976 |
-| 64 件が各 2 回中断 | 1,000 | 524.345 | 0.178 | 1,100 | 8 | 960 | 16,976 |
-| List を持つ子が失敗、兄弟を破棄 | 1,000 | 173.045 | 0.412 | 6,600 | 208 | 112 | 55,856 |
+- [m225-ランタイムの改善](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m225-ランタイムの改善)
 
-成功例は各結果と合計を、失敗例は終了値を検算した。成功例の確保は既定の DI を含めて入口 1 回あたり 1 回で、子の数に比例した追加確保は観測されなかった。64 件の例はコードの展開量が増え、ビルド時間が長い。各例は定数入力で LLVM が処理を省略できるため、実 I/O の待ち時間や一般的な切り替え時間には換算できない。失敗例はエラー報告も測定に含む。
+<a id="5-言語の待機と-io"></a>
 
-### M22 追加対応後の同期プログラムの比較
+- [5-言語の待機と-io](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#5-言語の待機と-io)
 
-測定 ID は `20261217T075130.005432Z`。初期実装と同じ環境で `mise run perf-compare -- 144049f --sizes 100 --runs 21` を実行した。比較元 → 作業ツリーの順。時間は ms、コンパイラ RSS の増分は KiB。
+<a id="同期処理の回帰確認"></a>
 
-| 入力 | 初回 | 一括 IR | 変更なし | 編集あり | リンク | 反復実行 | コンパイラ RSS 増分 |
-|---|---:|---:|---:|---:|---:|---:|---:|
-| bench | 40.652 → 40.774 | 3.112 → 3.042 | 2.830 → 2.773 | 3.671 → 3.743 | 24.858 → 24.646 | 58.505 → 58.488 | 240 |
-| compiler-mini | 185.024 → 184.925 | 4.384 → 4.333 | 3.098 → 2.968 | 5.116 → 5.056 | 25.508 → 24.871 | 7.610 → 7.591 | 192 |
-| Article | 172.253 → 170.997 | 3.301 → 3.301 | 3.025 → 2.926 | 4.153 → 4.168 | 25.115 → 24.929 | 10.987 → 10.981 | 176 |
-| allocators | 246.843 → 246.787 | 3.488 → 3.473 | 2.899 → 2.814 | 4.180 → 4.189 | 25.187 → 25.722 | 1.342 → 1.335 | 48 |
-| cqrs-strict | 223.974 → 223.279 | 10.284 → 10.349 | 5.356 → 5.337 | 11.322 → 11.286 | — | — | 144 |
-| DI 100 | 42.782 → 42.564 | 8.354 → 8.281 | 4.784 → 4.734 | 8.753 → 8.720 | — | — | 144 |
+- [同期処理の回帰確認](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#同期処理の回帰確認)
 
-- 89 項目が OK、2 項目が RECHECK、1 項目が WARN。6 入力の IR と実行ファイルのサイズはそれぞれ一致した。反復実行を測った 4 入力は確保回数、総確保量、ヒープ最大、最大単一フレームも一致した。
-- RECHECK の起動込み時間を交互に 101 回再測定すると、bench は 2.157041 → 2.157042 ms、compiler-mini は 2.291000 → 2.290792 ms。4 入力とも IR、オブジェクト、実行ファイル、反復ドライバの SHA-256 が一致し、実行時 RSS の中央値も 31 回の再測定で一致した。反復 51 回の compiler-mini は 7.549 → 7.550 ms。小さな差は残るが、生成コードによる実行速度低下は確認できなかった。
-- WARN は bench をコンパイルする際のコンパイラ自身の RSS。5 回の中央値は 4,128,768 → 4,374,528 バイト。31 回の再測定でも 4,145,152 → 4,390,912 バイトと同じ 240 KiB の増加を確認した。コンパイラ側のメモリ使用量は引き続き改善対象とする。
-- `mise run perf-languages -- --languages naxus --sizes 50000 --runs 3 --warmups 0` の測定 ID は `20261217T075249.285671Z`。5 万ファイルのビルド中央値は 3,514.24 ms、起動込み 3.76 ms、実行時 RSS 1.64 MiB、34,192 バイト、検算値 1132483672。単独測定のため版間の差の判定には使用しない。
+<a id="非同期ファイル用ワーカーの再利用"></a>
 
-### M22 追加対応後の非同期測定
+- [非同期ファイル用ワーカーの再利用](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#非同期ファイル用ワーカーの再利用)
 
-同じ環境で `mise run perf-async -- --runs 5` を実行した。測定 ID は `20261217T075121.984172Z`。時間は 5 回の中央値で単位は ms。サイズはバイト。反復回数、確保回数とフレームの定義は初期実装と同じ。
+<a id="c23-を含む非同期処理の-6-言語比較"></a>
 
-| 処理 | 反復 | 実行ファイル完成 | 反復実行 | IR | 確保回数 | ヒープ最大 | フレーム | 実行ファイル |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| 2 件の即時完了 | 10,000 | 37.315 | 0.008 | 2,835 | 10,100 | 8 | 0 | 17,024 |
-| 2 件が各 8 回 yield | 10,000 | 38.077 | 0.008 | 3,315 | 10,100 | 8 | 0 | 17,024 |
-| 64 件が各 2 回 yield | 1,000 | 44.194 | 0.001 | 49,214 | 1,100 | 8 | 0 | 17,024 |
-| 64 件が 1〜64 回ずつ yield | 1,000 | 52.503 | 1.367 | 66,653 | 1,100 | 8 | 1,104 | 16,976 |
-| List を持つ子が失敗、兄弟を破棄 | 1,000 | 175.070 | 0.422 | 13,141 | 6,600 | 208 | 112 | 55,856 |
-
-- 同じ回数の空の yield を省くと、64 件のビルドは 524.345 → 44.194 ms、IR は 129,172 → 49,214 バイトになった。結果も定数化できるため、0.001 ms はキューの実行速度を示さない。初期実装より実行ファイルは 48 バイト大きい。
-- キューを使用する比較用に `async-staggered` を追加した。共有化前の測定 ID は `20261217T074156.738835Z`。ビルドは 529.088 → 52.503 ms、反復実行は 2.085 → 1.367 ms、IR は 134,987 → 66,653 バイト。最大単一フレームは 1,040 → 1,104 バイト。共有化直後の 2,176 バイトから、引数と結果の領域を兼用し、再開位置をキュー内に収めて削減した。実行ファイルのサイズとヒープ最大は変わらなかった。
-- 失敗経路の反復実行が 0.472 ms になった際に、個別待機用の完了記録だけを外す対照実験を 101 回行った。中央値が 0.469 → 0.440 ms となり、全員を待つ場合の記録を削除した。修正後は初期実装と IR の SHA-256 が一致した。エラー報告を含む短い測定で、時間は実行ごとに変動する。
-
-### M22.5.0 の非同期処理の言語比較
-
-M22 の compiler `02fe307` を基準に Apple M4、macOS 27.2.1 arm64 で `mise run perf-async-languages` を実行した。測定 ID は `20261217T082033.638313Z`。5 言語で子の数 2 件・64 件と、中断なし、各 8 回中断、子ごとに 1〜件数回中断の組み合わせを検算した。各プロセス内で 100 回予熱した後、1,000 回反復し、開始言語を回した 5 標本の中央値を記録した。
-
-以下は 64 件の結果。時間は 1,000 回分の ms。起動・予熱込みの時間と別実行のピーク RSS は 1〜64 回中断する条件を示す。この条件で 1 バッチあたりの中断要求は 2,080 回、検算値は 74,059,010,784。
-
-| 言語と実行方式 | 中断なし | 各 8 回 | 1〜64 回 | 起動・予熱込み | RSS MiB |
-|---|---:|---:|---:|---:|---:|
-| Naxus / clang 21 -O2、Task.all | 0.001 | 0.428 | 1.721 | 4.987 | 1.62 |
-| Rust 1.88 / Tokio 1.54.1、current_thread | 6.870 | 19.746 | 64.117 | 74.066 | 1.95 |
-| Go 1.26.12 / GOMAXPROCS=1 | 6.964 | 25.944 | 80.065 | 92.223 | 8.55 |
-| TypeScript 5.9.3 / Node 26.15 SEA | 2.924 | 17.913 | 55.589 | 91.098 | 65.44 |
-| C# / .NET SDK 10.0.405、単一スレッドの同期コンテキスト | 4.537 | 64.443 | 198.101 | 247.210 | 43.94 |
-
-固定入力ではコンパイラが処理を省略できる。特に中断なしの数値をタスク生成の費用に換算しない。中断ありの Naxus では LLVM IR に再開用の分岐があることを確認した。最適化後の実際の切り替え回数や OS の待機時間は測っていない。言語ごとにタスクの起動・回収、スケジューラ、JIT が異なる。タイマー・実 I/O・キャンセルは [ADR 0074](../adr/compiler/0074-async-io-and-cancellation.md) の各実装段階で別に測定する。
-
-### M22.5.1 の再開処理と性能
-
-可変長の Task.all で各子が異なる回数だけ中断できる。固定個数のグループの入れ子と、個別に await した子の完了による親の再開にも対応した。[ADR 0074](../adr/compiler/0074-async-io-and-cancellation.md) に保存する値と制約を記載した。例は compiler の `examples/async-state/main.nx`。
-
-`mise run check-m22` で空入力、分岐、ループ、早期 return、完了順と結果順の違い、入れ子の失敗、確保失敗時の解放を検査した。固定個数の入れ子を使う例は AArch64 virt でも外部依存なしで実行した。可変長の例は List を使うため @NoHeap() で拒否される。
-
-`mise run perf-async-languages -- --cases mapped staggered --sizes 64 --runs 5` の測定 ID は `20261217T083155.452228Z`。Apple M4、macOS 27.2.1 arm64。各子が 1〜64 回中断する計算を 100 回予熱し、1,000 回反復した 5 標本の中央値を示す。List が host の制約に抵触するため、今回は Naxus の両条件とも CLI の `__naxus_user_main` を直接呼び出した。M22.5.0 とは入口が異なる。
-
-| 言語 | staggered（ms） | mapped（ms） | mapped の RSS（MiB） |
-|---|---:|---:|---:|
-| Naxus | 1.690 | 2.622 | 1.77 |
-| Rust | 64.398 | 63.662 | 1.95 |
-| Go | 80.157 | 81.424 | 8.52 |
-| TypeScript | 55.495 | 55.645 | 65.45 |
-| C# | 196.281 | 199.075 | 43.95 |
-
-Naxus の staggered は固定個数、mapped は入力 List の作成と結果 List の読み出しを含む可変長処理。他の 4 言語は同じ実装を再測定した。Naxus の実行ファイルは順に 33,712、55,952 バイト。別途 1 回の実行で確保を追跡し、ピークは 8、3,656 バイト、終了時の未解放は両方とも 0 バイト。実 I/O は含まない。既存の `mise run perf-async -- --runs 5` の測定 ID は `20261217T083236.476668Z`。
-
-同期処理は compiler `02fe307` と交互に比較した。既存の正常な 45 例と測定対象 6 件で LLVM IR が一致した。測定 ID `20261217T083245.285772Z`（11 回）で allocators の実行時 RSS が 16 KiB 増えたが、`20261217T083644.259693Z`（15 回、RSS は 5 回）では中央値が一致し、87 件 OK、5 件 RECHECK となった。コンパイル関連の指標はすべて OK。再測定対象の 3 例を同じ測定基盤で別途 101 回ずつ交互に実行した。通常の実行ファイル、反復用の実行ファイルとも変更前後で SHA-256 が一致した。
-
-| 例 | 起動込み ms（前 → 後） | 反復 ms（前 → 後） | RSS 中央値（前後共通、バイト） |
-|---|---:|---:|---:|
-| compiler-mini | 2.217 → 2.218 | 7.526 → 7.543 | 1,900,544 |
-| article | 2.210 → 2.214 | 11.069 → 11.064 | 1,900,544 |
-| allocators | 2.221 → 2.247 | 1.334 → 1.334 | 2,015,232 |
-
-### M22.5.2〜M22.5.9 の実装と検証
-
-コンパイラ、共有の意味解析、LSP、標準ライブラリ、ホスト用の時計と測定基盤を更新した。[ADR 0074](../adr/compiler/0074-async-io-and-cancellation.md) に公開 API と実装範囲を記載した。compiler の `examples/async-events/main.nx` と `examples/async-clock/main.nx` で実行方法を確認できる。
-
-- `mise run check-m225` で登録前後の通知、再開の重複防止、失効した登録、期限、実行前・待機中・完了後のキャンセル、throw とキャンセルを含む allSettled、クロージャの列挙、DI と Interceptor の復旧を確認した。ファイル読み書きは 9 回の確保を順次失敗させ、すべての経路で未解放が 0 になることを確認した。
-- ソケットは Unix socketpair で遅延到着、EOF、部分送信、送信先切断を確認した。追加の TCP ループバック試験では待ち受け、ポート照会、接続、受け入れ、0 と 255 を含む送受信、範囲外の値、二重 close を確認した。TLS では一時的なテスト証明書を使い、信頼した localhost の通信に成功し、未信頼と IP アドレス不一致の接続に失敗することを確認した。
-- race と allSettled では、所有する文字列、List、Map と構造体を検査した。関数リストはループと分岐で登録した複数の関数を別メソッドで呼び出し、順序と捕捉値を確認した。文字列と List の結果、関数リストはメモリ確保の失敗も検査対象にした。
-- ファイルの列挙は CRLF、UTF-8、最終改行なし、空入力、読み手の待機、break、return を検査した。直接分割と ThinLTO でもタイマーの結果を検算した。
-- macOS arm64 で通常ファイルの 8 KiB 境界をまたぐ UTF-8 と改行、空行、長い行、不正な UTF-8 を含む行の直前での中断を検査した。ワーカーと無通信のソケットを同時に待つ試験、キューごとの中止・期限切れ、バッファ内の次の行を取り出す際の再開を検査した。ThreadSanitizer を有効にした C のイベント試験も通過した。
-- Linux AArch64 は Alpine 3.22 の一時コンテナで epoll と通知を検査し、macOS で生成した IR をクロスコンパイルしてタイマー、テキストの書き込み・読み込み、行の列挙を -O0 と -O2 で実行した。TCP と TLS でも 0、255 と hello を -O0 と -O2 で送受信した。Linux 上でコンパイラ自体をビルドする試験は行っていない。
-- AArch64 virt の QEMU で、仮想時計と汎用タイマーのカウンタを使用した。2 ms と 40 ms の待機の合計が 42 になることを -O0 と -O2 で確認した。macOS arm64 でのカウンタ直接読み出しは値が進まずタイムアウトしたため、ホストでは POSIX 単調時計に接続して同じ入口を検証した。実機ボードのベアメタル動作は未検証。
-
-#### M22.5 ランタイムの改善
-
-Apple M4、macOS arm64。変更前の M22.5 作業ツリーの runtime を保存し、`mise run perf-async-runtime -- --baseline <保存先> --runs 21` で比較した。測定 ID は `20261217T110147.887037Z`。変更前後の naxus_async.c の SHA-256 はそれぞれ先頭 12 桁が `5b3ccd6c85e9`、`25491c2e7195`。各プロセスで 2 回予熱した。標本ごとに実行順を交互に変えた。時間は反復全体の中央値。各条件で処理結果も検証した。
-
-| 条件 | 反復数 | 変更前 ms | 変更後 ms | 増減率 | 実行ファイル B |
-|---|---:|---:|---:|---:|---:|
-| timer | 50 | 75.482 | 51.541 | -31.7% | 71,144 → 53,080 |
-| file | 100 | 10.439 | 9.501 | -9.0% | 71,144 → 71,016 |
-| socket | 500 | 4.246 | 2.613 | -38.5% | 71,160 → 69,960 |
-| cancel | 5,000 | 1.669 | 1.130 | -32.3% | 54,680 → 53,128 |
-| lines | 3 | 34.552 | 0.655 | -98.1% | 54,632 → 54,744 |
-| park | 10 | 23.382 | 0.585 | -97.5% | 54,280 → 54,536 |
-
-- timer、file、socket、cancel は下の言語比較と同じ 8 件の入力。lines は 32 KiB の通常ファイルから 2,048 行を取り出し、各行と行数を検査した。park だけは C から ABI を直接呼んだ。実行可能な子を残したまま 1,024 件を登録し、登録ごとにキューを確認してから一括で取り消し、各子が一度だけ戻ることを検査した。タイマーの満了時間は含まない。
-- リンク時に専用の処理を選択している。C から直接ビルドする park は全機能を含む。実行ファイルのサイズはリンカのアラインメントにも左右される。通常の同期コードにはイベント用ランタイムをリンクしない。
-- 別途、C の試験で 1 ms の待機を 101 回繰り返し、変更前後を交互に 11 組測定した。各組の統計量の中央値を示す。期限超過は p50 が 513 → 23 µs、p95 が 527 → 36 µs、p99 が 536 → 41 µs。合計実時間は 151.548 → 103.400 ms、CPU 時間は 1.132 → 1.180 ms。macOS では短い待機で起床精度を優先する。CPU 時間と消費電力は別の指標であり、消費電力は測定していない。
-- 1,024 件の登録と最小ヒープに使う領域は 188,424 → 163,848 バイト。1 件目の固定領域を含む。実行スレッドのその他の管理情報とアロケータの管理情報は含めない。
-
-#### 5 言語の待機と I/O
-
-`mise run perf-async-languages -- --cases timer file socket cancel --sizes 8 --runs 5 --warmup 5 --rounds 50`。測定 ID は `20261217T110148.048262Z`。Apple M4、macOS arm64。8 件を 1 組として 5 回予熱し、50 回反復した時間の中央値を ms で示す。各条件で子ごとの結果と全体の合計を照合した。
-
-| 言語 | 1 ms 待機 | 4,096 B 読み込み | 1 B 送受信 | 中止要求と確認 |
-|---|---:|---:|---:|---:|
-| Naxus | 52.291 | 5.299 | 0.268 | 0.012 |
-| Rust | 146.829 | 4.365 | 2.393 | 0.096 |
-| Go | 63.486 | 4.216 | 0.213 | 0.075 |
-| TypeScript | 63.671 | 4.276 | 3.019 | 0.380 |
-| C# | 66.298 | 10.043 | 2.441 | 0.174 |
-
-タイマーは実行基盤の分解能を含む。ファイルは同じローカルファイルを繰り返し開く。ソケットは子ごとに用意した接続済みの Unix socketpair で、TCP 接続の確立、TLS、ネットワークの遅延を含まない。中止は Naxus、TypeScript、C# の要求と状態確認、Go の Context 終了確認、Rust の pending タスク生成・中止・回収を測定した。これを実行中のファイル書き込みやソケット操作を中止して回収する時間には換算できない。
-
-#### 同期処理の回帰確認
-
-`mise run perf-compare -- 02fe307 --sizes 100 --runs 15` の測定 ID は `20261217T105720.590308Z`。87 件 OK、5 件 RECHECK。警告・要調査は 0 件。既存 45 例と測定 6 件で生成 IR がバイト単位で一致した。実行ファイルのサイズとヒープのピークに増加はなかった。コンパイラの RSS は −1.84%〜+1.60% の範囲だった。
-
-再測定対象の 3 プログラムを、同じ入力と各版のランタイムを使って再ビルドした。測定基盤の paired を使い、予熱後に順序を交互に変えて各 101 回実行した。下表は再測定対象の 5 項目の中央値。通常版と反復測定版のいずれも各プログラムの SHA-256 は変更前後で一致した。
-
-| 入力 | 指標 | 02fe307（ms） | 作業ツリー（ms） |
-|---|---|---:|---:|
-| bench | 起動込み | 1.836 | 1.828 |
-| bench | キャッシュ命中 | 2.446 | 2.421 |
-| compiler-mini | 起動込み | 1.878 | 1.884 |
-| compiler-mini | 反復 | 7.192 | 7.181 |
-| article | 起動込み | 1.878 | 1.891 |
-
-#### 非同期ファイル用ワーカーの再利用
-
-[ADR 0074](../adr/compiler/0074-async-io-and-cancellation.md#ワーカーの再利用と終了) に従い、実行スレッドごとに 1 本から最大 4 本まで必要に応じて起動し、実行範囲の終了時に回収する。以前の 8 並行 × 50 回の測定では予熱後にもスレッド生成と終了待ちが各 100 回発生していた。新しい測定ホストでは予熱を含む一連の処理を同じ実行範囲に置き、最後の終了待ちを反復時間に含めた。
-
-Apple M4、macOS arm64。`mise run perf-async-runtime -- --baseline <保存先> --runs 31` の測定 ID は `20261217T111906.414813Z`。同じ生成 IR に変更前後の runtime をリンクし、順番を交互に変えて中央値を比較した。naxus_async.c の SHA-256 の先頭 12 桁は `25491c2e7195` → `20e3c8bc48a4`。
-
-| 条件 | 反復数 | 変更前 ms | 変更後 ms | 実行ファイル B |
-|---|---:|---:|---:|---:|
-| file | 100 | 9.565 | 6.788 | 70,968 → 71,160 |
-| lines | 3 | 0.669 | 0.605 | 54,696 → 54,872 |
-| timer | 50 | 51.534 | 51.534 | 53,032 → 53,032 |
-| socket | 500 | 2.840 | 2.855 | 69,896 → 69,896 |
-| cancel | 5,000 | 1.222 | 1.239 | 53,080 → 53,080 |
-| park | 10 | 0.633 | 0.645 | 54,536 → 54,728 |
-
-ファイル読み込みは 29.0% 短縮した。行読み込みではタイマーのヒープ調整を共通の関数にまとめ、macOS の実行ファイルでコード領域が 16 KiB 拡大するのを避けた。別途、予熱なしで 1 組だけ読む条件を 61 組比較した。ワーカー生成と終了待ちを含め、1 件では 49 → 39 µs、8 件同時では 98 → 119 µs。多数のワーカーを初回だけ使う場合には生成費用が増える。
-
-`mise run perf-async-languages -- --cases file --sizes 8 --runs 15 --warmup 5 --rounds 50` の測定 ID は `20261217T111906.594677Z`。同じ 4,096 バイトの ASCII ファイルを 8 件ずつ合計 400 回開き、読み込みと長さの確認を行った。予熱後の反復時間は Naxus が TypeScript より 20.7% 短い。OS のファイルキャッシュが効く条件であり、大容量ファイルの転送性能は測定していない。
-
-| 言語 | 反復 ms | 起動・予熱込み ms | ピーク RSS MiB |
-|---|---:|---:|---:|
-| Naxus | 3.474 | 6.800 | 1.88 |
-| Rust | 4.529 | 7.963 | 2.25 |
-| Go | 4.506 | 8.007 | 6.59 |
-| TypeScript | 4.382 | 31.387 | 55.55 |
-| C# | 10.361 | 37.207 | 43.52 |
-
-同期処理は `mise run perf-compare -- 02fe307 --sizes 100 --runs 15` で 84 件 OK、8 件 RECHECK、警告・要調査 0 件。測定 ID は `20261217T111605.228461Z`。既存 45 例の生成 IR が一致し、再測定した 4 入力では通常版と反復測定版の実行ファイルの SHA-256 もそれぞれ一致した。再測定は各 101 組の中央値で、compiler-mini のピーク RSS だけは 51 組で両版とも 1,884,160 バイトだった。
-
-| 入力 | 指標 | 02fe307（ms） | 作業ツリー（ms） |
-|---|---|---:|---:|
-| bench | 起動込み | 1.879 | 1.925 |
-| bench | 反復 | 53.223 | 53.222 |
-| compiler-mini | 反復 | 7.620 | 7.632 |
-| compiler-mini | キャッシュ命中 | 2.829 | 2.859 |
-| compiler-mini | 1 ファイル変更 | 4.631 | 4.618 |
-| article | 起動込み | 2.009 | 2.027 |
-| allocators | キャッシュ命中 | 2.638 | 2.607 |
-
-#### C++23 を含む非同期処理の 6 言語比較
-
-`mise run perf-async-languages` の既定に C++ を追加した。既定の標本数は 6 とし、各言語が 1 回ずつ先頭になるようにした。C++ は Apple clang++ 21.0.0、`-std=c++23 -O2 -pthread`、標準コルーチンを使う。[測定条件](../adr/common/0007-performance-measurement.md#非同期処理の言語比較m2250)に各処理の違いを記載した。以下は Apple M4、macOS arm64 での測定 ID `20261217T112613.307995Z` の結果。子 8 件を 1 組として 5 回予熱し、50 回反復した時間の中央値を ms で示す。
-
-```sh
-mise run perf-async-languages -- --cases file immediate yield staggered mapped timer socket cancel --sizes 8 --runs 18 --rounds 50 --warmup 5
-```
-
-| 処理 | Naxus | C++ | Rust | Go | TypeScript | C# |
-|---|---:|---:|---:|---:|---:|---:|
-| file | 3.4365 | 3.3783 | 4.3553 | 4.4940 | 4.4923 | 10.4571 |
-| immediate | 分解能未満 | 0.0097 | 0.0446 | 0.0489 | 0.1186 | 0.1885 |
-| yield | 0.0030 | 0.0215 | 0.1449 | 0.1524 | 0.3046 | 0.6377 |
-| staggered | 0.0020 | 0.0141 | 0.1183 | 0.1151 | 0.2418 | 0.4814 |
-| mapped | 0.0130 | 0.0139 | 0.1168 | 0.1136 | 0.2473 | 0.4678 |
-| timer | 51.6210 | 62.9239 | 124.8214 | 56.9596 | 58.6028 | 59.5090 |
-| socket | 0.2790 | 1.1048 | 2.4035 | 0.2329 | 3.0799 | 2.6842 |
-| cancel | 0.0120 | 0.0128 | 0.1040 | 0.0684 | 0.4156 | 0.1899 |
-
-file は同じ 4,096 バイトの ASCII ファイルを計 400 回読む。ピーク RSS は Naxus と C++ がともに 1.88 MiB。C++ はバイト数と EOF を確認し、Naxus は UTF-8 の妥当性と文字数も確認する。キャッシュの効く小さいファイルでの比較であり、ストレージの転送性能は測定していない。socket では C++ がワーカーに送受信を依頼し、Naxus は接続済み記述子で最初の非ブロッキング送受信を試す。短時間で終了する処理は定数化や時計の分解能にも影響される。
-
-file のみを `--languages naxus cpp --cases file --sizes 8 --runs 80 --rounds 50 --warmup 5` で再測定した。測定 ID は `20261217T112806.534709Z`。実行順を交互に変えた 80 組の中央値は Naxus が 3.025 ms、C++ が 2.940 ms。C++ のほうが短い組が 56 組、Naxus のほうが短い組が 24 組だった。
+- [c23-を含む非同期処理の-6-言語比較](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#c23-を含む非同期処理の-6-言語比較)
 
 <a id="今後の計画m21m24"></a>
+
+- [今後の計画m21m24](../ROADMAP.md)
+
 <a id="今後の計画m23m24"></a>
 
-## M23〜M24 の実装範囲と残課題
+- [今後の計画m23m24](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#今後の計画m23m24)
 
-[言語設計の基本方針](../adr/common/0006-language-design-principles.md)に沿って、TypeScript に近い構文とコンパイル時の安全性を両立する。単一の非同期結果には既存の `Future<T>` を使い、独立した `Promise<T>` は設けない。[ADR 0075](../adr/compiler/0075-reactive-subscriptions.md) は配信と購読の寿命を定める。
+<a id="m23m24-の実装範囲と残課題"></a>
 
-| 段階 | 初版の実装 | 確認する境界・残課題 |
-|---|---|---|
-| M23 | ローカル Subject、購読専用 Observable、移動可能な Subscription、同期配信と終了 | 所有値の借用は読み取りに限定。任意の関数境界を越える購読は未対応 |
-| M23.5 | チェーン、空き枠を再利用する mergeMap、switchMap、時間演算子、容量制限、DI、Lifecycle | 並行処理は協調実行。スレッド間は Channel 経由。Provider はスカラーと string、アリーナを選択可能。詳細は [ADR 0075](../adr/compiler/0075-reactive-subscriptions.md) |
-| M24 | HTTP の並列・非同期処理、WebSocket、SSE、DB 接続プール | [要求・配信の寿命](../adr/compiler/0076-web-application.md)、[接続固定と返却](../adr/dbms/0005-async-pool.md)。接続先の分配は対象外 |
+- [m23m24-の実装範囲と残課題](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m23m24-の実装範囲と残課題)
 
-### M23・M23.5 の測定
+<a id="m23m235-の測定"></a>
 
-M22.5 の `2ddd451` と既存 48 例を比較し、全例で LLVM IR がバイト単位で一致した。`mise run perf-compare -- 2ddd451 --sizes 100 --runs 15`（20261218T042103.239595Z）は 86 項目が OK、6 項目が RECHECK。6 入力の生成 IR と実行ファイルサイズ、4 入力で測定したリンク依存・確保回数・確保量が一致した。初回ビルドの中央値の差は −1.04〜＋0.17%。bench、compiler-mini、allocators の起動を含む時間（＋2.13〜＋4.55%）と反復時間（＋0.08〜＋0.69%）が再測定判定。時間の差がないとは断定できない。
+- [m23m235-の測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m23m235-の測定)
 
-macOS の compiler 229 件、LSP 38 件、サンプル 52 例、M20〜M23、M21 の TSan、M23 の ASan・UBSan、確保失敗注入、分割ビルドと ThinLTO を確認した。AArch64 QEMU の UART 例は NoHeap・NoOs・NoRuntime の制約下で実行した。Linux は AArch64 向けにクロスコンパイルし、Alpine 3.22 コンテナで並行枠の再利用、switchMap、スレッド転送、非同期列挙、debounce、string のアリーナ付き DI、並行サンプルの 7 例を -O0・-O2 とも検算した。実機ボードは未検証。
+<a id="6-言語の同期配信と整数フィールド"></a>
 
-#### 6 言語の同期配信と整数フィールド
+- [6-言語の同期配信と整数フィールド](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#6-言語の同期配信と整数フィールド)
 
-Apple M4、macOS arm64。`mise run perf-reactive-languages` で 0・1・8・64 件の静的購読と直接計算を比較した。64 購読者への配信を 256 回 × 1,000 反復した時間。100 回予熱、18 標本の中央値。ビルドは各条件で 1 回。測定 ID は 20261218T041145.497261Z。
+<a id="登録表の単独測定"></a>
 
-| 言語 | 反復全体 ms | RSS MiB | ビルド ms | 実行ファイル B |
-|---|---:|---:|---:|---:|
-| Naxus | 61.894 | 1.66 | 76.45 | 33,792 |
-| C++23 | 61.746 | 1.66 | 287.93 | 33,600 |
-| Rust | 57.647 | 1.73 | 102.25 | 455,136 |
-| Go | 62.008 | 4.22 | 109.25 | 2,509,314 |
-| TypeScript | 95.735 | 77.98 | 2,331.60 | 145,669,824 |
-| C# | 146.717 | 36.52 | 1,640.77 | 80,088,612 |
+- [登録表の単独測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#登録表の単独測定)
 
-前回（20261218T035250.742120Z）は Naxus が 119.901 ms、C++ が 61.394 ms だった。Naxus の直接呼び出しでも 119.151 ms かかった。整数のチェックサムをクラスの double フィールドに保存していたため、通知のたびに整数から浮動小数点へ変換し、次の計算で整数に戻していた。private int の型検査、配置、初期化、読み書きに対応し、ホストに返すときだけ変換するようにした。既存の double の意味は変更していない。
+<a id="m24-の測定"></a>
 
-`mise run perf-reactive-ab` で同一コンパイラ・入力・検算式のまま格納型を変え、実行順を交互にした。16 組の中央値は double 123.766 ms、int 62.564 ms。ARM64 のアセンブリ内で fcvtzs は 65→0、scvtf は 65→1 となった。これは静的な命令数で、実行回数ではない。
+- [m24-の測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m24-の測定)
 
-6 言語比較での Naxus の直接呼び出しは 61.570 ms。購読時の C++ との差は 1 件で +0.17%、8 件で −0.003%、64 件で +0.24%。静的に展開できるコールバックと順序依存の整数計算の結果であり、動的な登録表・RxJS・実 I/O は含まない。配布形式と実行環境が異なるため、他のプログラムの性能や言語全体の優劣は判定できない。
+<a id="性能と検証"></a>
 
-#### 登録表の単独測定
+- [性能と検証](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#性能と検証)
 
-`mise run perf-reactive` の測定 ID は 20261218T042103.126370Z。動的登録表の C 実装で配信 1 回の中央値は 0・1・8・64 件で順に 2.17、3.61、13.76、99.55 ns。登録と解除の組は 18.19 ns、再入を拒否する通知は 4.11 ns、8 件の登録から解放までは 208.74 ns。別実行でピーク 4,720 B、未解放 0 件。Naxus で 256 件をまとめて処理した場合、filter・map・take は 95.4 ns、容量 8 の DropOldest で最後の 8 件のみ処理すると 125.9 ns。固定入力で最適化が効く例で、後者は実際の I/O を含まない。
+<a id="移行時の注意点"></a>
 
-### M24 の測定
+- [移行時の注意点](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#移行時の注意点)
 
-[HTTP の構成・配信・終了順序](../adr/compiler/0076-web-application.md) と [PostgreSQL プール](../adr/dbms/0005-async-pool.md) の初版を実装した。単独の Controller と設定専用 Module を併用できる。DB は1個のプールに取得待ち上限と先着順の通知を設け、トランザクション中は接続を固定する。Read／Write の分配、レプリカ選択、SQL の分類は行わない。
+<a id="実装前の計画と調査記録"></a>
 
-[測定条件と全結果](m24-performance.md) に HTTP 6言語の1・32・128接続、配信、トランザクション、NestJS＋Prisma・Drizzle との単発 SQL 比較を記録した。待機中のスタックを解放し、ワーカーで再利用すると128接続の即時応答で RSS が 34.61 MiB から 2.62 MiB に減少した。macOS の4ワーカー構成で、新しい接続の集中を抑え、応答が連続するときに読み取りをまとめるようにした。直前の実装と同じ IR で交互に測定したところ、128接続の即時応答で p99 が 1.470 ms から 1.012 ms に短縮し、毎秒209,662件から216,992件、サーバー CPU は315.5%から181.3%になった。p99 が 1.2 ms 以下、毎秒20万件以上、CPU が300%以下という3条件を変更後の1秒試験で8回中8回、5秒試験で3回中3回同時に満たした。
+- [実装前の計画と調査記録](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#実装前の計画と調査記録)
 
-256接続向けに macOS で短い応答が集中するときの待機を分割し、処理時間を差し引くようにした。500 ms予熱後に1秒ずつ3回、順序を逆にしてもう3回測定した。256接続では p99 の中央値が2.326 msから1.784 ms、CPU 使用率が266.9%から236.4%になった。毎秒の処理量は213,984件から211,036件に下がった。256接続の目標案5条件の同時達成は6回中2回、128接続の3条件は6回中6回。測定は接続を段階的に開始しており、一斉接続の失敗は引き続き調査対象とする。
+<a id="初期調査"></a>
 
-その後、macOS の高負荷時に平文の Keep-Alive 接続で直接読み取りを使い、新 HTTP サーバーの応答ヘッダーの生成を1回にまとめた。直前の実装と再比較すると256接続の p99 は1.651 msから1.521 ms、CPU は225.0%から175.2%になった。採用版は6言語比較と追加確認を含め、接続を段階的に開始した場合に256接続で12回中10回、128接続で12回中12回、目標を同時に満たした。一斉接続のための受付緩和案は効果を再現できず、採用を見送った。
+- [初期調査](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#初期調査)
 
-基準は compiler `880ba61`、LSP `191f1df`。既存52例の IR はバイト単位で一致した。15回の再測定は88項目が OK、時間関連の4項目は RECHECK。コンパイラの通常テスト229件と環境依存の5件、LSP 39件、性能基盤21件、M20〜M24、同期 HTTP と入口フック、隔離 PostgreSQL と CQRS、ASan・UBSan を検証した。Linux AArch64 は一時 Alpine 3.22 コンテナで HTTP・HTTPS・SSE・WebSocket・WSS と PostgreSQL 17.12 の非同期プールを検証した。ベアメタルは AArch64 QEMU の virt で -O0 と -O2 を確認した。実機ボードは今回の検証範囲外。macOS の arm64 と Rosetta の x86-64 で各5万回スタックを切り替え、ローカル変数と丸めモードの維持を確認した。
+<a id="m1-サンプルの回帰を自動で検出する"></a>
 
-### 性能と検証
+- [m1-サンプルの回帰を自動で検出する](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m1-サンプルの回帰を自動で検出する)
 
-スレッドや非同期処理を使わないプログラムでは、追加の初期化、ロック、確保、ランタイム依存を発生させない。各段階でまず逐次実行を同じ入力・最適化条件で比較し、再現性のある実行速度低下があれば解消する。初回・差分コンパイル時間、リンク時間、RSS、スタック、確保量、バイナリサイズも記録する。M21 の比較には [M20.5 の測定基盤](#m205-の検証)で直前の `bbcc113` を主な基準とし、M20 の `96431cc` と区別する。
+<a id="m2-と独立して進める変更--namespace-内の-const"></a>
 
-[性能とバックエンドの方針](../adr/common/0005-performance-and-backends.md) に従い、当面は LLVM を継続する。独自 IR の導入と LLVM の置き換えは別々に判断する。今後は実アプリでの編集時の再配置とメモリ使用量を比較する。意味解析の差分化、Rust の red-green 方式による変更の伝播判定、コンパイラの常駐化、独自 IR は計測結果に応じて検討する。
+- [m2-と独立して進める変更--namespace-内の-const](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m2-と独立して進める変更--namespace-内の-const)
 
-各段階で RealWorld の記事機能と Naxus 製の字句解析器・構文解析器を併走させる。前者では作成・参照・更新と失敗時の整合性、後者では入力とトークン列・構文木・エラー位置の対応を確認する。初期は小さな入力を固定し、各機能の完成に合わせて対象を増やす。VSA は構成の基本とし、CQRS の採否は機能ごとに決める。
+<a id="m2-デコレータの汎化と-interceptor-によるトランザクション管理"></a>
 
-固定サイズの `decimal128` は `decimal` の後に別の型として追加する。実装時期は未定。
+- [m2-デコレータの汎化と-interceptor-によるトランザクション管理](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m2-デコレータの汎化と-interceptor-によるトランザクション管理)
 
-M8〜M15 で汎用言語としての基盤、M16〜M21 でシステムプログラミングの基盤を整えた。M24 の Web サーバーは [M26 以降のアプリ開発](#m26-以降の計画)でも使う。OS、独自 DBMS、ゲームエンジン、ECS は将来の検証候補とする。
+<a id="m2-1-独自デコレータを-nx-だけで追加できるようにする"></a>
 
-## 移行時の注意点
+- [m2-1-独自デコレータを-nx-だけで追加できるようにする](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m2-1-独自デコレータを-nx-だけで追加できるようにする)
 
-- トップレベルの `let` は `namespace` 内の `const` に移す。ファイルごとに名前空間を import する。
-- `@Transactional()` は Service から入口へ移し、`TransactionInterceptor` を同階層のフックの最後に注入する。`PgAdapter` の固定名による自動起動は警告付きで 1 リリースの間だけ維持する。
-- 位置をまだ持たない診断は LSP で `main.nx` の先頭に表示する。
+<a id="m2-2-appcontrollerメソッドの-3-階層で合成する"></a>
 
----
+- [m2-2-appcontrollerメソッドの-3-階層で合成する](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m2-2-appcontrollerメソッドの-3-階層で合成する)
 
-## 実装前の計画と調査記録
+<a id="m2-3-トランザクションを共通のフックに移す"></a>
 
-以下は作業開始時点の測定値と完了条件。現在の仕様・検証結果は上記を参照。
+- [m2-3-トランザクションを共通のフックに移す](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m2-3-トランザクションを共通のフックに移す)
 
-### 初期調査
+<a id="m3-di-の起動終了処理から固定のクラス名を外す"></a>
 
-| 検証 | 結果 |
-|---|---|
-| `mise exec -- cargo test --workspace --locked` | 150 件成功、失敗なし、5 件は既定で対象外 |
-| ビルド直後の `naxus compile` と `llvm-as` | 正常系 15 本中 14 本成功。`examples/bench/main.nx` が型検査で失敗 |
-| `examples/di-scopes/invalid/main.nx` | 想定どおり DI スコープ違反で拒否 |
-| DB を使わないテスト用の `Store` でトランザクションを AOT 実行 | 開始が `-1.0` でも本体と終了を実行。開始成功・終了失敗の場合も含め、どちらも終了コード 0 |
+- [m3-di-の起動終了処理から固定のクラス名を外す](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m3-di-の起動終了処理から固定のクラス名を外す)
 
-PostgreSQL への接続と実データでの検証は含まない。`mise run aot-pg` は `pg-init` で `users` を初期化するため、使い捨てのテスト DB で別途実行する。
+<a id="m4-解析結果を共有しnaxus-check-を追加する"></a>
 
-### M1. サンプルの回帰を自動で検出する
+- [m4-解析結果を共有しnaxus-check-を追加する](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m4-解析結果を共有しnaxus-check-を追加する)
 
-**最初の PR** で `examples/bench/bench-service.nx` の初期値、上限、増分をすべて `double` リテラルに揃える。現在は整数リテラルから `int` が推論され、[0018](../adr/compiler/0018-int-boolean-primitives.md) の `App.run()` の戻り型制約に合わない。一時コピーで修正し、AOT の終了コード 8 を確認済み。
+<a id="m5-cli-と-lsp-で同じ診断を出す"></a>
 
-- `mise.toml` に、コンパイラをビルドしてから全サンプルをコンパイルし、生成した IR を `llvm-as` で検証するタスクを追加する。新しい `main.nx` も自動で拾う。
-- 失敗を期待する例はパスと期待する診断を明示する。別の理由で失敗した場合もテストを落とす。
-- **完了条件**は正常系 15 本の成功、スコープ違反 1 本の診断一致、`mise run aot-bench` の成功。DB や HTTP サーバーの起動は不要。
+- [m5-cli-と-lsp-で同じ診断を出す](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m5-cli-と-lsp-で同じ診断を出す)
 
-### M2 と独立して進める変更 — namespace 内の const
+<a id="m6-型付き-throw-と-interceptor-で業務エラーを扱う"></a>
 
-[0037](../adr/compiler/0037-namespace-constants.md) に沿って、スキーマ定義をトップレベルの `let users` から `namespace Tables` 内の `const users` に移す。参照は `Tables.users` に統一し、メソッド内で `let users = Tables.users;` と短く書けるようにする。ファイルごとの import 範囲を検査し、移行前後で型と生成 SQL が一致することを確認する。
+- [m6-型付き-throw-と-interceptor-で業務エラーを扱う](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m6-型付き-throw-と-interceptor-で業務エラーを扱う)
 
-### M2. デコレータの汎化と Interceptor によるトランザクション管理
+<a id="m257-コンパイラのセルフホスティング"></a>
 
-#### M2-1. 独自デコレータを .nx だけで追加できるようにする
+- [m257-コンパイラのセルフホスティング](../ROADMAP.md#m257-自己ビルド)
 
-[0038](../adr/compiler/0038-compile-time-call-composition.md) の `ClassRef`、`MethodRef`、`getDecorators()` と `compose` を作業ツリーに実装した。`@UseInterceptor(T)` と、適用する型を定義側に書いた `@Logging()` を同じ手順で解決できる。フックはパッケージ側の DI class に書く。naxus-compiler で `mise run aot-compose` を実行すると、正常終了・早期 return の呼び出し順と戻り値を確認できる。
+<a id="m2570a0d-ドキュメントと開発スキルの整理"></a>
 
-**完了条件**は、ビルド済みの同じコンパイラで、利用者が新たに定義した `@Logging()` と `@UseInterceptor(LoggingInterceptor)` の実行順と出力が一致すること。デコレータ名を変更しても Rust のハンドラ登録や個別の IR 生成処理を追加せずに動作すること。
+- [m2570a0d-ドキュメントと開発スキルの整理](../ROADMAP.md#m2570a0d-ドキュメントと開発スキルの整理)
 
-#### M2-2. App・Controller・メソッドの 3 階層で合成する
+<a id="m25716-自己ビルドの実装"></a>
 
-[0036 の提案とコード例](../adr/compiler/0036-interceptor-scopes.md) に沿って、App 全体、Controller 全体、Controller の各ルートメソッドに Interceptor を指定できるようにする。コンストラクタから注入し、適用する場所を `@UseInterceptor(T)` で選ぶ。`before()` は App → Controller → メソッドの順に実行する。正常終了時は `after()`、失敗時は `error()` を逆順に実行する。
+- [m25716-自己ビルドの実装](../ROADMAP.md#m25716-自己ビルドの実装)
 
-#### M2-3. トランザクションを共通のフックに移す
+<a id="m258-互換性の検証と-sdk-の切り替え"></a>
 
-`src/codegen.rs` の `emit_transactional_begin` は開始ステータスを保存する。これを使うのは終了時のハンドル選択で、本体へ入る前に分岐していない。`emit_transactional_end` は終了結果を捨てている。[dbms 0002](../adr/dbms/0002-pg-request-transaction.md) の入れ子の扱いにも影響する。
+- [m258-互換性の検証と-sdk-の切り替え](../ROADMAP.md#m258-互換性の検証と-sdk-の切り替え)
 
-1. `crates/naxus-syntax/tests/transactional.rs` の `UnitOfWork` と `Store` を参考に、開始・本体・終了を記録する AOT テストを作る。開始失敗、終了失敗、通常の戻り、早期 return、二重開始を別々に検証する。
-2. `naxus-syntax` で注入先、適用先、フックの型を検査し、各入口の実行順を確定する。`@HttpCompose()` で委譲しても各フックを一度だけ実行する。
-3. `@Transactional()` を Service から入口に移す。`examples/pg` では `App.run()`、`examples/pg-http` では `/api/db` に指定し、`/health` では開始しない。対応する Interceptor が `Pg.begin()`、`Pg.commit()`、`Pg.rollback()` を呼ぶ。
-4. 入口ごとのエラー状態を内部メソッドの隠し引数で伝播し、失敗時にも一時値、所有ローカル、子 DI アリーナを解放する。DB が失敗状態なら rollback する。HTTP はそのリクエストに 500 を返して継続し、CLI は標準エラーに原因を出力して終了コード 1 を返す。
+<a id="m259-差分ビルドとビルドキャッシュ"></a>
 
-**完了条件**は開始失敗時に本体も終了処理も呼ばず、終了失敗を成功として返さないこと。成功時は早期 return を含め終了処理が一度だけ走る。二重開始の失敗で内側が外側のトランザクションを終了しない。
+- [m259-差分ビルドとビルドキャッシュ](../ROADMAP.md#m259-差分ビルドとビルドキャッシュ)
 
-### M3. DI の起動・終了処理から固定のクラス名を外す
+<a id="m2510-外部パッケージとバージョン管理"></a>
 
-[0027](../adr/compiler/0027-official-stack-third-party-route-a.md) の残課題。`src/codegen.rs` の `PG_ADAPTER_CLASS` を参照する処理を、[0016](../adr/compiler/0016-compile-time-decorators.md) の `describe()` による宣言と検証済みの呼び出し順に置き換える。
+- [m2510-外部パッケージとバージョン管理](../ROADMAP.md#m2510-外部パッケージとバージョン管理)
 
-- [0024](../adr/compiler/0024-pg-datasource-lifecycle.md) と [common 0004](../adr/common/0004-io-stream-open-close.md) に、対象範囲、複数の provider の順序、途中失敗時の解放、既存アプリの移行方法を記録する。初版の候補はアプリ共有の provider に限定する。
-- `examples/pg` と `examples/pg-http` を `@Lifecycle()` に移行する。明示宣言を優先し、旧 `PgAdapter` は 1 リリースだけ警告付きで従来動作を保つ。次のリリースで固定名処理を撤去する。
-- **完了条件**は依存順に開始し、終了は逆順になること。途中失敗時は `App.run()` を呼ばず、開始済みのものだけを逆順に閉じる。アリーナ配置とスタック配置の両方で検証する。
-- 続く PR で `sem/di.rs` の `inject_pg_externs` と IR の固定宣言を見直し、トランザクションの開始・終了に使う extern を `packages/@naxus/orm/pg-ffi.nx` へ移す。[旧 PgConnection API](../adr/dbms/0001-postgresql-libpq-connect.md) の互換性は別に扱う。
+<a id="m2511-ワークスペースとパッケージレジストリ"></a>
 
-### M4. 解析結果を共有し、naxus check を追加する
+- [m2511-ワークスペースとパッケージレジストリ](../ROADMAP.md#m2511-ワークスペースとパッケージレジストリ)
 
-この作業は 1 の後から独立して進められる。`src/main.rs` の `compile_to_ll` と `src/codegen.rs` の `emit_module` が、それぞれ `resolve` と `check` を呼んでいる。
+<a id="独立して進める移行"></a>
 
-- [0004](../adr/compiler/0004-semantics-in-naxus-syntax.md) に沿って検証済みの結果を IR 生成へ渡し、コンパイル時の二重解析を解消する。`naxus check <main.nx>` を追加し、IR 出力なしで同じ検査を使う。`graph` は従来どおり型検査を省く。
-- **完了条件**は同じ入力の意味解析エラーで `check` と `compile` の診断と終了コードが一致し、`!>` が重複せず、`check` がファイルを書き出さないこと。
+- [独立して進める移行](../ROADMAP.md#独立して進める移行)
 
-### M5. CLI と LSP で同じ診断を出す
+<a id="c-ランタイムの比較基盤と試験移植"></a>
 
-import 先の型エラー、デコレータの誤用、Interceptor の注入漏れ、DI と所有権の違反にファイル・行・列を付ける。[LSP](../adr/lsp/0001-diagnostics-from-naxus-syntax.md) は列を UTF-16 単位に変換する。日本語と絵文字を含む行でも CLI と同じ位置と重大度を示すことを確認する。
+- [c-ランタイムの比較基盤と試験移植](../ROADMAP.md#独立して進める移行)
 
-### M6. 型付き throw と Interceptor で業務エラーを扱う
+<a id="ランタイムの機能別移行"></a>
 
-Service は `throw new UserNotFound { userId: id };` のように具体的な所有可能な struct を送出する。通常の戻り型を維持し、M2 の伝播経路へ所有権を移す。Interceptor の `error(e: UserNotFound)` はエラーを借用し、HTTP では `HttpResponse`、CLI では終了コードを返す。
+- [ランタイムの機能別移行](../ROADMAP.md#独立して進める移行)
 
-**完了条件**は rollback 後にメソッド → Controller → App の順で最も近い型一致の変換を 1 回だけ使い、エラーを 1 回だけ解放すること。未捕捉時は M2 の既定動作に従う。404 へ変換した直後も同じサーバーで正常な要求を処理できることを確認する。
+<a id="sdk-全体の構築から-rust-依存を外す作業"></a>
+
+- [sdk-全体の構築から-rust-依存を外す作業](../ROADMAP.md#独立して進める移行)
+
+
+[現在の資料](../ROADMAP.md) · [機能別索引](../README.md) · [移行前の版](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md)

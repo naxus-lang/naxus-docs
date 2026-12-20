@@ -52,4 +52,4 @@ class App {
 - this とコンストラクタ注入先の呼び出しを再帰的に調べ、Provider の型単位で子ごとに読み書きを集約する。同じ Provider の読み取り同士は許容し、書き込みを含む競合は拒否する。別名、外部コード、既存の HTTP・KV・DB 接続の共有、ホスト入口の同時呼び出しすべてについて安全性を証明するものではない。
 - `NoHeap`、`NoOs`、`NoRuntime` はメソッドの依存関係を、`--runtime none`、`--no-extern` は生成物全体を制約する。固定個数のキューは専用の C ランタイム、外部シンボル、ロック、ヒープ確保を必要としない。子の処理と DI 配置のコストは別に評価する。グループの幅と展開量によってスタック、IR、バイナリが増える。
 
-[検証手順と測定](../../design/compiler-next.md#m22-の検証) を参照。
+[検証手順と測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m22-の検証) を参照。

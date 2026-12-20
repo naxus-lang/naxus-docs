@@ -46,12 +46,12 @@ repos:
 
 - リンク前の出力はビットコードになる。通常の機械語オブジェクトとは保存先を分ける。対象ツールと環境の識別情報を含むディレクトリに保存し、入力と成果物の両方を SHA-256 で照合する。
 - 機械語キャッシュはリンカーに委ねる。macOS では `-cache_path_lto` を使用する。参照先の変更がリンク時の最適化に影響するため、ビットコードの再利用数から機械語の再利用数は判断できない。
-- `mise run check-thinlto` は -O2 の代表例を検査し、編集時の出力、破損したビットコードの復旧と機械語キャッシュの生成を確認する。`mise run bench-thinlto` で一括・直接分割・直接分割＋ThinLTO のビルド時間と実行時間を比較する。[計測結果](../../design/compiler-next.md#thinlto-の計測結果) を参照。
+- `mise run check-thinlto` は -O2 の代表例を検査し、編集時の出力、破損したビットコードの復旧と機械語キャッシュの生成を確認する。`mise run bench-thinlto` で一括・直接分割・直接分割＋ThinLTO のビルド時間と実行時間を比較する。[計測結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#thinlto-の計測結果) を参照。
 
 ## 検証
 
 `mise run check-split` で正常サンプルの全分割結果を LLVM で検証する。実行可能な代表例では一括版と標準出力・標準エラー・終了コードを比較する。キャッシュ破損、DI 配置と最適化条件の切り替え、通常メソッドの Interceptor、例外、ジェネリックを含める。
 
-`mise run bench-split` で [大規模な DI ツリーの計測](../../design/compiler-next.md#m145-の計測結果) と同じ入力を使い、一括・外部分割・直接分割の 3 通りをリンク完了まで測る。[DI グラフを使う配置](0062-compilation-unit-partitioning.md) は明示指定で比較できる。独自 IR とコンパイル単位ごとの意味解析は別途検討する。
+`mise run bench-split` で [大規模な DI ツリーの計測](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m145-の計測結果) と同じ入力を使い、一括・外部分割・直接分割の 3 通りをリンク完了まで測る。[DI グラフを使う配置](0062-compilation-unit-partitioning.md) は明示指定で比較できる。独自 IR とコンパイル単位ごとの意味解析は別途検討する。
 
-`mise run bench-split-runtime` は生成したプログラム内で同じ処理を繰り返し、DI 初期化後の実行時間を比較する。[実行時間の測定結果](../../design/compiler-next.md#分割-aot-と生成プログラムの実行時間) では、小さなメソッドを反復する DI ツリーで -O2 の直接分割が一括より遅くなった。実行速度の比較基準は一括版とする。
+`mise run bench-split-runtime` は生成したプログラム内で同じ処理を繰り返し、DI 初期化後の実行時間を比較する。[実行時間の測定結果](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#分割-aot-と生成プログラムの実行時間) では、小さなメソッドを反復する DI ツリーで -O2 の直接分割が一括より遅くなった。実行速度の比較基準は一括版とする。

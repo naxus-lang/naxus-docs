@@ -12,7 +12,7 @@ repos:
 
 - **床**: `runtime/naxus_pg.c`（libpq）。
 - **表層**: **`Pg`**（[`stdlib/db/pg`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/db/pg.nx)）+ **`PgQuery`**（[`pg-query.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/db/pg-query.nx)）+ アプリの **`PgAdapter`**（lifecycle）。
-- **Connection 型は表層に分けない** — 接続 owner は **`Pg` のみ**（[design/pg-orm-target-api.md](../../design/pg-orm-target-api.md)「接続モデル」）。プール後続も **`Pg` 1 本**で制御（[dbms 0002](0002-pg-request-transaction.md)）。
+- **Connection 型は表層に分けない** — 接続 owner は **`Pg` のみ**（[packages/orm.md](../../packages/orm.md)「接続モデル」）。プール後続も **`Pg` 1 本**で制御（[dbms 0002](0002-pg-request-transaction.md)）。
 - **import**: `stdlib/db/pg` など（リポジトリ `stdlib/` ルートから解決）。
 - **txn / lifecycle**: [dbms 0002](0002-pg-request-transaction.md)、[compiler 0024](../compiler/0024-pg-datasource-lifecycle.md)、[common 0004](../common/0004-io-stream-open-close.md)。
 

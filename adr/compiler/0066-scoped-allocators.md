@@ -62,4 +62,4 @@ ID の下位 24 ビットがスロット、上位 39 ビットがプロセス内
 
 `Arena.with<Buffer>(a => { ... });` の生成コードは `naxus_region_open_Buffer(size_t limit)` を直接呼ぶ。名前はリンク時に解決する。C 側は naxus_memory.h の NxRegion を返す。allocate は指定整列を守り、close までアドレスの安定と領域の独立性を保証する。失敗時は既存領域を維持して NULL を返す。close は管理領域も含めて一度だけ解放する。Naxus の意味解析は C 側の契約を検証できない。現時点でポインタ操作、任意サイズの確保、関数ポインタをまとめて .nx だけで実装する API は公開しない。
 
-生成 IR と C の List 呼び出し規約が変わるため同じ版で再ビルドする。M19 の外部 ABI、M19.5 の libpq が所有する領域、M20 の独立出力には内部の管理レイアウトを公開しない。[検証と測定](../../design/compiler-next.md#m18-の検証) を参照。
+生成 IR と C の List 呼び出し規約が変わるため同じ版で再ビルドする。M19 の外部 ABI、M19.5 の libpq が所有する領域、M20 の独立出力には内部の管理レイアウトを公開しない。[検証と測定](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/compiler-next.md#m18-の検証) を参照。

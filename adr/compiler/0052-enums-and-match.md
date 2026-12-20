@@ -7,7 +7,7 @@ repos:
 - naxus-compiler#f2d3b38
 - naxus-lsp#7ede4e5
 
-[M12 の使用例と検証手順](../../design/m12-enums-and-match.md)
+[M12 の使用例と検証手順](../../language/enums.md)
 
 ## 目的
 

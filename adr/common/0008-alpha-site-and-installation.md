@@ -6,7 +6,7 @@ repos: [naxus-compiler#8b7aec9, naxus-compiler#1991c10, naxus-lsp#f296930, naxus
 
 ## 背景
 
-[Developer Preview](../../design/m25-release.md) はソースを公開済み。M25.4 で試した `0.1.0-preview.1` は未配布で、SemVer 上は同じ基本版の `0.1.0-alpha.1` より後になる。利用者が新しい Alpha へ更新できる順に版を付ける。
+[Developer Preview](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/m25-release.md) はソースを公開済み。M25.4 で試した `0.1.0-preview.1` は未配布で、SemVer 上は同じ基本版の `0.1.0-alpha.1` より後になる。利用者が新しい Alpha へ更新できる順に版を付ける。
 
 ## 決定
 
@@ -19,4 +19,4 @@ repos: [naxus-compiler#8b7aec9, naxus-compiler#1991c10, naxus-lsp#f296930, naxus
 
 ## 結果
 
-コード例を SDK に対して検証できる。言語の公開、サイトの配信、DNS の変更は個別に実施できる。公開後に英日両方の導入ページと公開された配布物を照合し、空の環境での導入結果を[検証記録](../../design/m25-5-verification.md)に残す。
+コード例を SDK に対して検証できる。言語の公開、サイトの配信、DNS の変更は個別に実施できる。公開後に英日両方の導入ページと公開された配布物を照合し、空の環境での導入結果を[検証記録](https://github.com/naxus-lang/naxus-docs/blob/c28f431c93add17a60a28dd4572b491ba28caffb/design/m25-5-verification.md)に残す。
