@@ -1,6 +1,6 @@
 # naxus-compiler の開発計画と実施結果
 
-M24 で Web サーバーと非同期 PostgreSQL アクセスの初版を実装した。[M25.1](m25-release.md) で Developer Preview を公開した。 [M26 以降](#m26-以降の計画) でブラウザ画面から DB までをつなぐ。仕様の正本は各 ADR に置く。
+M24 で Web サーバーと非同期 PostgreSQL アクセスの初版を実装した。[M25](m25-release.md) で Developer Preview と Alpha を公開した。[M26 以降](#m26-以降の計画) でブラウザ画面から DB までをつなぐ。仕様の正本は各 ADR に置く。
 
 ## マイルストーン一覧
 
@@ -15,18 +15,22 @@ M24 で Web サーバーと非同期 PostgreSQL アクセスの初版を実装�
 | M22.5.0〜M22.5.9 | 非同期 I/O、キャンセル、AsyncStream | [初版実装済み](../adr/compiler/0074-async-io-and-cancellation.md) |
 | M23〜M23.5 | イベント配信、購読管理、演算子、DI・Lifecycle との統合 | [実装済み・対象範囲と測定結果](#m23m24-の実装範囲と残課題) |
 | M24 | Web サーバー、並列・非同期 HTTP、WebSocket、SSE、非同期 PostgreSQL 接続プール | [初版を実装・測定](#m24-の測定) |
-| M25 | 初回公開。Developer Preview でソースを公開し、Alpha で CLI と開発環境を配布 | [Preview 公開済み・Alpha 計画](m25-release.md) |
+| M25 | 初回公開。Developer Preview でソースを公開し、Alpha で CLI と開発環境を配布 | [Preview・Alpha 公開済み](m25-release.md) |
 | M26 | Naxus Frontend（仮）。JavaScript 出力とブラウザで動くコンポーネント | [公開後の計画](#m26-以降の計画) |
 | M27 | Naxus Frontend と M24 の API をつなぎ、PostgreSQL を使うアプリを開発 | [公開後の計画](#m26-以降の計画) |
 | M28〜 | サーバー描画・静的サイト生成、WebAssembly、DBMS 連携の拡張 | [候補](#m26-以降の計画) |
 
 ## M25 初回公開
 
-M25.1 で Developer Preview を公開した。開発者は公開されたソースと README だけでサンプルを実行できる。[M25.2](../adr/compiler/0077-mise-project-cli.md) で mise によるローカル配布試験とプロジェクト CLI を実装した。M25.2.5 で GitHub Releases の下書き作成を自動化し、M25.3 でプロジェクト設定とテスト基盤、[M25.4](m25-4-verification.md) で SDK への LSP 同梱と VSIX の配布試験を完了した。Preview バイナリの公開は別途実施する。次の M25.5 で公式サイトと Alpha を公開する。段階ごとの作業、検証方法、公開判断は [M25 公開計画](m25-release.md) で管理する。
+M25.1 で Developer Preview を公開した。開発者は公開されたソースと README だけでサンプルを実行できる。[M25.2](../adr/compiler/0077-mise-project-cli.md) で mise によるローカル配布試験とプロジェクト CLI を実装した。M25.2.5 で GitHub Releases の下書き作成を自動化し、M25.3 でプロジェクト設定とテスト基盤、[M25.4](m25-4-verification.md) で SDK への LSP 同梱と VSIX の配布試験を完了した。[M25.5](m25-5-verification.md) で Apple Silicon Mac 用の Preview と Alpha を順に公開した。[公式サイトの手順](https://naxus-lang.org/ja/docs/start) で mise を使って匿名導入し、HTTP テンプレートから API を作成して動作を確認した。段階ごとの作業、検証方法、公開判断は [M25 公開計画](m25-release.md) で管理する。
+
+### Alpha 公開後の整理案（M25.6）
+
+`naxus-compiler` の内部構造を整理する。Alpha の検査結果・生成 IR と [性能測定](m25-5-verification.md#m256-の比較基準) を比較基準にする。分割単位は着手時に設計する。
 
 ## M26 以降の計画
 
-M26 からは同じ記事アプリを段階的に育てる。M27 までは既存の PostgreSQL を使う。以下は開発順の案で、構文や API は各段階の設計時に決める。
+M26 からは同じ記事アプリを段階的に育てる。M27 までは既存の PostgreSQL を使う。公式サイトで使用した Angular と NGXS を参考に、コンポーネントと Store・State・Action・Selector による状態管理を検討する。以下は開発順の案で、構文や API は各段階の設計時に決める。
 
 | 段階 | 開発内容 | 動作確認 |
 |---|---|---|

@@ -41,6 +41,7 @@ repos:
 - [0005 — コンパイル速度・実行速度とバックエンドの選択](common/0005-performance-and-backends.md)
 - [0006 — TypeScript に近い構文とコンパイル時の安全性](common/0006-language-design-principles.md)
 - [0007 — 統合性能測定と回帰の判定](common/0007-performance-measurement.md)
+- [0008 — Alpha の配布順と公式サイト](common/0008-alpha-site-and-installation.md)
 
 ### compiler
 
