@@ -13,7 +13,7 @@ macOS arm64 のプロジェクト用 build、run は同梱の LLVM 20.1.8 で Na
 C、アセンブリ、追加の --link 入力と最終リンクは引き続き Apple clang（または CC）に任せる。
 OS SDK、C のコード生成、リンカの版は固定されない。
 
-- backend/VERSION が実行時の要求版。mise.toml と mise.lock で開発用アーカイブを固定し、更新時は三者を同期する。
+- backend/llvm/VERSION が実行時の要求版。mise.toml と mise.lock で開発用アーカイブを固定し、更新時は三者を同期する。
 - 開発環境では mise run build が llvm-config の版を照合し、静的ライブラリから AArch64 用の共有ライブラリを作る。Rust 単独のビルドと LSP は LLVM にリンクしない。
 - SDK では bin/naxus が隣接する lib/libnaxus_llvm.dylib をロードする。doctor とコード生成は 版取得の nx_llvm_version_v1、コード生成の nx_llvm_emit_v2 と LLVM の版を照合する。欠落・不一致時は停止し、外部の LLVM を探索しない。
 - 既定値はデバッグが O0、リリースが O2。[ADR 0080](0080-hierarchical-manifest.md) の設定に従い O0〜O3 を指定できる。ターゲットは arm64-apple-macosx11.0.0、CPU は apple-m1、再配置は PIC。これはオブジェクト生成設定であり SDK の対応 OS 下限の保証ではない。

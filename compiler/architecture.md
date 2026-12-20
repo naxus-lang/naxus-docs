@@ -1,6 +1,19 @@
 # コンパイラの依存方向
 
-## 依存方向とデータの流れ
+## 2つのコンパイラの配置
+
+リポジトリ直下の `rust-compiler/` は配布 SDK と Stage 0 の実装、`naxus-compiler/` は[自己ビルドするコンパイラ](self-hosting.md)です。両者は公式パッケージ、ランタイム、`backend/llvm/` の C ABI を共有します。ルートの Cargo Workspace から Rust 版をビルドできます。
+
+Naxus 版は `cli/` で引数を検査し、`driver/` が `analysis/`、`codegen/llvm/`、`native/` を順に呼び出します。
+
+- `source/` はファイルごとに `syntax/` で一度解析します。コンパイル中はトークンと構文木を連続した領域に保持し、意味解析にはファイル内の ID を保ったコピーを渡します。
+- `semantic/` は意味解析のエラーをファイル ID、Unicode スカラー位置、メッセージで記録します。CLI で行と列を求めて表示します。読み込み失敗と構文エラーは従来の経路で報告します。
+- `ir/` の `CheckedValue` は算術と比較に `BinaryOp` を使います。LLVM の命令は生成時に決定します。型名や他の操作はまだ文字列です。
+- `native/` は SDK の解決、LLVM 呼び出し、リンク対象の選択を分担します。動的ロードと clang の起動には `runtime/naxus_bootstrap.c` を使用します。
+
+`mise run check-architecture` は Naxus 版からサンプルへの依存、解析器から CLI・生成器への依存と意味解析からの字句・構文解析器の直接 import を検出します。
+
+## Rust 版の依存方向とデータの流れ
 
 実線は現在の Rust crate の依存方向です。[JavaScript 出力](../ROADMAP.md#m26-以降の計画)は将来の計画です。
 

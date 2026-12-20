@@ -2,12 +2,12 @@
 
 ## 単体テストと外部仕様テストの配置
 
-各プロジェクトで **単体テストは実装の隣、外部仕様テストは `src/` と同階層の `spec/`** に置きます。`src/cli/commands/test/` は CLI のコマンド実装、`naxus-syntax/src/testing/` はテスト宣言を読み取る処理です。どちらも通常のコンパイラに組み込まれます。
+単体テストは実装の隣、外部仕様テストは Naxus では `spec/`、Rust 製コンパイラでは各パッケージの `tests/` に置きます。`rust-compiler/src/cli/commands/test/` は CLI のコマンド実装、`naxus-syntax/src/testing/` はテスト宣言を読み取る処理です。どちらも通常のコンパイラに組み込まれます。
 
 | 実装言語 | 単体テスト | 外部仕様テスト | 実行 |
 |---|---|---|---|
 | Naxus | `src/**/*.test.nx` に `@Test()` | `spec/**/*.spec.nx` に `@Spec()` | `naxus.toml` のあるプロジェクトで `naxus test` と `naxus spec` |
-| Rust | 対象モジュールの `#[cfg(test)]`。別ファイルなら実装の隣に `*.test.rs` を置き、`#[path]` で指定 | 各パッケージの `spec/**/*.spec.rs` から公開 API または CLI を呼ぶ | ワークスペースで `cargo test --workspace --locked` |
+| Rust | 対象モジュールの `#[cfg(test)]`。別ファイルなら実装の隣に `*.test.rs` を置き、`#[path]` で指定 | 各パッケージの `tests/**/*.spec.rs` から公開 API または CLI を呼ぶ | ワークスペースで `cargo test --workspace --locked` |
 
 Naxus 製パーサーにも [ADR 0081](../adr/compiler/0081-application-tests.md) を適用します。単体テストは公開 API とコンストラクタ DI を使い、private への特例は設けません。仕様テストはアプリを起動し、`TestApp` で外から見える動作を検査します。両方を実行する場合は `naxus test --all`、カバレッジは単体テストだけを対象に `naxus test --coverage` を使います。
 

@@ -1,6 +1,6 @@
 # セルフホスティング
 
-`naxus-compiler/compiler/` の Naxus 製コンパイラは macOS arm64 で自己ビルドできます。Debug と Release のそれぞれで Stage 2・3 の LLVM IR、オブジェクト、実行ファイルがバイト単位で一致しました。配布 SDK と LSP は引き続き Rust 版を使います。
+`naxus-compiler/naxus-compiler/` の Naxus 製コンパイラは macOS arm64 で自己ビルドできます。Debug と Release のそれぞれで Stage 2・3 の LLVM IR、オブジェクト、実行ファイルがバイト単位で一致しました。配布 SDK と LSP は引き続き Rust 版を使います。
 
 ## 依存先を含めた構文の照合
 
@@ -9,8 +9,8 @@
 | 入口 | 到達ファイル数 |
 |---|---:|
 | `examples/compiler-mini/self/src/main.nx` | 27（本体 10、DI 2、I/O 15） |
-| `compiler/src/main.nx` | 52 |
-| 重複を除いた全体 | 53 |
+| `naxus-compiler/src/main.nx` | 68 |
+| 重複を除いた全体 | 69 |
 
 両方の入口で同じ字句・構文解析の実装を使います。字句は EOF までの種類と Unicode スカラー位置、構文木は子の順序、固定長配列の長さ、末尾カンマのある初期化子、外部型の属性と関数の引数・戻り型も比較します。字句専用の Debug と、構文木の Debug・Release・AddressSanitizer で全件が一致しました。Naxus 版ドライバーも依存の逆引き、DI の検査、未定義変数の異常終了で AddressSanitizer と確保数の検査を通過しました。
 
@@ -22,7 +22,7 @@
 
 | 機能 | 実装と確認方法 |
 |---|---|
-| 読み込み | `mise run structure -- load --package naxus-self`。正規化したファイル単位で ID を割り当て、名前・記述パス・参照位置と解決先の宣言を保持します。逆引きした 168 件を Rust の import と比較します。 |
+| 読み込み | `mise run structure -- load --package naxus-self`。正規化したファイル単位で ID を割り当て、名前・記述パス・参照位置と解決先の宣言を保持します。逆引きした 209 件を Rust の import と比較します。 |
 | 診断 | 欠落、読み込み中の循環、宣言名の重複、ファイル名と型名の不一致を拒否します。読み込み済みの同一ファイルへの別経路は許可します。 |
 | 型検査と DI | `di` で注入先と戻り型の検査を確認できます。多段のコンストラクター注入と、状態を持たないクラスの呼び出しを扱います。未定義の `unknown` は 1 行 28 列で終了コード 1、新規 IR なしです。 |
 | LLVM | `llvm` で生成処理を確認できます。`llvm-as` で検証し、Clang の O0・O2 で実行します。`7.0` は終了コード 7、`2.0 + 3.0` は 5、`examples/main.nx` は `naxus` を出力して 0 です。 |
@@ -35,11 +35,11 @@
 
 | 機能 | 検証済みの範囲 |
 |---|---|
-| `values` | 整数演算、Unicode スカラー単位の文字列操作、分岐、for、enum、整数・真偽値・enum・文字列・固定長バイト配列を持つ struct、int・u8 の固定長配列、List の追加・長さ・添字・構造体の置換。現段階の配列は 65,536 要素までです。 |
+| `values` | 整数演算、double の四則演算と比較、int・double の条件式、Unicode スカラー単位の文字列操作、分岐、for、enum、整数・真偽値・enum・文字列・固定長バイト配列を持つ struct、int・u8 の固定長配列、List の追加・長さ・添字・構造体の置換。現段階の配列は 65,536 要素までです。固定長配列の添字は整数定数、固定長配列の長さとそれらの算術式を検査し、負の値と長さ以上の値を拒否します。 |
 | `ownership` | ローカル List と object の返却、受け手および引数の借用、所有する List の object への移動、再帰、例外時の解放。移動後の参照、非公開フィールドへの外部アクセス、ハンドルの持ち出しを拒否します。 |
-| `di` | 引数の個数と型が一致するメソッドを選択します。`@UseInterceptor` は例外型に応じて `Errors.error` を選びます。網羅的な match で `ChunkRead.Data` と `LineRead.Line` の値を取り出せます。値付きバリアントは enum ごとに一つ、型は `ByteChunk` または string に限定しています。 |
+| `di` | 通常のクラスのコンストラクタで、アプリ共有から子スコープへの依存と異なる子スコープ間の依存を検査します。引数の個数と型が一致するメソッドを選択します。`@UseInterceptor` は例外型に応じて `Errors.error` を選びます。網羅的な match で `ChunkRead.Data` と `LineRead.Line` の値を取り出せます。値付きバリアントは enum ごとに一つ、型は `ByteChunk` または string に限定しています。 |
 | `llvm` | ループ前の領域確保、分岐、実行時の境界検査、ネイティブ呼び出し、正常・異常終了時の解放。公式 `Files` のテキスト・バイト列の読み書きとディレクトリ操作を扱います。 |
-| `bootstrap` | `NativeBuild` が SDK のパス、LLVM の最適化レベル、ランタイム入力を決めます。`runtime/naxus_bootstrap.c` は指定された共有ライブラリの呼び出しと Apple clang の起動を担当します。 |
+| `bootstrap` | `NativeBuild` が処理をまとめ、`SdkResolver` が SDK のパスを解決し、`LlvmBackend` が最適化レベルを検査してオブジェクトを生成します。`ClangLinker` がランタイム入力を選びます。`runtime/naxus_bootstrap.c` は指定された共有ライブラリの呼び出しと Apple clang の起動を担当します。 |
 
 文字列を含む構造体はローカルへの保存と List への追加・置換時に[値をコピー](../adr/compiler/0043-collection-value-copy.md)し、確保途中の失敗時とリスト破棄時に[所有する領域を解放](../adr/compiler/0032-lexical-ownership-and-cleanup.md)します。メソッドからの返却は受け手のリストから直接取得する場合に限定し、文字列を借用します。任意の借用期間を検証する機能は未実装です。
 
@@ -63,6 +63,12 @@
 2. macOS の sandbox-exec で元のリポジトリの読み取りと Rust ツールの起動を拒否し、PATH をシステムのディレクトリに限定します。Stage 1 で Stage 2 を、Stage 2 で Stage 3 を作ります。
 3. 開発用の `naxus build <入口> <SDK ルート> <新規ディレクトリ> [--release]` は `main.ll`、`main.o`、`naxus` を生成します。[SDK の LLVM](../adr/compiler/0079-sdk-llvm.md) 20.1.8 を検査し、Debug は O0、Release は O2 を指定します。最終リンクには Apple clang と `-Wl,-reproducible` を使います。失敗時は途中の生成物が残る場合があります。
 4. プロファイルごとに 3 種類のファイルを無加工で比較します。両世代で文字列出力、未定義変数の診断、出力先の再使用拒否、バイナリコピーも確認します。表示された一時ディレクトリの `report.json` が入力・生成物のハッシュ、ツール、引数、終了状態、出力を保持します。
+
+## Rust 版との互換性調査
+
+compiler 直下で `mise run survey-compat -- /tmp/naxus-compat.json` を実行します。Rust 版と Naxus 版の Debug・Release に共通入力を渡し、受理・拒否、診断の位置と順序、LLVM IR の検証結果を記録します。実行対象を明示したケースでは、終了状態、標準出力・標準エラー、作業ディレクトリの内容も照合し、Debug で AddressSanitizer と解放数を検査します。
+
+通常の調査は誤受理、実行差分、異常終了と指定した回帰を失敗扱いにします。`--strict` を加えると過剰拒否や診断差分も失敗になります。コンパイルだけの一致と実行までの一致は分けて集計します。
 
 ## 標準コンパイラへの切り替え
 
