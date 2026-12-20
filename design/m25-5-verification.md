@@ -103,7 +103,7 @@ Alpha の確定コミット `1991c10` で `mise run perf` を実行し、8 入�
 | di-1000 | 86.741 | — |
 | di-5000 | 322.201 | — |
 
-リファクタリング時は同じ環境で `mise run perf-compare -- 1991c10 --strict` を実行する。上表は参考値で、比較時に基準版も再ビルドする。
+リファクタリング時は [測定リポジトリ](dev-setup.md#性能測定) から同じ環境で `mise run perf-compare -- 1991c10 --strict` を実行する。上表は参考値で、比較時に基準版も再ビルドする。
 
 ## GitHub Releases からの導入
 

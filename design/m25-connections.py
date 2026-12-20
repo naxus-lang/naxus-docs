@@ -13,7 +13,7 @@ parser.add_argument('--clients', type=int, default=256)
 args = parser.parse_args()
 if min(args.runs, args.clients) < 1:
     parser.error('Positive counts required')
-root = Path(__file__).resolve().parents[2] / 'naxus-compiler'
+root = Path(__file__).resolve().parents[2] / 'naxus-benchmarks'
 soft, hard = resource.getrlimit(resource.RLIMIT_NOFILE)
 if soft < args.clients * 2 + 64:
     resource.setrlimit(resource.RLIMIT_NOFILE, (args.clients * 2 + 64, hard))

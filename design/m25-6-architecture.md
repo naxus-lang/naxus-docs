@@ -1,6 +1,6 @@
 # M25.6 コンパイラの構成と機能の配置
 
-この文書は [Go・Rust・Clang・GCC との比較](m25-6-compiler-comparison.md) を反映した M25.6.8d までの作業ツリーの構成を説明します。比較基準は [v0.1.0-alpha.1](m25-5-verification.md#m256-の比較基準) です。[ADR 0082](../adr/compiler/0082-compiler-boundaries.md) に設計判断をまとめています。
+この文書は [Go・Rust・Clang・GCC との比較](m25-6-compiler-comparison.md) を反映した [M25.6.9 で検証した](m25-6-final.md)構成（`328b7b0`）を説明します。比較基準は [v0.1.0-alpha.1](m25-5-verification.md#m256-の比較基準) です。[ADR 0082](../adr/compiler/0082-compiler-boundaries.md) に設計判断をまとめています。
 
 ## 現在の作業ツリーでの入口
 
@@ -164,14 +164,15 @@ naxus-compiler/
 │   │   └── cli/
 │   │       └── parse.spec.nx      起動したパーサーの出力と終了コード
 │   └── input.nx                   実行時に読み込む入力例
-├── scripts/
-│   ├── architecture/              依存方向、テスト登録、ビルド入力の検査
-│   │   ├── inventory.py           構造情報の収集
-│   │   └── structure.py           機能や crate で絞り込み、テキストまたは JSON を出力
-│   ├── self_hosting/              入力例、比較処理、ノードの検証と正規化
-│   └── check-self-hosting.py      Rust 版と Naxus 版の比較
-└── benchmarks/                    コンパイルと実行の性能測定
+└── scripts/
+    ├── architecture/              依存方向、テスト登録、ビルド入力の検査
+    │   ├── inventory.py           構造情報の収集
+    │   └── structure.py           機能や crate で絞り込み、テキストまたは JSON を出力
+    ├── self_hosting/              入力例、比較処理、ノードの検証と正規化
+    └── check-self-hosting.py      Rust 版と Naxus 版の比較
 ```
+
+[性能測定](dev-setup.md#性能測定)は M25.6.10 で別リポジトリへ移りました。`naxus-benchmarks` がコンパイラのソース、公式パッケージ、サンプルと検査用スクリプトを参照します。コンパイラ単体の CI と SDK は測定リポジトリを必要としません。
 
 ### 単体テストと外部仕様テストの配置
 
@@ -395,7 +396,7 @@ macOS arm64 版 `v0.1.0-alpha.1` の SDK で `examples/compiler-mini/self/` を�
 | M25.6.7b | import と宣言 | `enum`、`struct` を使う `token-kind.nx`、`node-kind.nx`、`token.nx`、`node.nx`、`syntax-error.nx` の構文木を照合する |
 | M25.6.7c | クラス、object、メソッド本体 | デコレータ、コンストラクタ、型引数、`new`、添字、代入、`for`、`throw`、`match` などを扱い、残る 5 ファイルを含めて照合する |
 
-M25.6.1a で `examples/compiler-mini/self/` に `naxus.toml` を置き、実装を `src/` に移しました。比較スクリプト `check-self-hosting.py`、並列解析の検査 `check-parallel.py`、計測用の `bench-self-hosting.py`、`bench-allocators.py`、`bench-layout.py` の参照先も更新しました。`input.nx` は実行時の入力としてプロジェクト直下にあります。[M25.6.7 の中間評価](m25-6-review.md#セルフホスティングで最初に解決する問題)では、Rust 版の解析結果と比較用の出力処理を分けて確認しました。
+M25.6.1a で `examples/compiler-mini/self/` に `naxus.toml` を置き、実装を `src/` に移しました。比較スクリプト `check-self-hosting.py`、並列解析の検査 `check-parallel.py`、個別測定の参照先も更新しました。現在、測定コードは `naxus-benchmarks/benchmarks/focused/` の `self_hosting.py`、`allocators.py`、`layout.py` にあります。`input.nx` は実行時の入力としてプロジェクト直下にあります。[M25.6.7 の中間評価](m25-6-review.md#セルフホスティングで最初に解決する問題)では、Rust 版の解析結果と比較用の出力処理を分けて確認しました。
 
 `mise run check-self-hosting-generated` は Git の `1991c10` から Alpha の実装 10 ファイルを固定入力として取得し、現在の `src/**/*.nx` から `*.test.nx` を除いた実装全件と合わせて照合します。`spec/` と `input.nx` は別に検証します。空の対象や途中で打ち切った解析を成功に数えません。実装が増えた場合は新しいファイルも対象です。
 
@@ -447,7 +448,7 @@ Alpha SDK と手元の `1991c10` の release 版コンパイラを使って同�
 
 `mise run check-architecture` は機能の案内にあるローカル参照を確認します。ADR は同階層に `naxus-docs` があるときにファイルの存在まで検査し、コンパイラだけの環境では URL の形式を検査します。
 
-**M25.6.9** では Alpha と最終版で同じモデル・指示・ツールを使い、課題ごとに独立したセッションで試します。診断、LLVM 命令、CLI 設定、非同期再開などで、正しい実装先・テスト・変更範囲を事前に定めます。最初に選んだ実装とテストの正答率を別々に集計し、無関係なファイルを変更した課題の割合も報告します。正解した課題は読んだファイル数と入力トークン数を比較します。計測できない指標は未測定とし、検索一致行数による代用はしません。
+[M25.6.9 の探索試験](m25-6-final.md#ai-による探索)では、非同期再開の実装とテストを機能別案内だけで特定できました。一方、Rust のファイルに検索を絞ると並列数の CLI 境界値試験を見落としました。`mise run structure -- parse_jobs` でローダーの上限、SDK 用スクリプト、直接 API の仕様テスト、CLI と SDK の一致を調べる `scripts/architecture/test-jobs.py` を一緒に確認できます。
 
 ## 将来の IDE と AI が解析結果を使う仕組み
 

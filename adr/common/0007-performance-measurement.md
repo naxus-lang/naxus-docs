@@ -2,7 +2,7 @@
 
 Status: Accepted（M20.5・M20.6。閾値は暫定）
 
-repos: [naxus-compiler#27d2e22, naxus-compiler#2ddd451]
+repos: [naxus-compiler#27d2e22, naxus-compiler#2ddd451, naxus-compiler#0d71c36, naxus-benchmarks#2011a78]
 
 ## 背景
 
@@ -10,7 +10,8 @@ repos: [naxus-compiler#27d2e22, naxus-compiler#2ddd451]
 
 ## 決定
 
-- 測定基盤は当面 `naxus-compiler/benchmarks/` に置く。測定対象はパスで指定できるようにし、後から `naxus-benchmarks` へ分離できる構成にする。通常のコンパイラのビルドや実行に測定基盤を組み込まない。
+- M25.6.10 で測定基盤を [naxus-benchmarks](https://github.com/naxus-lang/naxus-benchmarks) に分離した。測定側から `naxus-compiler` のソースと共有ツールを参照する。コンパイラのビルド、テスト、SDK 作成から測定側への依存は設けない。
+- [開発環境](../../design/dev-setup.md#性能測定)では隣のコンパイラを使用し、別のチェックアウトを `NAXUS_COMPILER` で指定できる。比較元の Git 履歴はコンパイラ側、測定コードと閾値、結果、過去版のビルドキャッシュは測定側で管理する。
 - M20 の `96431cc` を最初の固定基準とする。直前の変更との比較も行い、小さな劣化の累積を確認する。比較する両版が扱える共通入力を使い、コンパイラと対応する C ランタイムを組にする。
 - 同一バイナリの交互測定でばらつきを調べる。変更前後の比較では各回で順序を反転し、予熱後の生データ、中央値、入力、ツールチェーン、実行条件と判定基準を記録する。ローカルの生データとビルドキャッシュは Git 管理外に置く。
 - 一括 IR 出力、差分の変更なしと編集あり、ネイティブのオブジェクト生成とリンク、プロセス起動を含む実行と反復処理を区別する。RSS と確保量は時間測定から分離する。
@@ -23,7 +24,7 @@ repos: [naxus-compiler#27d2e22, naxus-compiler#2ddd451]
 
 対象を 8 言語に固定し、目的に応じて測定範囲を分ける。日常の回帰検証で他言語のビルドやツール導入を要求しない。
 
-| 用途 | 対象 | compiler での実行例 |
+| 用途 | 対象 | naxus-benchmarks での実行例 |
 |---|---|---|
 | 日常の回帰検証 | Naxus 単体 | `mise run perf-compare -- HEAD --quick` |
 | 通常の比較 | Naxus、C、C++23、Rust、Go | `mise run perf-languages` |
@@ -43,7 +44,7 @@ repos: [naxus-compiler#27d2e22, naxus-compiler#2ddd451]
 
 ## 適用範囲
 
-合成 DI の規模はファイル数、行数、依存数、編集対象の直接の参照元数を併記する。実アプリの速度予測には使わない。通常測定は 5,000 ファイルまでとし、1 万、5 万、10 万は任意の規模試験とする。測定の手順と制約は compiler の `benchmarks/README.md` に置く。
+合成 DI の規模はファイル数、行数、依存数、編集対象の直接の参照元数を併記する。実アプリの速度予測には使わない。通常測定は 5,000 ファイルまでとし、1 万、5 万、10 万は任意の規模試験とする。測定の手順と制約は [naxus-benchmarks の README](https://github.com/naxus-lang/naxus-benchmarks#readme) に置く。
 
 ## 非同期処理の言語比較（M22.5.0）
 

@@ -6,6 +6,7 @@
 ~/Projects/naxus-lang/
 ├── naxus-docs      # このリポジトリ — ADR・GLOSSARY・スキル
 ├── naxus-compiler  # mise + cargo。実行ファイル名は naxus
+├── naxus-benchmarks # 性能測定を行う場合に使用
 ├── naxus-lsp       # Language Server + editors/vscode
 └── naxus-kickstart # Http.serve ドッグフード（Controller / Service / curl）
 ```
@@ -17,6 +18,8 @@ git clone https://github.com/naxus-lang/naxus-docs.git
 git clone https://github.com/naxus-lang/naxus-compiler.git
 git clone https://github.com/naxus-lang/naxus-lsp.git
 git clone https://github.com/naxus-lang/naxus-kickstart.git
+# 性能測定を行う場合
+git clone https://github.com/naxus-lang/naxus-benchmarks.git
 ```
 
 VS Code や Cursor では開発対象のディレクトリをフォルダーとして開く。複数のリポジトリを扱う場合はワークスペースに各フォルダーを追加し、必要に応じて親ディレクトリに `naxus-lang.code-workspace` として保存する。
@@ -24,6 +27,21 @@ VS Code や Cursor では開発対象のディレクトリをフォルダーと�
 ## コンパイラ
 
 [`naxus-compiler` README](https://github.com/naxus-lang/naxus-compiler) のとおり `mise install` → `mise run build` → `mise run aot`。
+
+## 性能測定
+
+M25.6.10 から `perf`、`perf-*`、`test-perf`、`bench-*` は [naxus-benchmarks](https://github.com/naxus-lang/naxus-benchmarks) で実行する。`naxus-compiler` の `nx-bench` と `aot-bench` はサンプルのコンパイルと実行結果の検査に使う。
+
+```sh
+cd ~/Projects/naxus-lang/naxus-benchmarks
+mise trust
+mise install
+mise run test-perf
+mise run perf-quick
+mise run perf-compare -- 1991c10 --quick --runs 11 --strict
+```
+
+既定の測定先は `../naxus-compiler`。別の作業コピーは `NAXUS_COMPILER` に指定する。比較元のコミットはその作業コピーの履歴から解決する。`out/perf/` は測定側の Git 管理外にある。以前の記録は `mise run perf-history -- --out ../naxus-compiler/out/perf` で参照できる。言語比較に必要な Go、Node.js、TypeScript、.NET、Java は測定側で選択した処理系だけを有効にする。
 
 ## SDK とエディタ拡張
 

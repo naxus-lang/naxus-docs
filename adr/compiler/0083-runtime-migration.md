@@ -9,7 +9,7 @@ Alpha では文字列やコレクションなどの処理を主に C で実装�
 ## 方針
 
 - [M25.6](../../design/m25-6-architecture.md#コンパイラとランタイムの境界) で機能の依存関係と内部 ABI を整理する。現在の C 実装を基準として維持する。
-- [M25.7](../../design/compiler-next.md#m257-ランタイムの比較基盤と試験移植) で既存の `benchmarks/` に比較方法を整備し、1 機能を試験移植する。M25.8 以降は機能ごとに採否を判断する。M26 は独立して進める。
+- [M25.7](../../design/compiler-next.md#m257-ランタイムの比較基盤と試験移植) で[naxus-benchmarks](https://github.com/naxus-lang/naxus-benchmarks) に比較方法を整備し、1 機能を試験移植する。M25.8 以降は機能ごとに採否を判断する。M26 は独立して進める。
 - 最初の候補は [UTF-8 文字列の検索・比較](0054-utf8-string-operations.md)。対象の API が生成コードを経由して自分自身を呼ばないことを事前に調べる。例えば `startsWith` の実装で同じ `startsWith` を使うと再帰する。必要な下位操作が不足する場合は[不足機能の扱い](../../design/m25-6-architecture.md#実装中に機能が足りない場合)に従う。
 
 ## 置き換えの単位

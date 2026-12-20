@@ -16,7 +16,7 @@ M24 で Web サーバーと非同期 PostgreSQL アクセスの初版を実装�
 | M23〜M23.5 | イベント配信、購読管理、演算子、DI・Lifecycle との統合 | [実装済み・対象範囲と測定結果](#m23m24-の実装範囲と残課題) |
 | M24 | Web サーバー、並列・非同期 HTTP、WebSocket、SSE、非同期 PostgreSQL 接続プール | [初版を実装・測定](#m24-の測定) |
 | M25 | 初回公開。Developer Preview でソースを公開し、Alpha で CLI と開発環境を配布 | [Preview・Alpha 公開済み](m25-release.md) |
-| M25.6 | コンパイラの構造整理、部分的セルフホスティングの拡張、ランタイムとの境界の整理 | [M25.6.8d までの実装と検証](m25-6-verification.md)。次は M25.6.9 の総合評価 |
+| M25.6 | コンパイラの構造整理、部分的セルフホスティングの拡張、ランタイムとの境界の整理 | [総合評価](m25-6-final.md)・[測定基盤の分離](dev-setup.md#性能測定)済み |
 | M25.7 | C ランタイムの機能別の比較基盤を整え、1 機能を Naxus に試験移植 | [実施計画](#m257-ランタイムの比較基盤と試験移植) |
 | M25.8 以降 | 性能と互換性を確認しながらランタイムを機能単位で Naxus に移行 | [M26 と独立して進行](#m258-以降のランタイム移行) |
 | M26 | Naxus Frontend（仮）。JavaScript 出力とブラウザで動くコンポーネント | [公開後の計画](#m26-以降の計画) |
@@ -33,7 +33,9 @@ M25.1 で Developer Preview を公開した。開発者は公開されたソー�
 
 作業ツリーでは M25.6.0〜5 でテストの再配置、`CheckedProgram`、診断の修正、CLI とドライバーの分離、LLVM の独立 crate 化を実施した。M25.6.6〜7 で [共有解析器の責務を分離](m25-6-architecture.md#共有解析器の変更箇所)し、オーバーロードの選択結果を LLVM から再利用できるようにした。深い入力への対処と性能比較は[検証記録](m25-6-verification.md)にまとめた。[M25.6.7 の中間評価](m25-6-review.md)では、Rust 版が解析できる実装 10 ファイルすべてで比較用の出力処理が停止した。[M25.6.7a〜7c の検証](m25-6-verification.md#m2567a7c-の部分的セルフホスティング)では比較処理を修正し、Naxus 製パーサーが Alpha の固定 10 ファイルと拡張後の自身の実装 10 ファイルをそれぞれ解析できることを確認した。
 
-[M25.6.8a〜8d](m25-6-verification.md#m2568a8d-の内部構造と検証) ではプロジェクトとリンク処理を分け、LLVM 側のデータ複製を減らし、非同期再開の規約を共有した。`mise run structure` で機能ごとに実装、テスト、ADR を取得できる。次は M25.6.9 で Alpha と最終構成のコンパイル速度・実行性能・メモリを比較し、独立した課題で AI の探索精度と読み込み量を評価する。
+[M25.6.8a〜8d](m25-6-verification.md#m2568a8d-の内部構造と検証) ではプロジェクトとリンク処理を分け、LLVM 側のデータ複製を減らし、非同期再開の規約を共有した。`mise run structure` で機能ごとに実装、テスト、ADR を取得できる。
+
+[M25.6.9 の総合評価](m25-6-final.md)で現行構成の採用を確認した。Alpha 比でコンパイル関連は 8 入力すべて OK。実行系は追加測定で 4 項目が RECHECK だが、4 例の生成物は一致し、再現性のある低下は確認されなかった。独立した探索では初回の実装先が両版 4/4、試験が Alpha 4/4、現行 3/4。言語をまたぐ試験の選択が課題として残る。
 
 | 段階 | 作業 | 完了を判断する結果 |
 |---|---|---|
@@ -52,7 +54,8 @@ M25.1 で Developer Preview を公開した。開発者は公開されたソー�
 | M25.6.8b | 責務とデータの所有範囲を整理する | 並列数の制約が一貫し、`ResolvedDi` と `FunctionEmitter` から各機能が参照する状態を絞り、正常・異常経路を検証できる |
 | M25.6.8c | 機能名、機能単位の配置（VSA）、探索性を改善する | 同じ機能名から解析・生成・試験をたどれる。非同期再開の生成側と利用側で規約のずれを検出できる |
 | M25.6.8d | [AI の探索と自動検査](m25-6-architecture.md#中間評価後の構造改善と検証)を整える | 短い案内と実ファイルから変更対象を抽出でき、依存違反・登録漏れ・古い参照を検出できる |
-| M25.6.9 | SDK、CLI、LSP、Debug・Release、Alpha 比の性能と AI 適性を総合検証する | [8 項目](m25-6-compiler-comparison.md#alpha-の現状と-m256-の見込み)ごとに根拠と未確認事項を示し、独立セッションの探索精度と読み込み量を報告する |
+| M25.6.9 | [SDK、CLI、LSP、Debug・Release、性能、AI 探索の総合検証](m25-6-final.md) | [8 項目の評価](m25-6-compiler-comparison.md#m2569-の最終評価)ごとに根拠と未確認事項を示し、独立セッションの探索精度と読み込み量を報告する |
+| M25.6.10 | [測定基盤の独立化](m25-6-verification.md#m25610-測定基盤の独立化) | 測定用タスク、比較対象の処理系、レポートを `naxus-benchmarks` に分離し、測定リポジトリなしでコンパイラの検査と SDK 作成ができる |
 
 構造の移動、障害修正、機能追加、性能改善を別々に差し戻せるようにする。Naxus 製パーサーの作業は比較方法を固定した時点から独立して進められる。[実装中に機能が足りない場合](m25-6-architecture.md#実装中に機能が足りない場合)は既存仕様への対応と新しい仕様の追加を区別する。新しい公開仕様は合意後、対応する処理系と SDK を先に用意してからパーサーが利用する。Alpha と共通の比較入力を維持する。
 
@@ -129,27 +132,18 @@ DBMS 連携は [M24 の PostgreSQL プール](../adr/dbms/0005-async-pool.md) �
 
 ## 再検証
 
-`naxus-compiler` で以下を実行する。AOT テストは macOS の `xcrun clang` を使用する。
+`naxus-compiler` で以下を実行する。AOT テストは macOS の `xcrun clang` を使用する。過去の記録にある `perf-*` や `bench-*` は、現在は [naxus-benchmarks](dev-setup.md#性能測定) で実行する。
 
 ```sh
 mise run check-examples
 mise run aot-references
 mise run check-borrows-generated
-mise run bench-references
 mise run check-layout
 mise run check-layout-generated
-mise run bench-layout
 mise run check-determinism
-mise run bench-compile
 mise run check-incremental
-mise run bench-incremental
-mise run bench-incremental-scale
 mise run check-split
-mise run bench-split
-mise run bench-split-runtime
 mise run check-thinlto
-mise run bench-thinlto
-mise run bench-lexer
 mise run aot-enums
 mise run aot-bench
 mise run aot-ownership
@@ -169,6 +163,21 @@ mise run aot-di-scopes
 mise exec -- cargo test --workspace --locked
 mise exec -- cargo test --workspace --locked -- --ignored --skip pg_handle_lifecycle
 mise run aot-pg-isolated
+```
+
+個別の性能測定は、次のように測定用リポジトリへ移動して実行する。
+
+```sh
+cd ../naxus-benchmarks
+mise run bench-references
+mise run bench-layout
+mise run bench-compile
+mise run bench-incremental
+mise run bench-incremental-scale
+mise run bench-split
+mise run bench-split-runtime
+mise run bench-thinlto
+mise run bench-lexer
 ```
 
 - M14.5 の `naxus-compiler#2b4257b` で通常 203 件、追加 4 件、LSP 27 件、AOT 16 タスクと一時 PostgreSQL の統合テストが成功した。34 例で IR の決定性、差分キャッシュの有無による一致、直接分割・外部分割の LLVM 検証を行った。代表例では一括版と分割版の標準出力・標準エラー・終了コードを比較し、ThinLTO を含めて編集時の再利用と破損時の復旧を確認した。
@@ -607,7 +616,7 @@ M18 の 9f139fb と M19 の release コンパイラを使用。`python3 -B scrip
 
 確保は別ビルドで初回を含むプロセス全体の生成コードとランタイムを計数した。両版とも終了時の残量は 0。libpq 内部、DB サーバー、プロセス RSS は含まない。コンパイル時間は約 80% 増えた。パッケージの読み込みと具体化を含むこの小さな例での結果で、一般のアプリへの影響は未測定。
 
-再測定は旧版の naxus 実行ファイル、stdlib、packages、runtime、examples/pg を pg として保存したディレクトリを NX_PG_BASELINE に指定し、compiler で `mise run aot-pg-isolated` を実行する。旧 C ソースは外部の比較用コピーだけから使用する。
+再測定は旧版の naxus 実行ファイル、stdlib、packages、runtime、examples/pg を pg として保存したディレクトリを NX_PG_BASELINE に指定し、naxus-benchmarks で `mise run bench-pg` を実行する。旧 C ソースは外部の比較用コピーだけから使用する。
 
 ## M20 の検証
 

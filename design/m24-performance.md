@@ -148,7 +148,7 @@ macOS で同時に128接続を維持し、即時応答の GET /api/health を測
 | C# | 200,056 | 0.603 | 1.029 | 1.647 | 461.6 | 87.84 | 0/3 |
 | TypeScript | 168,808 | 0.665 | 1.107 | 1.952 | 90.8 | 80.45 | 0/3 |
 
-測定コマンドは naxus-compiler の benchmarks/README.md を参照。以降はこの変更に先立つ M24 の測定記録。
+測定コマンドは [naxus-benchmarks の README](https://github.com/naxus-lang/naxus-benchmarks#readme) を参照。以降はこの変更に先立つ M24 の測定記録。
 
 ## p99 調整前の HTTP の6言語比較
 
@@ -324,4 +324,4 @@ PostgreSQL 19 の専用一時クラスタに Unix ソケットで接続した。
 
 ## 再現方法
 
-コンパイラの benchmarks/README.md に準備手順を記載した。6言語は `mise run perf-http-languages`、配信と DB の持続負荷は `mise run perf-web-workloads`、NestJS との単発 SQL 比較は `mise run perf-web-orm` で測定する。個別の測定中には他のビルドや負荷試験を重ねない。
+[naxus-benchmarks の README](https://github.com/naxus-lang/naxus-benchmarks#readme) に準備手順を記載した。6言語は `mise run perf-http-languages`、配信と DB の持続負荷は `mise run perf-web-workloads`、NestJS との単発 SQL 比較は `mise run perf-web-orm` で測定する。個別の測定中には他のビルドや負荷試験を重ねない。
