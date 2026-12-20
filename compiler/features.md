@@ -2,6 +2,7 @@
 
 まず `mise run structure -- <feature>` で現在の候補を確認します。未登録の構文や検査を探す場合は以下を使います。
 
+- Naxus 版は `mise run structure -- load --package naxus-self` で絞れます。値と制御構文は `values`、移動・借用とネイティブ資源は `ownership`、注入先と例外処理は `di`、生成処理は `llvm`、SDK の LLVM・リンクと世代間比較は `bootstrap` です。
 - 役割名は担当 README のリンク名です。例として `mise run structure -- numeric --package naxus-syntax` は整数幅の定義とシフト診断の実装を区別します。
 - 機能を指定した上で `--implementation`、`--tests`、`--adr` のいずれかを追加できます。例えば `parse_jobs --adr` で[並列数の仕様](../adr/compiler/0061-parallel-compilation.md)と[担当の境界](../adr/compiler/0082-compiler-boundaries.md)を確認できます。
 - `--json` は従来のパス・URL 配列を維持します。各 entry の `roles.tests[i]` は `tests[i]` の役割です。

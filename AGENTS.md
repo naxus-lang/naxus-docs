@@ -4,6 +4,7 @@
 
 - [仕様・担当・実装を探す](.agents/skills/naxus-ecosystem/SKILL.md)
 - [変更の試験を選ぶ](.agents/skills/naxus-verify-change/SKILL.md)
+- [自己ビルドを再現する](.agents/skills/naxus-bootstrap/SKILL.md)
 - [性能を測る](.agents/skills/naxus-benchmark/SKILL.md)
 - [差分から正式資料を更新する](.agents/skills/naxus-update-docs/SKILL.md)
 

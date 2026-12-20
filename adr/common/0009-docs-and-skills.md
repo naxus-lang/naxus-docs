@@ -25,7 +25,7 @@ Status: Accepted
 | [naxus-benchmark](../../.agents/skills/naxus-benchmark/SKILL.md) | コンパイル時間、生成アプリの性能、機能別・言語間の差を測る | 比較元と対象、測定条件、結果の要約、再測定・調査の要否 |
 | [naxus-verify-change](../../.agents/skills/naxus-verify-change/SKILL.md) | 変更の影響を確かめる | 変更に直接対応するテスト、必要な統合試験、実行結果と未確認範囲 |
 | [naxus-update-docs](../../.agents/skills/naxus-update-docs/SKILL.md) | 変更の完了時 | 差分と試験に基づく正式資料の更新とリンク検査 |
-| `naxus-bootstrap` の追加 | M25.7.6 で確立した自己ビルドを再現する | 各世代の入力と生成物、最初に差が出た工程、共通試験の結果 |
+| [naxus-bootstrap](../../.agents/skills/naxus-bootstrap/SKILL.md) | M25.7.6 で確立した自己ビルドを再現する | 各世代の入力と生成物、最初に差が出た工程、共通試験の結果 |
 
 ## ベンチマークを独立させる理由
 

@@ -1,41 +1,68 @@
 # セルフホスティング
 
-現行 SDK の解析・検査・LLVM 出力は Rust 製です。Naxus 製の部分パーサーは自身の構文を読み取れます。自己ビルドは未達です。
+`naxus-compiler/compiler/` の Naxus 製コンパイラは macOS arm64 で自己ビルドできます。Debug と Release のそれぞれで Stage 2・3 の LLVM IR、オブジェクト、実行ファイルがバイト単位で一致しました。配布 SDK と LSP は引き続き Rust 版を使います。
 
 ## 依存先を含めた構文の照合
 
-M25.7.0 の事前検証には [naxus-compiler の `0d71c36`](https://github.com/naxus-lang/naxus-compiler/tree/0d71c36) を使いました。macOS arm64、SDK の LLVM 20.1.8 で `doctor` と Rust 版の `check` が成功しました。品質・性能の固定基準は引き続き `v0.1.0-alpha.1`（`1991c10`）です。
+`mise run check-self-hosting` は Rust の `syntax-dump --sources` で次の入口から相対 import と公式パッケージをたどります。同じ実体は一度だけ読み、各ファイルを個別に Naxus 製パーサーへ渡します。
 
-[パーサーの入口](https://github.com/naxus-lang/naxus-compiler/blob/0d71c36/examples/compiler-mini/self/src/main.nx)から相対 import と `@naxus/` を一時的な調査用スクリプトで再帰的にたどり、同じファイルは一度だけ数えました。テストと `input.nx` は含みません。各ファイルを加工せず `input.nx` として個別に渡しました。現在の `graph` は DI の依存を表示するため、import 先の列挙には使っていません。
+| 入口 | 到達ファイル数 |
+|---|---:|
+| `examples/compiler-mini/self/src/main.nx` | 27（本体 10、DI 2、I/O 15） |
+| `compiler/src/main.nx` | 52 |
+| 重複を除いた全体 | 53 |
 
-| 入力 | ファイル数 | EOF までの字句一致 | 構文木の一致 |
-|---|---:|---:|---:|
-| `examples/compiler-mini/self/src/` | 10 | 10 | 10 |
-| `packages/@naxus/di/` | 2 | 2 | 2 |
-| `packages/@naxus/io/` | 15 | 15 | 12 |
-| 合計 | 27 | 27 | 24 |
+両方の入口で同じ字句・構文解析の実装を使います。字句は EOF までの種類と Unicode スカラー位置、構文木は子の順序、固定長配列の長さ、末尾カンマのある初期化子、外部型の属性と関数の引数・戻り型も比較します。字句専用の Debug と、構文木の Debug・Release・AddressSanitizer で全件が一致しました。Naxus 版ドライバーも依存の逆引き、DI の検査、未定義変数の異常終了で AddressSanitizer と確保数の検査を通過しました。
 
-字句は Debug の字句出力専用ビルド、構文木は Debug・Release の両方を Rust の `syntax-dump` と照合しました。Naxus 版の両モードで出力と終了状態は全件一致しました。未対応の 3 件も同じ位置で停止しました。
-
-| `@naxus/io` のファイル | 失敗位置（行・列は 1 始まり） | 最初の対応と確認 |
-|---|---|---|
-| `byte-chunk.nx` | 1 行 36 列の `4096` | `Array<u8, 4096>` の長さを保持し、長さが違う入力を区別します。現在の型引数の処理はここで型名を期待します。 |
-| `file-operation.nx` | 26 行 7 列の `}` | `new DirectoryEntry { …, }` の末尾カンマを受理します。フィールドの欠落・順序の差や、途中の二重カンマを検出します。 |
-| `io-ffi.nx` | 4 行 1 列の `extern` | Rust 側の比較出力を先に拡張します。属性、外部型、複数の関数宣言、引数・戻り型と宣言順を Naxus 版と照合します。 |
-
-`io-ffi.nx` は Rust 版のプロジェクト検査を通ります。[比較ツール](https://github.com/naxus-lang/naxus-compiler/blob/0d71c36/crates/naxus-syntax/examples/syntax_dump/mod.rs) が `unsupported: extern` を返すため、構文木の一致をまだ判定できません。Naxus 製パーサーにも `extern` の対応が必要です。3 件とも既存の言語仕様の範囲です。
+`mise run check-self-hosting-generated` は Alpha（`1991c10`）の固定入力 10 件と生成例 1,000 件を追加します。検証環境は macOS arm64、LLVM 20.1.8 です。
 
 ## 検証する境界
 
-既存の比較は compiler の `mise run check-self-hosting` で確認します。依存先までの全件照合とは範囲が異なります。新しい公開仕様は別途合意し、処理系と SDK が対応してから利用します。
+`mise run check-bootstrap` は Rust 版で Naxus 版を Debug・Release ビルドし、両方で次を検証します。
 
-## 自己ビルドの計画
+| 機能 | 実装と確認方法 |
+|---|---|
+| 読み込み | `mise run structure -- load --package naxus-self`。正規化したファイル単位で ID を割り当て、名前・記述パス・参照位置と解決先の宣言を保持します。逆引きした 168 件を Rust の import と比較します。 |
+| 診断 | 欠落、読み込み中の循環、宣言名の重複、ファイル名と型名の不一致を拒否します。読み込み済みの同一ファイルへの別経路は許可します。 |
+| 型検査と DI | `di` で注入先と戻り型の検査を確認できます。多段のコンストラクター注入と、状態を持たないクラスの呼び出しを扱います。未定義の `unknown` は 1 行 28 列で終了コード 1、新規 IR なしです。 |
+| LLVM | `llvm` で生成処理を確認できます。`llvm-as` で検証し、Clang の O0・O2 で実行します。`7.0` は終了コード 7、`2.0 + 3.0` は 5、`examples/main.nx` は `naxus` を出力して 0 です。 |
 
-移行中は compiler リポジトリの `compiler/` に独立した Naxus プロジェクトを置く案です。パーサーの実装元を一つに保ち、比較用の入力は固定版から復元します。
+開発用 CLI は `sources`、`imports`、`check`、`compile` に入口と packages ディレクトリを渡します。`compile` には新規 IR の出力先も指定します。[実行引数とパス](../packages/process.md)を使用します。解析結果の永続化や外部パッケージの解決は未実装です。[型名の一意性](../adr/compiler/0085-build-and-packages.md#型名の一意性)は現行 Rust 版と同じ到達範囲で検査します。
 
-入口から未開封の import まで解決し、参照元と解決先を記録します。パッケージ単位の依存と生成物の無効化は [ADR 0085](../adr/compiler/0085-build-and-packages.md) の提案です。診断・型・宣言の情報は CLI 経由で必要な範囲を取得できるようにします。
+## 検査とコード生成の対応範囲
 
-Rust 版から Stage 1 を生成し、同じソースを独立した出力先で Stage 2、3 へビルドします。世代間の生成物と共通試験を比較します。
+`mise run structure -- <機能> --package naxus-self` で検査と試験の場所を確認できます。実行例は Rust 版と Naxus 版の Debug・Release で照合します。単体の IR 試験では外部から組み立てとリンクを行い、世代間試験では Naxus 製ドライバーの `build` を使います。
+
+| 機能 | 検証済みの範囲 |
+|---|---|
+| `values` | 整数演算、Unicode スカラー単位の文字列操作、分岐、for、enum、整数・真偽値・enum・文字列・固定長バイト配列を持つ struct、int・u8 の固定長配列、List の追加・長さ・添字・構造体の置換。現段階の配列は 65,536 要素までです。 |
+| `ownership` | ローカル List と object の返却、受け手および引数の借用、所有する List の object への移動、再帰、例外時の解放。移動後の参照、非公開フィールドへの外部アクセス、ハンドルの持ち出しを拒否します。 |
+| `di` | 引数の個数と型が一致するメソッドを選択します。`@UseInterceptor` は例外型に応じて `Errors.error` を選びます。網羅的な match で `ChunkRead.Data` と `LineRead.Line` の値を取り出せます。値付きバリアントは enum ごとに一つ、型は `ByteChunk` または string に限定しています。 |
+| `llvm` | ループ前の領域確保、分岐、実行時の境界検査、ネイティブ呼び出し、正常・異常終了時の解放。公式 `Files` のテキスト・バイト列の読み書きとディレクトリ操作を扱います。 |
+| `bootstrap` | `NativeBuild` が SDK のパス、LLVM の最適化レベル、ランタイム入力を決めます。`runtime/naxus_bootstrap.c` は指定された共有ライブラリの呼び出しと Apple clang の起動を担当します。 |
+
+文字列を含む構造体はローカルへの保存と List への追加・置換時に[値をコピー](../adr/compiler/0043-collection-value-copy.md)し、確保途中の失敗時とリスト破棄時に[所有する領域を解放](../adr/compiler/0032-lexical-ownership-and-cleanup.md)します。メソッドからの返却は受け手のリストから直接取得する場合に限定し、文字列を借用します。任意の借用期間を検証する機能は未実装です。
+
+### ハンドルを所有する object の返却
+
+`Files.openRead` のように、メソッド内で新規作成したローカル object を末尾で返せます。`FileReader` は `NativeHandle<IoFile>` を所有し、注入された `IoStatus` を保持します。返却前の例外では生成側がハンドルを解放します。返却に成功すると呼び出し側が解放を引き継ぎます。途中の return や List フィールドを持つ object の返却には未対応です。
+
+### 実行結果の確認
+
+- `scripts/bootstrap/test-values.py` がパーサーの `Token` と `Node` を直接使います。12 要素の走査結果は 78、順序に依存する計算は終了コード 243、フィールドの指定順を変えたノードの走査は 8 です。配列の範囲外は定数なら生成前に拒否し、変数なら実行時に検出します。
+- `scripts/bootstrap/test-records.py` は本体の `Declaration`、`ImportEdge`、`SourceGraph` を使用します。リストの拡張、同一リストからの追加、参照の逆引き、各メモリ確保を順番に失敗させたときの解放を検査します。
+- `scripts/bootstrap/test-effects.py` が公式の `Process.args()`、多段 DI、オーバーロード、`IoStatus` の正常系と `IoError` の操作名・パス、文字列リストとファイルの読み込みを確認します。再帰中の例外は変更した phase と offset を保持し、ハンドラーの戻り値の変更も終了コードに反映します。日本語の読み込み、ファイル欠落、短い読み取りを検証します。
+- 同スクリプトの `check_returned` は公式の `Files` を直接 import します。明示的な close、移動後の自動解放、ファイル欠落、アクセス拒否、close 失敗、2 件目の open 失敗を検証し、移動元の再使用を拒否します。`check_copy` は `examples/io` を使い、0・1・4,095・4,096・4,097・8,451 バイトで読み書きを照合します。`check_directory` はファイル作成・置換、日本語名と種類の取得を検証します。
+- 生成アプリの検査用ビルドで AddressSanitizer と確保数の検査を行い、ファイル試験では記述子の残数も確認します。計測用の関数置換から LLVM の文字列定数を除外します。
+
+## 自己ビルドと再現性
+
+`mise run check-bootstrap-stages` は macOS arm64 で動きます。[世代間の比較](../adr/compiler/0084-compiler-bootstrap.md#世代間の比較)の手順は [naxus-bootstrap](../.agents/skills/naxus-bootstrap/SKILL.md) にまとめています。
+
+1. 現行 Rust 版（Stage 0）から Release の Stage 1 を作ります。入力は一時ディレクトリに複製し、SDK には公式パッケージ、C ランタイム、`lib/libnaxus_llvm.dylib` を配置します。
+2. macOS の sandbox-exec で元のリポジトリの読み取りと Rust ツールの起動を拒否し、PATH をシステムのディレクトリに限定します。Stage 1 で Stage 2 を、Stage 2 で Stage 3 を作ります。
+3. 開発用の `naxus build <入口> <SDK ルート> <新規ディレクトリ> [--release]` は `main.ll`、`main.o`、`naxus` を生成します。[SDK の LLVM](../adr/compiler/0079-sdk-llvm.md) 20.1.8 を検査し、Debug は O0、Release は O2 を指定します。最終リンクには Apple clang と `-Wl,-reproducible` を使います。失敗時は途中の生成物が残る場合があります。
+4. プロファイルごとに 3 種類のファイルを無加工で比較します。両世代で文字列出力、未定義変数の診断、出力先の再使用拒否、バイナリコピーも確認します。表示された一時ディレクトリの `report.json` が入力・生成物のハッシュ、ツール、引数、終了状態、出力を保持します。
 
 ## 標準コンパイラへの切り替え
 

@@ -1,6 +1,6 @@
 # naxus-docs
 
-Naxus の現行仕様・設計判断と共有スキルを管理します。現在は Rust 製コンパイラを配布し、[自己ビルド](compiler/self-hosting.md)に向けて開発しています。[現在地と次の作業](ROADMAP.md)を参照してください。
+Naxus の現行仕様・設計判断と共有スキルを管理します。Naxus 製コンパイラの[自己ビルド](compiler/self-hosting.md)を確認済みです。現行の配布版は Rust 製です。[現在地と次の作業](ROADMAP.md)を参照してください。
 
 | 目的 | 最初に読む場所 |
 |---|---|
