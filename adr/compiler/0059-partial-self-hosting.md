@@ -2,9 +2,11 @@
 
 Status: Accepted
 
-repos: [naxus-compiler#35afd5b]
+repos: [naxus-compiler#35afd5b, naxus-compiler#328b7b0]
 
 ## 決定
+
+以下は M15 時点の対応範囲です。M25.6.7a〜7c で [ADR 0082](0082-compiler-boundaries.md#テストとセルフホスティング) に沿って比較対象を [実装ファイル全体](../../design/m25-6-architecture.md#部分的セルフホスティング) に広げました。現在の ParseSession は位置と解析の深さ、式の高さを保持します。トークン・ノードの所有権は従来どおりです。
 
 CLI と LSP は引き続き Rust の naxus-syntax を使う。examples/compiler-mini/self は同じソースの一部を Naxus で解析し、名前解決前の結果を Rust と比較する。既存の固定式と file は M14.5 との比較、ジェネリクスと I/O の回帰用に維持する。
 

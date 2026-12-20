@@ -123,6 +123,8 @@ repos:
 - [0079 — SDK の LLVM バックエンド](compiler/0079-sdk-llvm.md)
 - [0080 — naxus.toml の構成と import の解決](compiler/0080-hierarchical-manifest.md)
 - [0081 — アプリケーションの単体テストと外部仕様テスト](compiler/0081-application-tests.md)
+- [0082 — コンパイラの責務と検査結果の共有](compiler/0082-compiler-boundaries.md)
+- [0083 — C ランタイムの段階的な Naxus 化（提案）](compiler/0083-runtime-migration.md)
 
 ### lsp
 
