@@ -2,7 +2,7 @@
 
 Status: Proposed
 
-[M25.9〜M25.11 の開発計画](../../ROADMAP.md#m259-差分ビルドとビルドキャッシュ)に合わせて、既存の [`naxus.toml`](0080-hierarchical-manifest.md) を拡張します。現行版は外部依存の宣言を読み取れます。パッケージの取得、版の解決、ロックファイルは今後の実装範囲です。
+[M25.9〜M25.11 の開発計画](../../ROADMAP.md#m259-差分ビルドとビルドキャッシュ)に合わせて、既存の [`naxus.toml`](0080-hierarchical-manifest.md) を拡張します。標準 SDK は外部依存の宣言を読み取れます。Naxus 製開発 SDK では[オフライン解決とロック](../../tooling/package-manager.md)を試作しています。制約の構文と競合時の選択規則は暫定です。
 
 ## 設定と実行
 
