@@ -4,6 +4,7 @@
 - [非同期の再開処理](async.md)
 - [ビルドと生成物](build.md)
 - [LLVM コード生成](codegen.md)
+- [JavaScript 出力とブラウザの描画基盤（M26 設計案）](../adr/compiler/0087-browser-rendering.md)
 - [コンパイル時 DI](dependency-injection.md)
 - [診断の生成と表示](diagnostics.md)
 - [共有解析器の機能別索引](features.md)

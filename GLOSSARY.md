@@ -365,3 +365,23 @@ DB 接続の集合を管理し、必要な期間だけ接続を貸し出して�
 ## SSE と WebSocket
 
 SSE は HTTP 応答を通じてサーバーからクライアントへイベントを継続配信する方式。WebSocket は接続を維持して双方からメッセージを送れる通信方式。WebSocketBinary は binaryMessages() が返す各要素の型で、bytes に所有する List<int> を保持する。
+
+## Selector（状態管理）
+
+Store に保持した状態から画面などで使う値を導出する処理です。
+
+## SSR（Server-Side Rendering）
+
+サーバー側で画面の HTML を生成してブラウザに送る方式です。
+
+## Hydration（ハイドレーション）
+
+サーバーなどが生成した HTML の DOM を再利用し、アプリの状態やイベント処理を結び付けて操作可能にする処理です。
+
+## HMR（Hot Module Replacement）
+
+開発中にページ全体を読み込み直さず、変更したモジュールを差し替える仕組みです。
+
+## Wasm（WebAssembly）
+
+ブラウザなどの実行環境で動作する移植可能なバイナリ形式の命令セットです。
