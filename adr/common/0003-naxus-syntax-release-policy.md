@@ -17,6 +17,10 @@ repos:
 - **互換**: 破壊的変更はタグの minor 以上で示す。診断文言・AST の変更は LSP に影響するため、CHANGELOG または ADR に一言残す。
 - **非目標（当面）**: 毎 commit の crates.io 公開はしない。
 
+### 開発 SDK での共有
+
+自己ビルド版では CLI、エディタ専用版、常駐版を同じ Stage 3 とソース一式から生成します。開発 SDK の検査で実行ファイルのハッシュと[解析結果](../../compiler/self-hosting.md#エディタとの共通解析)を照合します。配布 SDK では標準版の移行条件を満たすまで従来の Cargo 依存検査を継続します。
+
 ## Considered Options
 
 - LSP が parser を複製する — 却下。診断とコンパイラのズレが必ず起きる。
