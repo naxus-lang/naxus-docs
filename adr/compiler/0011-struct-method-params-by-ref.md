@@ -12,4 +12,4 @@ repos:
 
 **所有権・ムーブ・明示 borrow** は本 ADR では定めない。[0010](0010-struct-mvp.md) と同様、std **`Map`** 化や KV 置き換えを設計するときに寿命・コピー方針をまとめる。組み込み `Kv` とは独立。
 
-スモーク: [`examples/struct/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/struct) の `GeometryService.lengthSq(p: Point)` + DI。
+スモーク: [`examples/struct/`](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/struct) の `GeometryService.lengthSq(p: Point)` + DI。

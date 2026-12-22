@@ -127,7 +127,8 @@ repos:
 - [0082 — コンパイラの責務と検査結果の共有](compiler/0082-compiler-boundaries.md)
 - [0083 — C ランタイムの段階的な Naxus 化（提案）](compiler/0083-runtime-migration.md)
 - [0084 — Naxus 製コンパイラの自己ビルドと標準版への移行（提案）](compiler/0084-compiler-bootstrap.md)
-- [0085 — 宣言的なビルド設定とパッケージ管理（提案）](compiler/0085-build-and-packages.md)
+- [0085 — 宣言的なビルド設定とパッケージ管理](compiler/0085-build-and-packages.md)
+- [0086 — モノレポ、実行ファイルの分離とリリース識別子（識別子は提案）](compiler/0086-toolchain-and-releases.md)
 
 ### lsp
 

@@ -1,6 +1,6 @@
 # ファイルとストリーム
 
-[ADR 0055](../adr/compiler/0055-file-io-and-native-ownership.md) で外部資源の所有権を定め、[標準ライブラリ](https://github.com/naxus-lang/naxus-compiler/blob/main/packages/@naxus/io/README.md) に同期 I/O を実装した。検証環境は macOS arm64。
+[ADR 0055](../adr/compiler/0055-file-io-and-native-ownership.md) で外部資源の所有権を定め、[標準ライブラリ](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/io/README.md) に同期 I/O を実装した。検証環境は macOS arm64。
 
 ## 1. 利用側での書き方
 
@@ -64,11 +64,11 @@ reader.close();
 
 POSIX の名前付きパイプでも `openRead` と `read` を使える。接続待ちや読み取り待ちの間は呼び出し元が停止する。バッファを満たすまで待つ必要はなく、短い読み取りが続いても `.Eof` が返るまで処理する。通常ファイルの末尾では追記を待たない。
 
-[生 PCM の例](https://github.com/naxus-lang/naxus-compiler/blob/main/examples/io/pcm/main.nx) はチャンクの境目で分かれた 16 ビットのサンプルを組み立てる。入力側の書き込み単位や読み取り回数に依存しない。端数が最後まで残った場合は `TruncatedSample` とする。音声デバイスに直接接続する場合のフォーマット交渉、待機の中断、複数の入力の同時監視は今後の検討対象とする。
+[生 PCM の例](https://github.com/naxus-lang/naxus/blob/main/compiler/examples/io/pcm/main.nx) はチャンクの境目で分かれた 16 ビットのサンプルを組み立てる。入力側の書き込み単位や読み取り回数に依存しない。端数が最後まで残った場合は `TruncatedSample` とする。音声デバイスに直接接続する場合のフォーマット交渉、待機の中断、複数の入力の同時監視は今後の検討対象とする。
 
 ## 2. ハンドルと入出力の境界
 
-[io-ffi.nx](https://github.com/naxus-lang/naxus-compiler/blob/main/packages/@naxus/io/io-ffi.nx) に `@NativeResource("nx_io_release") extern type IoFile;` を置く。`FileReader`、`FileWriter`、`TextReader` はそれぞれ `private handle: NativeHandle<IoFile>` を持つ。`IoStatus` は共通のエラー分類と文字コードの選択を行う状態のない DI サービスである。
+[io-ffi.nx](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/io/io-ffi.nx) に `@NativeResource("nx_io_release") extern type IoFile;` を置く。`FileReader`、`FileWriter`、`TextReader` はそれぞれ `private handle: NativeHandle<IoFile>` を持つ。`IoStatus` は共通のエラー分類と文字コードの選択を行う状態のない DI サービスである。
 
 - ハンドルは LLVM の `ptr` 1 個で表す。型タグ用の確保は発生しない。所有する object と C が管理する領域はそれぞれ別に確保する。C の管理領域にはファイル記述子、パス、エラー、必要に応じて変換用バッファや列挙結果を持つ。
 - `IoError` は `operation`、`path`、`kind`、`osCode` を持つ。存在しないパス、既存の名前、権限拒否、無効なパス、閉じた状態、変換失敗、その他を区別する。OS コードがない場合は 0 とする。`error(e: IoError)` で受け取れる。

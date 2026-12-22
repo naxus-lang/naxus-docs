@@ -33,7 +33,7 @@ repos:
 
 ## spike API
 
-組み込み **`Map`**（`new Map<K,V> { (key, value), … }` で生成、`this` `ptr` 単位の表。`import` 不要。MVP: `K` は `string`、`V` は `string` または struct）。実装 [`runtime/naxus_map.c`](https://github.com/naxus-lang/naxus-compiler/blob/main/runtime/naxus_map.c)、例 [`examples/map/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/map)。
+組み込み **`Map`**（`new Map<K,V> { (key, value), … }` で生成、`this` `ptr` 単位の表。`import` 不要。MVP: `K` は `string`、`V` は `string` または struct）。実装 [`runtime/naxus_map.c`](https://github.com/naxus-lang/naxus/blob/main/compiler/runtime/naxus_map.c)、例 [`examples/map/`](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/map)。
 
 - `setString(key: string, v: string)` / `getString(key: string) -> string`
 - `setPoint(key: string, p: Point)` / `getPointInto(key: string, dest: Point)`

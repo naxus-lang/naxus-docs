@@ -36,6 +36,6 @@ repos:
 
 ## 例と確認方法
 
-[ファイルの読み込み例](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/io/fallback) で `FileService.read` が `IoError` を送出すると、`FileFallback.error` はファイルが見つからなかった場合だけ `default.txt` の内容を返す。呼び出し元の `App.run` は読み取った内容と `continued` を表示する。既定ファイルの読み込み失敗や不正な文字列は上位へ伝わる。
+[ファイルの読み込み例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/io/fallback) で `FileService.read` が `IoError` を送出すると、`FileFallback.error` はファイルが見つからなかった場合だけ `default.txt` の内容を返す。呼び出し元の `App.run` は読み取った内容と `continued` を表示する。既定ファイルの読み込み失敗や不正な文字列は上位へ伝わる。
 
 `naxus graph examples/io/fallback/main.nx` は通常のメソッドごとに外側からの適用順と、変換の候補を優先順に表示する。`mise run aot-entries` で入れ子の順序、型の検査、再送出、戻り値の解放を検証する。`mise run aot-io` で実ファイルと組み合わせて検証する。

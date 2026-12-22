@@ -5,9 +5,8 @@
 ```text
 ~/Projects/naxus-lang/
 ├── naxus-docs      # このリポジトリ — ADR・GLOSSARY・スキル
-├── naxus-compiler  # mise + cargo。実行ファイル名は naxus
+├── naxus           # cli、compiler、tools/pm、tools/lsp
 ├── naxus-benchmarks # 性能測定を行う場合に使用
-├── naxus-lsp       # Language Server + editors/vscode
 └── naxus-kickstart # Http.serve ドッグフード（Controller / Service / curl）
 ```
 
@@ -15,8 +14,7 @@
 mkdir -p ~/Projects/naxus-lang
 cd ~/Projects/naxus-lang
 git clone https://github.com/naxus-lang/naxus-docs.git
-git clone https://github.com/naxus-lang/naxus-compiler.git
-git clone https://github.com/naxus-lang/naxus-lsp.git
+git clone https://github.com/naxus-lang/naxus.git
 git clone https://github.com/naxus-lang/naxus-kickstart.git
 # 性能測定を行う場合
 git clone https://github.com/naxus-lang/naxus-benchmarks.git
@@ -26,6 +24,6 @@ VS Code や Cursor では開発対象のディレクトリをフォルダーと�
 
 ## コンパイラ
 
-[`naxus-compiler` README](https://github.com/naxus-lang/naxus-compiler) のとおり `mise install` → `mise run build` → `mise run aot`。
+[`naxus` README](https://github.com/naxus-lang/naxus) のとおり `mise install` → `mise run build` → `mise run aot`。
 
 [測定環境](benchmarks.md) · [SDK と拡張](release.md) · [共有スキル](../AGENTS.md)

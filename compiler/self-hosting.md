@@ -1,6 +1,6 @@
 # セルフホスティング
 
-`naxus-compiler/naxus-compiler/` の Naxus 製コンパイラは macOS arm64 で自己ビルドできます。Debug と Release のそれぞれで Stage 2・3 の LLVM IR、オブジェクト、実行ファイルがバイト単位で一致しました。公開 SDK は Rust 版です。開発 SDK では Naxus 製 CLI と同じ解析器を LSP からも呼び出せます。
+`naxus/compiler/` の Naxus 製コンパイラは macOS arm64 で自己ビルドできます。Debug と Release のそれぞれで Stage 2・3 の LLVM IR、オブジェクト、実行ファイルがバイト単位で一致しました。[v0.1.0-alpha.2](../development/release.md) はこの自己ビルド版を同梱します。 Naxus 製 CLI と同じ解析器を LSP からも呼び出せます。
 
 ## 依存先を含めた構文の照合
 
@@ -8,11 +8,11 @@
 
 | 入口 | 到達ファイル数 |
 |---|---:|
-| `examples/compiler-mini/self/src/main.nx` | 27（本体 10、DI 2、I/O 15） |
-| `naxus-compiler/src/main.nx` | 92 |
-| 重複を除いた全体 | 93 |
+| `compiler/examples/compiler-mini/self/src/main.nx` | 27 |
+| `compiler/src/main.nx` | 257 |
+| 重複を除いた全体 | 258 |
 
-両方の入口で同じ字句・構文解析の実装を使います。字句は EOF までの種類と Unicode スカラー位置、構文木は子の順序、固定長配列の長さ、末尾カンマのある初期化子、外部型の属性と関数の引数・戻り型も比較します。字句専用の Debug と、構文木の Debug・Release・AddressSanitizer で全件が一致しました。Naxus 版ドライバーも依存の逆引き、DI の検査、未定義変数の異常終了で AddressSanitizer と確保数の検査を通過しました。
+M25.11 の照合では、両方の入口を `compiler/` からの相対パスで区別します。両方の入口で同じ字句・構文解析の実装を使います。字句は EOF までの種類と Unicode スカラー位置、構文木は子の順序、固定長配列の長さ、末尾カンマのある初期化子、外部型の属性と関数の引数・戻り型も比較します。字句専用の Debug と、構文木の Debug・Release・AddressSanitizer で全件が一致しました。Naxus 版ドライバーも依存の逆引き、DI の検査、未定義変数の異常終了で AddressSanitizer と確保数の検査を通過しました。
 
 `mise run check-self-hosting-generated` は Alpha（`1991c10`）の固定入力 10 件と生成例 1,000 件を追加します。検証環境は macOS arm64、LLVM 20.1.8 です。
 
@@ -27,7 +27,7 @@
 | 型検査と DI | `di` で注入先と戻り型の検査を確認できます。多段のコンストラクター注入と、状態を持たないクラスの呼び出しを扱います。未定義の `unknown` は 1 行 28 列で終了コード 1、新規 IR なしです。 |
 | LLVM | `llvm` で生成処理を確認できます。`llvm-as` で検証し、Clang の O0・O2 で実行します。`7.0` は終了コード 7、`2.0 + 3.0` は 5、`examples/main.nx` は `naxus` を出力して 0 です。 |
 
-開発用 CLI は `sources`、`imports`、`check`、`compile` に入口と packages ディレクトリを渡します。`compile` には新規 IR の出力先も指定します。[実行引数とパス](../packages/process.md)を使用します。プロジェクトの差分ビルドでは[構文](#プロセスをまたぐ構文の再利用)と[一部の意味検査の結果](#メソッド本体の意味検査の再利用)を保存します。外部パッケージの解決は未実装です。[型名の一意性](../adr/compiler/0085-build-and-packages.md#型名の一意性)は現行 Rust 版と同じ到達範囲で検査します。
+開発用 CLI は `sources`、`imports`、`check`、`compile` に入口と packages ディレクトリを渡します。`compile` には新規 IR の出力先も指定します。[実行引数とパス](../packages/process.md)を使用します。プロジェクトの差分ビルドでは[構文](#プロセスをまたぐ構文の再利用)と[一部の意味検査の結果](#メソッド本体の意味検査の再利用)を保存します。プロジェクトコマンドでは[外部パッケージの固定版とワークスペース](../tooling/package-manager.md)を解決します。[型名の一意性](../adr/compiler/0085-build-and-packages.md#型名の一意性)は到達した宣言のパッケージごとに検査します。同名型が共存する場合は意味検査のスナップショットを再利用しません。
 
 ## 検査とコード生成の対応範囲
 
@@ -120,7 +120,7 @@ M25.8 の性能改善後は文字列一時値の回帰例を含む 133 件を検
 | キャッシュ | コンパイラ、SDK のパッケージパス、プロファイル、設定、ソースと import の解決結果を照合して LLVM IR を再利用します。[変更の影響範囲](#変更の影響範囲)はプロセスをまたいで確認できます。 |
 | 並列解析と分割 | `compile --parse-jobs 4` と逐次解析の IR を照合しました。直接解決できるファイルを別プロセスに渡し、別名や一括 import は通常の経路で解決します。`--emit-units` と `--partition hash / di / calls` でメソッドを振り分け、各構成でリンク・実行しました。出力数の変更時に無関係なファイルを維持し、名前の衝突は公開前に検出します。 |
 | ホストからの呼び出し | 数値を返す最小入力を `--entry host` と `--entry baremetal` で生成し、C から `naxus_run` を呼び、戻り値、出力先、NULL の扱いを確認しました。 |
-| テスト | `mise run test-compiler` でコンパイラの単体テスト 121 件、外部仕様 12 件を実行しました。通常・HTTP テンプレート、失敗時の終了状態、一覧、フィルター、JSON と JUnit も確認しました。 |
+| テスト | M25.11 の Naxus 製開発版で `compiler/scripts/bootstrap/test-contracts.sh` を実行し、コンパイラの単体テスト 124 件、外部仕様 12 件を実行しました。通常・HTTP テンプレート、失敗時の終了状態、一覧、フィルター、JSON と JUnit も確認しました。 |
 
 ### 変更の影響範囲
 
@@ -744,10 +744,10 @@ macOS arm64、LLVM 20.1.8。開発 SDK の `perf-daemon` で各 20 回測定し�
 
 ## 開発 SDK の導入と復旧
 
-[コンパイラの検証手順](https://github.com/naxus-lang/naxus-compiler/tree/main/naxus-compiler)に従い、`mise run check-bootstrap-stages` が出力する証跡ディレクトリを保存します。`mise run check-bootstrap-sdk -- "$previous" "$stages" "$archives" "$sdk"` は macOS arm64 用です。各引数には直前版と現行版の証跡、配布アーカイブを置いたディレクトリ、未作成の開発 SDK のパスを指定します。
+[コンパイラの検証手順](https://github.com/naxus-lang/naxus/tree/main/compiler)に従い、`mise run check-bootstrap-stages` が出力する証跡ディレクトリを保存します。`mise run check-bootstrap-sdk -- "$previous" "$stages" "$archives" "$sdk"` は macOS arm64 用です。各引数には直前版と現行版の証跡、配布アーカイブを置いたディレクトリ、未作成の開発 SDK のパスを指定します。
 
 1. `8ce4ef1` と同じ入力で作られた Release Stage 3 から、追加のホスト関数 2 個の宣言に対応する中間版を作ります。Rust 製ツールと元の作業ツリーにアクセスできない環境で現行 CLI を構築します。現行のコード生成を適用するため、その CLI で同じソースを再度ビルドし、Debug の IR・オブジェクト・実行ファイルを通常の Stage 2・3 と照合します。
-2. [Alpha](https://github.com/naxus-lang/naxus-compiler/releases/tag/v0.1.0-alpha.1) と [Preview](https://github.com/naxus-lang/naxus-compiler/releases/tag/v0.0.1-preview.1) の macOS arm64 アーカイブを公開チェックサムで検証します。開発版は同じ自己ビルド入力からランタイム、公式パッケージ、LLVM を収録し、共通ランタイム 4 ファイルを `-O2` で事前ビルドします。
+2. [Alpha](https://github.com/naxus-lang/naxus/releases/tag/v0.1.0-alpha.1) と [Preview](https://github.com/naxus-lang/naxus/releases/tag/v0.0.1-preview.1) の macOS arm64 アーカイブを公開チェックサムで検証します。開発版は同じ自己ビルド入力からランタイム、公式パッケージ、LLVM を収録し、共通ランタイム 4 ファイルを `-O2` で事前ビルドします。
 3. 一時 HOME と専用の mise ディレクトリでローカルアーカイブを導入します。不正なチェックサムの拒否を確認します。Alpha → 開発版 → Alpha → Preview → 開発版の順に有効にし、各版で `doctor` と同じプロジェクトの実行を確認します。公開 SDK、利用者の設定、既定のコンパイラは変更しません。
 
 ## 開発 SDK の性能比較
@@ -1035,7 +1035,7 @@ Apple M4、macOS 27.2.1、LLVM 20.1.8 で、同じソースツリー（85 個の
 
 ### 多数の依存ファイルの再測定
 
-[ソースグラフ](https://github.com/naxus-lang/naxus-compiler/blob/main/naxus-compiler/src/source/source-graph.nx)に、パス、宣言、ファイルごとのインポートを検索する索引を追加しました。同じコンパイル中に同じパスが再び現れたときは、読み込み済みのファイルを再利用します。別名のパスは正規化し、読み込み中のファイルへの参照は従来どおり循環として扱います。
+[ソースグラフ](https://github.com/naxus-lang/naxus/blob/main/compiler/src/source/source-graph.nx)に、パス、宣言、ファイルごとのインポートを検索する索引を追加しました。同じコンパイル中に同じパスが再び現れたときは、読み込み済みのファイルを再利用します。別名のパスは正規化し、読み込み中のファイルへの参照は従来どおり循環として扱います。
 
 意味検査では、メンバー表が 128 項目以上で、注入先が 32 件以上の場合に、所有者と名前を組み合わせた索引を追加します。96 トークン未満の依存ファイルは、メソッドの検査で必要なときだけトークンを文字列に変換します。IR 生成では算術演算とメソッド呼び出しを個別に処理し、スカラー値を返す呼び出しでは解放処理の準備を省きます。
 
@@ -1420,7 +1420,7 @@ allocators では初期容量を 8 のままにした試作で、別測定の中
 
 ## 標準コンパイラへの切り替え
 
-**M25.8.8 で移行判定を完了し、標準 SDK は Rust 版を維持します。** 開発 SDK では Debug・Release の Stage 2 と 3 で IR、オブジェクト、実行ファイルが一致しました。共通 133 件、通信・DB の 10 アプリ、旧版からの再構築、隔離した mise での導入・復旧、CLI と LSP の試験に合格しました。
+**M25.8.8 の判定時点では Rust 版を維持しました。** 開発 SDK では Debug・Release の Stage 2 と 3 で IR、オブジェクト、実行ファイルが一致しました。共通 133 件、通信・DB の 10 アプリ、旧版からの再構築、隔離した mise での導入・復旧、CLI と LSP の試験に合格しました。
 
 最終確認では、macOS arm64 で LSP の単発起動、常駐、常駐と構文再利用の 3 方式で診断・定義移動・補完・ホバー・引数ヒントと SDK のインポートを検証しました。常駐処理の要求間の分離、復旧、CLI 出力、通信と終了の試験にも合格しました。[単発と常駐の比較結果](#単発と常駐の測定)に基づき、開発 SDK では常駐を任意とします。
 

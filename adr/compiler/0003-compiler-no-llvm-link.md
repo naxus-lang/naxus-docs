@@ -13,6 +13,6 @@ repos:
 **実行・リンク**は外部ツールに任せる:
 
 - `llvm-as` + `lli` — console 未使用 IR のスモーク
-- **AOT（推奨）**: `clang` + [`runtime/naxus_rt.c`](https://github.com/naxus-lang/naxus-compiler/blob/main/runtime/naxus_rt.c)（`console.log` など）
+- **AOT（推奨）**: `clang` + [`runtime/naxus_rt.c`](https://github.com/naxus-lang/naxus/blob/main/compiler/runtime/naxus_rt.c)（`console.log` など）
 
 **理由**: Rust ビルドを軽く保ち、mise で pin した LLVM バイナリと役割分担する。inkwell 等のランタイム LLVM 依存をコンパイラ本体に入れない。

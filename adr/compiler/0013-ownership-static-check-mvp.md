@@ -18,9 +18,9 @@ repos:
 
 ## チェック実装
 
-- モジュール: [`crates/naxus-syntax/src/sem/ownership.rs`](https://github.com/naxus-lang/naxus-compiler/blob/main/crates/naxus-syntax/src/sem/ownership.rs)
+- モジュール: [`compiler/rust-compiler/crates/naxus-syntax/src/sem/ownership.rs`](https://github.com/naxus-lang/naxus/blob/main/compiler/rust-compiler/crates/naxus-syntax/src/sem/ownership.rs)
 - `check()` パイプラインから呼び出し（`Stmt::Return`・式の変数参照）
-- 回帰: [`crates/naxus-syntax/tests/ownership.rs`](https://github.com/naxus-lang/naxus-compiler/blob/main/crates/naxus-syntax/tests/ownership.rs)（ミニ KV・Map・struct）
+- 回帰: [`compiler/rust-compiler/crates/naxus-syntax/tests/ownership.spec.rs`](https://github.com/naxus-lang/naxus/blob/main/compiler/rust-compiler/crates/naxus-syntax/tests/ownership.spec.rs)（ミニ KV・Map・struct）
 
 ## 未対応（後続）
 

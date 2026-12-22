@@ -33,10 +33,10 @@ class ReportController {
 
 | ファイル | class | ctor（スキーマ） |
 |----------|-------|------------------|
-| [`stdlib/http/get.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/get.nx) | `Get` | `path: string` |
-| [`stdlib/http/controller.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/controller.nx) | `Controller` | `prefix: string`（適用は 0〜1 引数。handler が 0 個を空プレフィックスとして解釈） |
-| [`stdlib/http/post.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/post.nx) | `Post` | `path: string` |
-| [`stdlib/http/http-compose.nx`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/http-compose.nx) | `HttpCompose` | 引数なし |
+| [`compiler/packages/@naxus/http/get.nx`](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/http/get.nx) | `Get` | `path: string` |
+| [`compiler/packages/@naxus/http/controller.nx`](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/http/controller.nx) | `Controller` | `prefix: string`（適用は 0〜1 引数。handler が 0 個を空プレフィックスとして解釈） |
+| [`compiler/packages/@naxus/http/post.nx`](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/http/post.nx) | `Post` | `path: string` |
+| [`compiler/packages/@naxus/http/http-compose.nx`](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/http/http-compose.nx) | `HttpCompose` | 引数なし |
 
 利用側は `import { Get } from '.../get.nx'` のうえ、メソッドに **`@Get("/path")`** / **`@Post("/path")`**。任意で class に **`@Controller("prefix")`**。複数 controller を 1 台の `Http.serve` に載せるときは gateway class に **`@HttpCompose()`** し、ctor で各 controller を DI 注入する。
 
@@ -54,12 +54,12 @@ class ReportController {
 
 ## 例
 
-- [`examples/http/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/http) — `HealthController` + `@Controller("/api")` の `UserController` + `@HttpCompose()` の `HttpGateway`（`UserService` に JSON 業務）
+- [`examples/http/`](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/http) — `HealthController` + `@Controller("/api")` の `UserController` + `@HttpCompose()` の `HttpGateway`（`UserService` に JSON 業務）
 - `mise run aot-http` — 上記に加え `GET /api/echo-q`、`GET /api/tags/:name`（string パラメータ）、`GET /api/users/42` の `contentType: application/json`
 
 ## 手書きルータ
 
-[`HttpMatch`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/http-match.nx) / [`HttpResponses`](https://github.com/naxus-lang/naxus-compiler/blob/main/stdlib/http/http-responses.nx) と **`AppRouter.handle` による if 分岐**は引き続き有効（デコレータ非使用の選択肢）。[0015](0015-http-surface-map-builtin.md) の表層方針は維持。
+[`HttpMatch`](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/http/http-match.nx) / [`HttpResponses`](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/http/http-responses.nx) と **`AppRouter.handle` による if 分岐**は引き続き有効（デコレータ非使用の選択肢）。[0015](0015-http-surface-map-builtin.md) の表層方針は維持。
 
 ## 後続
 

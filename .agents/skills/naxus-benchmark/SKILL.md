@@ -5,7 +5,7 @@ description: Naxus の性能測定、変更前や Alpha との比較、機能別
 
 # 性能測定
 
-[測定環境](../../../development/benchmarks.md)を確認します。実行場所は naxus-benchmarks です。対象は NAXUS_COMPILER または隣接する naxus-compiler です。対象の HEAD と差分、比較元の存在を確認します。既存レポートの説明だけなら計測しません。
+[測定環境](../../../development/benchmarks.md)を確認します。実行場所は naxus-benchmarks です。対象は NAXUS_COMPILER または隣接する `naxus/compiler` です。対象の HEAD と差分、比較元の存在を確認します。既存レポートの説明だけなら計測しません。
 
 | 目的 | 選択 |
 |---|---|

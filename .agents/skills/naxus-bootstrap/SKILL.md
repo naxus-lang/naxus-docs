@@ -5,7 +5,7 @@ description: Naxus 製コンパイラの自己ビルドを再現し、Stage 2・
 
 # 自己ビルドの検証
 
-作業場所は naxus-compiler です。世代の定義は [ADR 0084](../../../adr/compiler/0084-compiler-bootstrap.md)、対応範囲は[セルフホスティング](../../../compiler/self-hosting.md)で確認します。
+mise タスクは `naxus` 直下で実行します。コンパイラのソースは `compiler/src/` にあります。世代の定義は [ADR 0084](../../../adr/compiler/0084-compiler-bootstrap.md)、対応範囲は[セルフホスティング](../../../compiler/self-hosting.md)で確認します。
 
 1. macOS arm64 で `mise run check-bootstrap-stages`。表示された Evidence ディレクトリの `report.json` に入力ハッシュ、環境、実行引数、各段階の結果が残ります。隔離が拒否された場合は実行権限を確認します。隔離を外した結果は別扱いです。
 2. Debug と Release の各組で Stage 2・3 の `main.ll`、`main.o`、`naxus` をこの順に比較します。最初の差から追います。IR は `mise run structure -- llvm --package naxus-self`、LLVM のロード、最適化、リンク対象と比較試験は `bootstrap` で絞ります。

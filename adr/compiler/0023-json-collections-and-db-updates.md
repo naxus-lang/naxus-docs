@@ -36,7 +36,7 @@ struct Row {
 | 入れ子 List/Map を Map の値にする | **未対応**（上表どおり） |
 | `Json.decode<List<Struct>>(string)` | JSON 配列を要素 struct の所有 `List` にする。空配列は要素 0。途中の不正要素はそこまでの行と文字列を解放し、失敗を `Json.peekDecodeOk()` で示す。入力は `string` であり、extern の生バッファは呼び出し側が `string` にしてから渡す |
 
-規則の正本は **`sem/json.rs` + テスト**。スモーク: [`examples/http/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/http)（`CreateUser.tags` / `meta`）、[`examples/json-list/`](https://github.com/naxus-lang/naxus-compiler/tree/main/examples/json-list)、`mise run aot-http`。
+規則の正本は **`sem/json.rs` + テスト**。スモーク: [`examples/http/`](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/http)（`CreateUser.tags` / `meta`）、[`examples/json-list/`](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/json-list)、`mise run aot-http`。
 
 ## DB と「optional」— TS の `undefined` vs `null` と naxus
 
