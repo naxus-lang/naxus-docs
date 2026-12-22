@@ -2,9 +2,58 @@
 
 [v0.1.0-alpha.2](../development/release.md) の Naxus 製 CLI は、外部パッケージの版の解決と固定、オフライン復元、ワークスペース、明示したレジストリへの公開と取得に対応します。
 
-現行のワークスペースでは、`entry` の指定または `src/main.nx`、`main.nx` の存在からビルド対象を決めます。入口のないメンバーは利用側を通じてコンパイルします。明示した入口が欠けている場合はエラーになります。
+alpha.2 のワークスペースでは、`entry` の指定または `src/main.nx`、`main.nx` の存在からビルド対象を決めます。入口のないメンバーは利用側を通じてコンパイルします。明示した入口が欠けている場合はエラーになります。
 
 `type = "application"`、`type = "module"` とターゲット設定は [M26.1.1 の設計](../adr/compiler/0087-browser-rendering.md#パッケージの種別とターゲット)です。以下の alpha.2 向け設定例には含めていません。
+
+## 開発版のアプリケーションとモジュール（M26.1.1）
+
+自己ビルドした開発版で、次の2ファイルを同じディレクトリに置きます。
+
+`naxus.toml`
+
+```toml
+name = "demo"
+version = "0.1.0"
+type = "application"
+target = "js"
+entry = "main.nx"
+```
+
+`main.nx`
+
+```typescript
+class App {
+  run() {
+    console.log("Hello, Naxus!");
+    return 0.0;
+  }
+}
+```
+
+```sh
+naxus check
+naxus build
+node out/debug/main.mjs
+```
+
+最後のコマンドは生成物の照合用です。JS のビルドに Node.js は不要です。ワークスペースのルートからは `naxus --package demo build` で `.naxus/out/demo/debug/main.mjs` を生成します。`--release` では `release` に出力します。`run` は Native 用、`compile` は従来どおり LLVM IR 用です。
+
+JS では文字列、`int`、`double`、真偽値のローカル変数と再代入、文字列連結、四則演算、整数の剰余、比較、`if`、`for`、`console.log` に対応します。引数と戻り値がこれらの値に収まる、状態を持たないメソッドも呼び出せます。入口は文字列を返すか、出力後に `0.0` を返します。連結に必要な依存は JS では `heap`、Native では `heap` と `runtime` です。通常の関数やクラス全般の JS 生成は後続工程です。`target` を省略すると Native になります。`type` のない既存プロジェクトは入口による判別を維持します。
+
+`type = "module"` のメンバーは、単独の実行ファイルを生成せず利用元から解決します。共通のモジュールは通常のソース配置を使います。[ターゲット別の設定例](../adr/compiler/0087-browser-rendering.md#モジュール)のように表を指定すると、利用元に合う表の `src` を選びます。
+
+| 診断 | 確認する箇所 |
+|---|---|
+| NX2601 | アプリの `target` が `native` または `js` か |
+| NX2602・NX2603 | Native FFI や JS 未対応の処理を使っていないか |
+| NX2604 | 表示された対応ターゲットに利用元が含まれるか |
+| NX2605・NX2606 | 実装ディレクトリのパスと存在 |
+| NX2607〜NX2609 | SDK に公式モジュールと正しいマニフェストがあるか |
+| NX2610・NX2611 | 外部依存の導入状態とロックファイル |
+| NX2612 | import の記法、依存宣言、別名 |
+| NX2613・NX2614 | パッケージ内のファイルの存在と参照範囲 |
+| NX2620 | `@Requires()` の識別子と、呼び出し先を含む依存制約 |
 
 ## ワークスペース
 

@@ -33,7 +33,7 @@ OS を介さず、対象の機器や仮想ハードウェア上で直接プロ�
 
 ## 依存制約
 
-クラスやメソッドが呼び出し先も含めて使用できる機能の制限。現行の NoHeap はヒープ確保、NoOs は OS の機能、NoRuntime は Naxus 標準ランタイムへの依存を制限します。[M26.1 の設計](adr/compiler/0087-browser-rendering.md#依存制約の宣言)では、この3種類の依存を Requires で宣言します。
+クラスやメソッドが呼び出し先を含めて使用できる機能の制限です。[開発版の `@Requires()`](adr/compiler/0087-browser-rendering.md#依存制約の宣言) は OS・ヒープ確保・Naxus ランタイムへの依存を宣言します。
 
 ## string
 
