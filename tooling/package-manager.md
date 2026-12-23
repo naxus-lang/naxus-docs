@@ -39,7 +39,13 @@ node out/debug/main.mjs
 
 最後のコマンドは生成物の照合用です。JS のビルドに Node.js は不要です。ワークスペースのルートからは `naxus --package demo build` で `.naxus/out/demo/debug/main.mjs` を生成します。`--release` では `release` に出力します。`run` は Native 用、`compile` は従来どおり LLVM IR 用です。
 
-JS では文字列、`int`、`double`、真偽値のローカル変数と再代入、文字列連結、四則演算、整数の剰余、比較、`if`、`for`、`console.log` に対応します。引数と戻り値がこれらの値に収まる、状態を持たないメソッドも呼び出せます。入口は文字列を返すか、出力後に `0.0` を返します。連結に必要な依存は JS では `heap`、Native では `heap` と `runtime` です。通常の関数やクラス全般の JS 生成は後続工程です。`target` を省略すると Native になります。`type` のない既存プロジェクトは入口による判別を維持します。
+[M26.1.2 の開発版](../adr/compiler/0087-browser-rendering.md#m2612-の実装範囲)では、文字列、`int`、`double`、真偽値のローカル変数と再代入、文字列連結、四則演算、整数の剰余・ビット演算・シフト、比較、`if`、`for`、`console.log` に対応します。状態を持たないメソッドや静的に解決できる DI の呼び出しに対応します。
+
+文字列は `length`、`codePointAt`、`substring`、`indexOf`、`contains`、`startsWith`、`endsWith`、`byteOffset`、`scalarIndex` を使えます。例えば `"A𠮷界"` の長さは 3 で、位置 2 の UTF-8 バイトオフセットは 5 です。
+
+入口が文字列を返すと標準出力に表示します。数値を返した場合、モジュールを読み込んだ側で `module.status ?? 0` として結果を取得できます。`node out/debug/main.mjs` を直接実行しても、数値はプロセスの終了コードに設定されません。
+
+連結に必要な依存は JS では `heap`、Native では `heap` と `runtime` です。`target` を省略すると Native になります。`type` のない既存プロジェクトは入口による判別を維持します。
 
 `type = "module"` のメンバーは、単独の実行ファイルを生成せず利用元から解決します。共通のモジュールは通常のソース配置を使います。[ターゲット別の設定例](../adr/compiler/0087-browser-rendering.md#モジュール)のように表を指定すると、利用元に合う表の `src` を選びます。
 
