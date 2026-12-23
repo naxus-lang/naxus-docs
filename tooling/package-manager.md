@@ -43,6 +43,8 @@ node out/debug/main.mjs
 
 [M26.1.3 の開発版](../adr/compiler/0087-browser-rendering.md#m2613-の実装範囲)では、複数のファイルを import しても出力はプロファイルごとに一つの `main.mjs` です。アプリで共有するサービスの `int`・`double` フィールドは宣言ごとに一度ゼロで初期化します。依存先に型エラーがあるときは直前の正常な成果物を保持します。
 
+[M26.1.4 のブラウザ API](../packages/browser.md) は JS 専用です。生成物を HTML の `<script type="module" src="./out/debug/main.mjs"></script>` で直接読み込めます。ブラウザを使わない検索・集計は別ファイルに置き、Native と JS の両方から呼び出せます。
+
 文字列は `length`、`codePointAt`、`substring`、`indexOf`、`contains`、`startsWith`、`endsWith`、`byteOffset`、`scalarIndex` を使えます。例えば `"A𠮷界"` の長さは 3 で、位置 2 の UTF-8 バイトオフセットは 5 です。
 
 入口が文字列を返すと標準出力に表示します。数値を返した場合、モジュールを読み込んだ側で `module.status ?? 0` として結果を取得できます。`node out/debug/main.mjs` を直接実行しても、数値はプロセスの終了コードに設定されません。
