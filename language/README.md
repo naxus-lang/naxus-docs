@@ -14,4 +14,5 @@
 - [参照と借用期間](references.md)
 - [UTF-8 文字列](strings.md)
 - [構文と宣言](syntax.md)
+- [外部テンプレート](templates.md)
 - [値と数値型](types.md)
