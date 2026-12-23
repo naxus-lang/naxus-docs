@@ -3,3 +3,15 @@
 コンストラクタから依存関係を求め、スコープの制約と生成順を検査します。`mise run structure -- di` で解析と生成の担当を確認します。スコープの変更時は親から子への依存、子から親の参照、破棄順を検証します。
 
 [ADR 0001](../adr/compiler/0001-compile-time-di.md) · [ADR 0028](../adr/compiler/0028-di-scope-dependencies.md) · [ADR 0029](../adr/compiler/0029-lexical-child-di-boundaries.md) · [ADR 0071](../adr/compiler/0071-di-constant-folding.md)
+
+## ブラウザの画面スコープ
+
+JS の開発 SDK では、[コンポーネント](../language/templates.md#コンポーネントの生成と破棄)の生成時にスコープを開き、破棄時に閉じます。同期処理を囲む `withScope` の規則は変わりません。
+
+1. `search-scope.nx` に `class SearchScope {}` を宣言します。
+2. サービスは `Scoped` を `@naxus/di/scoped` から、`SearchScope` を宣言元から import して `@Scoped(SearchScope)` を付けます。
+3. 画面側で同じ型を直接 import し、`@Component({ scope: SearchScope, templateUrl: "./search.html" })` と指定します。親と子は利用するサービスを直接 import してコンストラクターに書きます。登録用の配列は不要です。
+
+同一の画面配下では、子だけが使うサービスも含めて同じスコープの実体を共有します。同じスコープを別の画面で開くと独立した実体になります。子で同じスコープを再度開くと、その内側では新しい実体を使います。無指定のサービスはアプリ共有です。子自身のフィールドと購読は画面内でも子ごとに独立します。
+
+コンポーネントから名前付きサービスを使う場合は、すべての親子経路で対応する境界が必要です。サービスがコンストラクターで保持できるのはアプリ共有または自分と同じスコープのサービスです。コンポーネント間は入力と通知で接続します。マウントするアプリの `App` からコンポーネントの実体を直接保持することはできません。循環 import は循環を閉じる import の位置で報告します。

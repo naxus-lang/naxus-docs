@@ -29,7 +29,31 @@ HTML に対応する ID を置き、ブラウザから生成物を直接読み�
 <script type="module" src="./out/debug/main.mjs"></script>
 ```
 
-[外部テンプレート](../language/templates.md)のイベント式は、引数を含めてコンパイル時に検査します。以下は直接 DOM を操作する API です。
+[外部テンプレート](../language/templates.md)のイベント式は、引数を含めてコンパイル時に検査します。
+
+## BrowserApplication
+
+M26.2.3 の開発 SDK で `@naxus/browser/browser-application` から import し、`App` のコンストラクターで注入します。
+
+```typescript
+import { BrowserApplication } from '@naxus/browser/browser-application';
+import { SearchComponent } from './features/search/search-component.nx';
+
+class App {
+  constructor(private ui: BrowserApplication) {}
+
+  run() {
+    this.ui.mount<SearchComponent>("search");
+    return 0.0;
+  }
+}
+```
+
+- `mount<T>(id)` は直接 import したルートの型 T をコンパイル時に決め、指定した要素の内容を置き換えます。開発版ではアプリごとにルート型を一つ指定し、同じ型を別々の ID にマウントできます。必須入力を持つルートは指定できません。要素が存在しない場合や使用中の ID に再度マウントした場合は例外になります。
+- `run()` が終了しても画面は残ります。`unmount(id)` は対応する画面を子から順に破棄し、ホスト要素を残します。破棄済みの ID には何もしません。再マウント時は新しい画面とスコープを生成します。
+- コンポーネントから直接登録した `Browser.onClick`・`onInput` はそのインスタンスの破棄時に、`@Scoped` サービスからの登録はスコープの破棄時に解除します。同じ実体から同じ要素、イベント、メソッドを再登録しても配信は一度です。App からの登録は画面の破棄後も残ります。
+
+以下は直接 DOM を操作する API です。
 
 ## Browser のメソッド
 

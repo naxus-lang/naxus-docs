@@ -1,6 +1,6 @@
 # 外部テンプレート
 
-Naxus 製開発 SDK の JS アプリケーションで使える機能です。対象は [M26.2.2](../ROADMAP.md#m262-フロントエンドと描画エンジン) の静的検査です。`naxus check` と `naxus build` は同じ検査を行います。現在のビルドにはテンプレートの描画やイベントの登録は含まれません。
+Naxus 製開発 SDK の JS アプリケーションで使える機能です。[M26.2.2 と M26.2.3](../ROADMAP.md#m262-フロントエンドと描画エンジン) では `naxus check` と `naxus build` が同じ検査を行います。明示的に[マウントする画面](#コンポーネントの生成と破棄)には固定 DOM の初期生成とイベント処理を出力します。
 
 ## 検索画面
 
@@ -59,9 +59,71 @@ class SearchComponent {
 
 この例のフィールドは検査対象の型を示します。入力値から検索結果を求める処理は含みません。検索語「京」で2件となる設計上のデータと描画例は[テンプレート IR](../compiler/template-ir.md)を参照してください。
 
+## コンポーネントの生成と破棄
+
+[動作する検索例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/components)は、親と子の宣言、サービス、外部 HTML と寿命の試験を `features/search/` にまとめています。アプリの `App` が [BrowserApplication](../packages/browser.md#browserapplication) をコンストラクターで受け取り、`this.ui.mount<SearchComponent>("search")` で ID が `search` の要素に画面を作ります。
+
+親は `SearchInputComponent` を通常の `.nx` import で直接参照します。子の `selector` は `app-search-input` です。親の `search.html` に同じタグを二つ書くと、二つのインスタンスが作られます。
+
+```html
+<app-search-input [value]="first" (searched)="searchFirst($event)"></app-search-input>
+<app-search-input [value]="second" (searched)="searchSecond($event)"></app-search-input>
+```
+
+子の宣言を抜粋します。
+
+```typescript
+@Component({
+  selector: "app-search-input",
+  templateUrl: "./search-input.html"
+})
+class SearchInputComponent {
+  @Input({ required: true })
+  value: string;
+
+  @Input()
+  disabled: boolean = false;
+
+  @Output()
+  searched: EventEmitter<string> = new EventEmitter<string>();
+
+  draft: string = "";
+
+  onChanges(): void {
+    this.draft = this.value;
+  }
+
+  change(value: string): void {
+    this.draft = value;
+    this.searched.emit(value);
+  }
+}
+```
+
+子の `search-input.html` は各インスタンスの入力要素を参照します。
+
+```html
+<input #keyword [value]="draft" [disabled]="disabled" (input)="change(keyword.value)">
+```
+
+### 入力と通知
+
+- 入力と通知の値には `string`、`int`、`double`、`boolean` を使えます。フィールドは公開し、型を明記します。`private` と再代入は禁止です。
+- `@Input({ required: true })` は親からの指定が必須です。`@Input()` は省略時の初期値を宣言します。`[value]="first"` は親の式を検査し、`value="東京"` は文字列を渡します。暗黙の型変換や同じ入力の二重指定は認めません。
+- `@Output()` の型と初期化式には同じ `EventEmitter<T>` を指定します。`emit(value)` は型が一致する値を一つ受け取り、親に同期通知します。親の `$event` は T です。ハンドラーは同期の `void` メソッドです。通知名に `input` と `click` は使えません。
+- 子は直接 import した宣言から解決します。未解決、候補の重複、自己参照、入力不足は子タグで診断します。未知の入力・通知は名前、型不一致は式または引数、宣言の誤りは該当する `.nx` に報告します。子のタグ内への内容の挿入には対応していません。
+
+### 寿命
+
+親から HTML の記述順で子を生成します。フィールドと [DI の共有範囲](../compiler/dependency-injection.md#ブラウザの画面スコープ)を準備し、通知を接続してから入力を渡します。入力を受け取った場合の `onChanges()`、初回だけの `onInit()`、固定 DOM の初期化とイベント登録が続きます。各フックは任意の引数なし同期メソッドで、戻り値は `void` です。
+
+親のイベント処理が終了すると、その親から子に渡す値を再評価し、入力が変わった子の `onChanges()` を呼びます。現在の描画範囲は固定構造の初期表示です。フィールド変更に伴う汎用的な DOM の再描画、`@if`・`@for` の実行、CSS の適用は含みません。マウントするテンプレートに制御ブロックがあれば診断します。静的検査用の例では引き続きブロックを書けます。
+
+画面を破棄すると、生成の逆順に子を破棄してから親を解放します。各インスタンスは受信を止め、所有する[購読](reactive.md)、親への通知接続とテンプレートのリスナーを解除し、`onDestroy()` を一度だけ実行して DOM を取り除きます。生成途中の失敗でも作成済みの子と登録を解放します。
+
 ## 宣言と名前解決
 
-- `@Component` はクラスに指定します。必須の `templateUrl` は宣言ファイルと同じディレクトリか、その配下の外部 `.html` を相対パスの文字列で指定します。埋め込みの `template`、重複、未知の設定はエラーです。`selector` と `styleUrl` は任意の空でない文字列です。要素の照合や CSS の読み込みは行いません。
+- `@Component` はクラスに指定します。必須の `templateUrl` は宣言ファイルと同じディレクトリか、その配下の外部 `.html` を相対パスの文字列で指定します。埋め込みの `template`、重複、未知の設定はエラーです。`selector` は小文字で始まるハイフン付きの要素名です。子として参照しない場合は省略できます。`scope` は直接 import したスコープのクラスです。`styleUrl` は任意の空でない文字列です。CSS の読み込みは行いません。
 - 画面の値は型を明記したフィールドから参照します。`string`、`int`、`boolean`、`double` と、これらの型または直接 import した構造体を要素とする `List<T>` に対応します。初期値には対応するリテラルまたは `new List<T> {}` を指定できます。`private` フィールドとコンストラクターの注入先はテンプレートの変数に含めません。
 - 最も内側のブロックから外へ行変数と `#名前` の要素参照を探し、続いてクラスのフィールドを探します。`this.query` と書くとクラスのフィールドを直接選びます。要素参照は同じブロックの中で宣言より前からも見えます。
 - 式には変数、フィールド参照、文字列・整数・真偽値のリテラル、同型の値の比較を使用できます。順序比較は数値が対象です。代入、表示式でのメソッド呼び出し、任意の JavaScript は使用できません。
@@ -76,7 +138,7 @@ class SearchComponent {
 | プロパティ | `[value]="query"` | `input`・`textarea`・`select` の `value` は `string`、これらの要素と `button` の `disabled`、`input` の `checked` は `boolean` です。 |
 | イベント | `(input)="search(keyword.value)"` | 同じクラスの同期メソッドを1回呼び出す形で書きます。引数の個数・順序・型が一致し、戻り値は明示した `void` が必要です。 |
 
-対応する要素、属性、プロパティ、イベントは [ブラウザモジュールの定義](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/browser/template.types) に限ります。HTML 全体を受理するパーサーではありません。属性値を引用符で囲み、要素名は小文字で指定します。
+標準の要素、属性、プロパティ、イベントは [ブラウザモジュールの定義](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/browser/template.types) に限ります。HTML 全体を受理するパーサーではありません。属性値を引用符で囲み、要素名は小文字で指定します。
 
 `input` イベントは `input` と `textarea`、`click` は対応する全要素で使用できます。`#keyword` は入力要素を指すので `keyword.value` は `string` です。イベント式の中では `$event.type` も `string` として扱います。`$event` 自体を引数に渡す場合は、イベントに対応する `InputEvent` を `@naxus/browser/input-event` から、または `MouseEvent` を `@naxus/browser/mouse-event` から import します。[Browser API](../packages/browser.md) の `JsHandler` は従来どおり引数なしのメソッド参照を受け取ります。
 
