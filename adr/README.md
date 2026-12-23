@@ -129,7 +129,7 @@ repos:
 - [0084 — Naxus 製コンパイラの自己ビルドと標準版への移行（提案）](compiler/0084-compiler-bootstrap.md)
 - [0085 — 宣言的なビルド設定とパッケージ管理](compiler/0085-build-and-packages.md)
 - [0086 — モノレポ、実行ファイルの分離とリリース識別子（識別子は提案）](compiler/0086-toolchain-and-releases.md)
-- [0087 — JavaScript 出力とブラウザの描画基盤（実装前）](compiler/0087-browser-rendering.md)
+- [0087 — JavaScript 出力とブラウザの描画基盤（M26.1 の実装範囲、M26.2.1 の設計と後続の提案）](compiler/0087-browser-rendering.md)
 
 ### lsp
 
