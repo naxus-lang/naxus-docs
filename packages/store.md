@@ -1,6 +1,6 @@
 # Store と都市検索
 
-M26.2.4 以降の Naxus 製開発 SDK で、[マウントする JS アプリケーション](browser.md#browserapplication)から使えます。[都市検索の例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/store)では、外部 HTML、コンポーネント、状態、試験を `features/search/` に置きます。M26.2.5 から検索語と件数を画面に表示します。都市の ID と名前はブラウザのコンソールで確認します。
+M26.2.4 以降の Naxus 製開発 SDK で、[マウントする JS アプリケーション](browser.md#browserapplication)から使えます。[都市検索の例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/store)では、外部 HTML、コンポーネント、状態、試験を `features/search/` に置きます。M26.2.5 から検索語と件数を画面に表示します。M26.2.6 からは都市名を[キー付き一覧](../language/templates.md#条件分岐と一覧)にも表示します。
 
 ## 依存と共有範囲
 
@@ -104,4 +104,4 @@ class SearchState {
 | 名古屋 | なし | 0 | 1 | 0 | 0 |
 | クリア | 1、2、3 | 3 | 1 | 1 | 1 |
 
-7 回の dispatch に対し、状態の実変更は 6 回です。初回を含む評価は検索語・一覧・件数の順に 7・7・6 回、通知は 7・6・5 回です。件数の通知回数と DOM への書き込み回数は別々に扱います。「東京 → 大阪」では一覧が変化するので件数を再評価し、値が 1 のままなので件数を通知しません。親が検索語を受け取って表示を更新するときも、[件数テキストには書き込みません](../compiler/template-ir.md#固定-dom-の更新処理)。行の照合は後続工程です。
+7 回の dispatch に対し、状態の実変更は 6 回です。初回を含む評価は検索語・一覧・件数の順に 7・7・6 回、通知は 7・6・5 回です。件数の通知回数と DOM への書き込み回数は別々に扱います。「東京 → 大阪」では一覧が変化するので件数を再評価し、値が 1 のままなので件数を通知しません。親が検索語を受け取って表示を更新するときも、[件数テキストには書き込みません](../compiler/template-ir.md#固定-dom-の更新処理)。一覧の親要素を保ち、ID 1 の行を破棄して ID 3 の行を生成します。
