@@ -181,3 +181,25 @@ class SearchInputComponent {
 設定やファイルの指定に誤りがある場合は宣言元の `.nx`、テンプレートの誤りは元の HTML に報告します。解析した版の Unicode スカラー値で開始位置と終端を含まない終了位置を保持します。CLI の行と列は1始まりです。LSP は同じ版のテキストから0始まりの UTF-16 列を計算します。例えば `<p>京𠮷 {{ query }} / {{ qurey }}</p>` の `qurey` は CLI の24列目、LSP の文字オフセット24です。
 
 開発サーバーは HTML の変更も監視します。検査に失敗すると直前の正常な配信内容を維持し、修正後に再検査します。テンプレートの監視用パスはアプリ JS に含めません。
+
+## 双方向入力
+
+M26.2.7 では、書き込み可能なコンポーネントの公開フィールドを次のように結びます。
+
+```html
+<input [(value)]="query">
+<textarea [(value)]="description"></textarea>
+<input type="checkbox" [(checked)]="enabled">
+<select [(value)]="city">
+  <option value="13">東京都</option>
+  <option value="27">大阪府</option>
+</select>
+<app-search-input [(value)]="query"></app-search-input>
+```
+
+- 入力の type を省略した場合と text・search・password、textarea、単一選択の select は string、checkbox は boolean を使います。複数選択、数値への自動変換、ファイル入力には対応しません。
+- 子の `[(x)]` は同型の `@Input() x` と `@Output() xChange` を要求します。子では `<input [value]="value" (valueChange)="change($event)">` として、確定した文字列を同期メソッドで親へ通知できます。既存の `(input)` は生のイベントを扱います。引数なしの `(change)`、`(blur)` ハンドラーも使用できます。
+- 子の Input 自体、行変数、要素参照、プロパティ経由の代入や計算式は書き込み先にできません。一つの入力に同じ値の明示バインディング、更新イベント、フォームコントロールを重複して指定できません。型不一致は値、重複は該当する名前で診断します。
+- 変換中の文字列は DOM だけに残し、通常の外部更新は表示への反映を保留します。入力が変わって確定したら確定値を優先し、元の値に戻った場合は最新のモデルを表示します。同値は通知も再代入もしません。値の差し替え時はフォーカス中のテキスト要素の選択開始・終了・方向を、新しい長さに収まる範囲で復元します。
+
+複数の項目を一緒に検証して送信する方法は [フォームと Store の連携](../packages/forms.md) を参照してください。
