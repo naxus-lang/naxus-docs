@@ -1,8 +1,9 @@
 # 公式パッケージ
 
-M26.1.4 の開発版では全16公式パッケージに `type = "module"` を指定しています。`@naxus/math` は共通配置、`@naxus/browser` は JS 専用、残る14件は Native 向けです。[共通実装とターゲット別実装の選択規則](../adr/compiler/0087-browser-rendering.md#パッケージの種別とターゲット)を参照してください。
+M26.2.4 の開発版では全17公式パッケージに `type = "module"` を指定しています。`@naxus/math` は共通配置、`@naxus/di` はターゲット別、`@naxus/browser` と `@naxus/store` は JS 専用、残る13件は Native 向けです。[共通実装とターゲット別実装の選択規則](../adr/compiler/0087-browser-rendering.md#パッケージの種別とターゲット)を参照してください。
 
 - [ブラウザの DOM とイベント](browser.md)
+- [Store と都市検索](store.md)
 - [HTTP サーバー](http.md)
 - [ファイルとストリーム](io.md)
 - [実行引数とパス](process.md)

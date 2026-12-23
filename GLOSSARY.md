@@ -375,6 +375,10 @@ DB 接続の集合を管理し、必要な期間だけ接続を貸し出して�
 
 SSE は HTTP 応答を通じてサーバーからクライアントへイベントを継続配信する方式。WebSocket は接続を維持して双方からメッセージを送れる通信方式。WebSocketBinary は binaryMessages() が返す各要素の型で、bytes に所有する List<int> を保持する。
 
+## Store（状態管理）
+
+[Store](packages/store.md) は、コンパイル時 DI で指定した State に Action を送り、Selector の現在値を取得・購読する窓口です。Action は操作を表す構造体、State は値とその更新処理を持つクラスです。
+
 ## Selector（状態管理）
 
 Store に保持した状態から画面などで使う値を導出する処理です。

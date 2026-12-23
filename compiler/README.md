@@ -6,6 +6,7 @@
 - [LLVM コード生成](codegen.md)
 - [JavaScript 出力とブラウザの描画基盤（M26）](../adr/compiler/0087-browser-rendering.md)
 - [テンプレート IR と描画（M26.2.1 の設計と変換例）](template-ir.md)
+- [Store の型解決と状態管理](../packages/store.md)
 - [外部テンプレートの構文と型検査（M26.2.2）](../language/templates.md)
 - [コンパイル時 DI](dependency-injection.md)
 - [診断の生成と表示](diagnostics.md)

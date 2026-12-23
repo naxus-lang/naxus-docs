@@ -15,4 +15,5 @@
 - [UTF-8 文字列](strings.md)
 - [構文と宣言](syntax.md)
 - [外部テンプレート](templates.md)
+- [Action、State と Selector](../packages/store.md)
 - [値と数値型](types.md)
