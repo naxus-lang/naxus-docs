@@ -18,3 +18,75 @@ naxus dev
 - JS 応答の `SourceMap` ヘッダーが開発用マップを指します。マップには対応するソースの内容が含まれます。ローカル開発専用です。配信対象は HTML、Debug の `main.mjs`、マップ、再読み込み用スクリプトと更新番号に限定しています。任意の静的ファイルは配信しません。
 
 [開発環境の設計と実装範囲](../adr/compiler/0087-browser-rendering.md#m2615-の実装範囲)
+
+## ブラウザデバッガー
+
+M26.1.6 の Naxus 製開発 SDK（macOS arm64）で、[開発サーバー](#ブラウザ開発サーバー)と同じアプリのディレクトリで起動します。Node.js と MCP は不要です。
+
+```sh
+naxus debug --stdio
+```
+
+1回の起動で開発サーバー、専用の一時プロファイルを使う Chrome、1つのデバッグ対象タブを管理します。開発サーバーのポートは自動選択です。Chrome の実行ファイルは環境変数 `CHROME` で指定できます。`--headless` を追加すると画面を表示しません。
+
+### 操作例
+
+標準入力に UTF-8 の JSON を1行ずつ送ります。標準出力は JSON Lines です。要求には 0～2147483647 の整数 `id` を付け、応答を同じ `id` で照合します。イベントは `event` で区別します。複数操作を同じプロセスに送ってください。
+
+都市検索の例では、`ready` の受信後に次の1行を送ります。
+
+```json
+{"id":1,"command":"break","file":"main.nx","line":10,"column":46}
+```
+
+成功応答を待って入力欄に「京」を入力します。`paused` で `App.render` の停止を確認したら、次の1行を送ります。
+
+```json
+{"id":2,"command":"stepInto"}
+```
+
+次の `paused` で `Search.sum` への移動を確認します。以下の例は配信世代が1、停止番号が2の場合です。実際のイベントに含まれる値を使用します。
+
+```jsonl
+{"id":3,"command":"stack","generation":1,"pauseId":2}
+{"id":4,"command":"variables","frame":0,"pauseId":2}
+{"id":5,"command":"continue","pauseId":2}
+```
+
+再開すると合計が30になります。`{"id":6,"command":"quit"}` または標準入力の EOF で終了します。
+
+### コマンドとイベント
+
+| command | 動作 |
+|---|---|
+| `status` | URL、配信世代、停止番号を返します。実行中の `pauseId` は `null` です。 |
+| `break` | `file` と `line`、任意の `column` を指定します。元の位置は1始まり、列は UTF-16 単位です。ファイル名はマップの `sources` の表記を使います。 |
+| `breakpoints` / `clear` | 一覧を取得するか、整数 `breakpoint` を指定して解除します。 |
+| `pause` / `continue` | 停止を要求するか実行を再開します。実行中の `continue` は実行を維持します。 |
+| `stepInto` / `stepOver` / `stepOut` | 呼び出し先に入る、呼び出しを越える、呼び出し元に戻る操作です。新しい停止は `paused` で確認します。 |
+| `stack` | 停止中のフレームを先頭から返します。対応がない位置や関数名は `null` です。 |
+| `variables` | `frame`（既定値0）の引数と有効なローカル変数を返します。 |
+| `quit` | 専用の子プロセスとパイプを解放し、一時プロファイルを削除します。 |
+
+- `ready` は Chrome が読み込んだアプリとマップが対応した時点で届きます。既に実行済みの初期化処理まで遡りません。入力イベントなど、これから実行される処理に停止位置を設定します。
+- 1つの元位置に複数の生成位置がある場合、生成順に調べ、Chrome の確定位置を同じ対応点へ逆引きできた最初の候補を採用します。応答には `requested`（列省略時は0）と `actual.source`、CDP の0始まりの `actual.generated` を含めます。空行や未対応の列は `unresolved-position` です。
+- `paused` は停止番号、世代、先頭フレームを返します。`pause` などで生成ヘルパー内に停止することもあります。フレーム番号はその停止中だけ有効です。任意の `generation` と `pauseId` を照合し、古い指定には `stale-generation` または `stale-pause` を返します。省略時は現在の状態を対象にします。
+- 再読み込み時は保存した元の位置で再設定し、`ready.breakpoints` に結果を含めます。移動したコードを推測で追跡せず、解決できない要求の `actual` は `null` です。ビルド失敗時は `buildFailed` を通知し、直前の正常版を保持します。停止中にページの再読み込み用スクリプトも止まっている場合は、再開してから更新されます。
+- 操作エラーは `ok:false` と `error` で返します。Chrome の切断は `disconnected`、起動失敗は `error` で通知します。通常終了は0、起動・接続の失敗は1、起動引数の誤りは2です。
+
+### 復元できる名前とスコープ
+
+`search.nx` の5行目、14列目に「京」の入力で停止したときの変数の例です。
+
+```json
+[
+  {"name":"query","type":"string","scope":"parameter","available":true,"value":"京"},
+  {"name":"total","type":"int","scope":"local","available":true,"value":"10"}
+]
+```
+
+- 生成されたメソッドの元のクラス名・メソッド名、引数、`let` のスカラー変数を対応付けます。呼び出し元は別のフレームで取得します。同じ名前を使う別ブロックは宣言とスコープ終了位置で区別し、範囲外の変数と生成専用の一時値を除きます。
+- `int` は符号付き64ビットの精度を保つ10進文字列です。`string`、`boolean`、有限の `double` はそれぞれ JSON の文字列、真偽値、数値です。CDP が特別な数値表現を返す場合はその文字列を使います。
+- 宣言命令で初期化前なら `available:false` と `reason:"uninitialized"` を返します。対応する実行時の値を読めない場合は `reason:"unavailable"` です。最適化や定数化の有無は推定しません。対応する宣言自体が残っていない値、JS に実体がない DI オブジェクト、グローバルやクロージャの復元は対象外です。
+
+[実装範囲と検証方法](../adr/compiler/0087-browser-rendering.md#m2616-の実装範囲)
