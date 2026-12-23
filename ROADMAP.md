@@ -7,7 +7,7 @@
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
 | [フロントエンド](#m262-フロントエンドと描画エンジン) | M26.2.8 ルーティング | M26.2.9 SSR・Hydration 試作 |
-| [Naxus 製 DBMS](#m29-dbms) | M29.1.1 保存形式の比較、大規模復号・混合負荷・同期更新の検証 | M29.1.2 でキー・値の変換、参照の有効期間とコピーを検証 |
+| [Naxus 製 DBMS](#m29-dbms) | M29.1.2 キー・値のメモリ変換と PostgreSQL との相互試験 | M29.1.3 でファイルの新規作成、分割読込、別プロセスの照合を検証 |
 
 M25.5 で Alpha を公開し、M25.6.10 までに[コンパイラの分離](compiler/architecture.md)と[測定基盤の独立](development/benchmarks.md)を実施しました。現行仕様は[機能別索引](README.md)から参照できます。
 
@@ -160,7 +160,9 @@ M29.1.2 の実装に先立ち、PostgreSQL、MySQL、Oracle AI Database Free を
 
 [Naxus Native の復号試験](development/dbms/decode.md)では、PostgreSQL のバイナリ COPY を使って、数値だけを復元する場合、本文の位置も保持する場合、本文までコピーする場合を比較しました。
 
-[大規模復号、混合負荷、同期更新の比較](development/dbms/decisions.md)では、合成行 1,000 万件でも本文のコピーを省くと走査時間が短くなりました。PostgreSQL で本文の配置を変え、DuckDB も含めて 13 条件を測定しました。PostgreSQL、InnoDB、RocksDB では更新の確定単位と書き込み量を調べました。M29.1.2 では入力の境界を検査し、入力の再利用後にも必要な値をコピーする案を検証します。汎用キー・値の変換は未実装です。索引とデータ配置の選定は M29.2 の候補です。
+[大規模復号、混合負荷、同期更新の比較](development/dbms/decisions.md)では、合成行 1,000 万件でも本文のコピーを省くと走査時間が短くなりました。PostgreSQL で本文の配置を変え、DuckDB も含めて 13 条件を測定しました。PostgreSQL、InnoDB、RocksDB では更新の確定単位と書き込み量を調べました。[PostgreSQL との設計比較](development/dbms/postgresql.md)に共通点と未検証の点をまとめました。
+
+M29.1.2 で[バイナリのキーと値のメモリ変換](development/dbms/kv-copy.md)を実装しました。PostgreSQL のバイナリ COPY の 2 列を比較に使い、Debug・Release の双方で 18 組を双方向に照合しました。世代が変わった位置の拒否、選択した値のコピー、未知の API 版と不正入力を拒否した場合の既存状態も検証しました。製品のファイル形式と索引は未決定です。次は M29.1.3 のファイルの作成と読込です。
 
 | 番号 | 対象 | 完了条件 |
 |---|---|---|
