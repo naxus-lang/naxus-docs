@@ -39,7 +39,9 @@ node out/debug/main.mjs
 
 最後のコマンドは生成物の照合用です。JS のビルドに Node.js は不要です。ワークスペースのルートからは `naxus --package demo build` で `.naxus/out/demo/debug/main.mjs` を生成します。`--release` では `release` に出力します。`run` は Native 用、`compile` は従来どおり LLVM IR 用です。
 
-[M26.1.2 の開発版](../adr/compiler/0087-browser-rendering.md#m2612-の実装範囲)では、文字列、`int`、`double`、真偽値のローカル変数と再代入、文字列連結、四則演算、整数の剰余・ビット演算・シフト、比較、`if`、`for`、`console.log` に対応します。状態を持たないメソッドや静的に解決できる DI の呼び出しに対応します。
+[M26.1.2 の開発版](../adr/compiler/0087-browser-rendering.md#m2612-の実装範囲)では、文字列、`int`、`double`、真偽値のローカル変数と再代入、文字列連結、四則演算、整数の剰余・ビット演算・シフト、比較、`if`、`for`、`console.log` に対応します。静的に解決できる DI の呼び出しも使えます。
+
+[M26.1.3 の開発版](../adr/compiler/0087-browser-rendering.md#m2613-の実装範囲)では、複数のファイルを import しても出力はプロファイルごとに一つの `main.mjs` です。アプリで共有するサービスの `int`・`double` フィールドは宣言ごとに一度ゼロで初期化します。依存先に型エラーがあるときは直前の正常な成果物を保持します。
 
 文字列は `length`、`codePointAt`、`substring`、`indexOf`、`contains`、`startsWith`、`endsWith`、`byteOffset`、`scalarIndex` を使えます。例えば `"A𠮷界"` の長さは 3 で、位置 2 の UTF-8 バイトオフセットは 5 です。
 
@@ -48,6 +50,8 @@ node out/debug/main.mjs
 連結に必要な依存は JS では `heap`、Native では `heap` と `runtime` です。`target` を省略すると Native になります。`type` のない既存プロジェクトは入口による判別を維持します。
 
 `type = "module"` のメンバーは、単独の実行ファイルを生成せず利用元から解決します。共通のモジュールは通常のソース配置を使います。[ターゲット別の設定例](../adr/compiler/0087-browser-rendering.md#モジュール)のように表を指定すると、利用元に合う表の `src` を選びます。
+
+モジュール解決時のエラーでは、`check` と `build` に原因となった import の位置と `dependency path: app -> search -> local-files` のような依存経路が表示されます。未導入やロック欠落で該当する import を特定できない場合は、依存を宣言した `naxus.toml` を確認してください。
 
 | 診断 | 確認する箇所 |
 |---|---|
@@ -59,6 +63,7 @@ node out/debug/main.mjs
 | NX2610・NX2611 | 外部依存の導入状態とロックファイル |
 | NX2612 | import の記法、依存宣言、別名 |
 | NX2613・NX2614 | パッケージ内のファイルの存在と参照範囲 |
+| NX2615 | 選択外のターゲット専用ディレクトリを参照していないか。両方で使うソースは共通のディレクトリに置きます。 |
 | NX2620 | `@Requires()` の識別子と、呼び出し先を含む依存制約 |
 
 ## ワークスペース
