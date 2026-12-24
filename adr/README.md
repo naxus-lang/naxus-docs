@@ -146,3 +146,4 @@ repos:
 - [0005 — 非同期 PostgreSQL プール](dbms/0005-async-pool.md)
 - [0006 — 主キー順の行配置と世代別の部分更新（M29.2、提案）](dbms/0006-page-snapshots.md)
 - [0007 — 単一書き手による世代の一括公開と復旧（M29.3、提案）](dbms/0007-transaction-recovery.md)
+- [0008 — 読み取り世代の固定と更新競合の判定（M29.4、提案）](dbms/0008-concurrent-snapshots.md)

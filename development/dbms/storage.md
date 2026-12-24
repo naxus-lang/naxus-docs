@@ -97,6 +97,93 @@
 - 条件を正順と逆順で測り、各条件 2 回の予熱後に 9 回の中央値を正順 / 逆順で示しました。ピーク RSS は `/usr/bin/time -l` を使い、時間とは別に各条件 1 回測りました。RSS のわずかな差の再現性は未確認です。
 - `naxus-dbms` 直下で `python3 -B codec/check_pages.py .work/sdk` と `python3 -B codec/measure_pages.py` を実行します。`codec/out/pages.json` の時間 792 標本、RSS 44 標本と各 64 更新の結果を `python3 -B codec/measure_pages.py --report` で再集計できます。PostgreSQL との交換と操作例は同リポジトリの README にあります。
 
+## 追試　記事の本文を何件まで格納できるか
+
+2026-12-24 に[方式の採用判断](architecture.md)のために、[規模別集計](scale.md#データと計測範囲)と同じ長さの本文で、現行の索引が扱える件数を調べました。キーは 1 から昇順の 8 バイト整数、値は ASCII の `x` を 512 バイトです。キーと本文だけを保存し、公開状態・点数・版は省きます。両製品で論理的に同じバイト列を使用しました。
+
+| 葉の目標 | 1 葉に入る行数 | Naxus で全件照合した件数 | 次の追加 | PostgreSQL 19.0 での同じ境界 |
+|---|---:|---:|---:|---|
+| 4 KiB | 7 | 7,168 | 7,169 件目を拒否 | 7,168 件・7,169 件とも一致 |
+| 8 KiB | 15 | 15,360 | 15,361 件目を拒否 | 15,360 件・15,361 件とも一致 |
+| 16 KiB | 30 | 30,720 | 30,721 件目を拒否 | 30,720 件・30,721 件とも一致 |
+
+葉ごとに固定 21 バイト、各行にキー・値のほか 10 バイトが必要です。この条件の上限は `1,024 × min(128, floor((葉の目標バイト数 − 21) / 530))` 件です。[現行の実装](https://github.com/naxus-lang/naxus-dbms/blob/cd89db9f883bf5c261993b4b8d2f2ca84718c82c/codec/src/kv-pages.nx)では索引が 1,024 葉までで、上限に達すると次の 1 行を格納する葉を追加できません。キーや値の長さ、葉の空きによって実際の件数は変わります。
+
+- **Naxus**　通常の初期取込は最大 256 件・1 MiB です。この制限と索引の上限を分けるため、Python で上限の 1 件手前のファイル群を直接作りました。Native の `page-add` で最後の 1 件を追加して全件を検算し、もう 1 件が終了値 6 で拒否され、新世代が作られず元の全行が残ることを Debug・Release で確認しました。通常取込で上限まで投入できたことを示す試験ではありません。
+- **PostgreSQL**　隔離したコンテナの主キー付き永続表に、同じキーと値を段階的に追加しました。各境界と最後の 100,000 件で、別接続からキー順に取得したバイナリ COPY が参照モデルと全バイト一致しました。最後の出力は 53,000,021 バイトです。100,000 件は今回の確認範囲です。
+- **判断**　単一の索引で記事 10 万件を保持する条件に現行構成は未達です。全葉が満杯と仮定しても 4 KiB では 14,286 葉、16 KiB では 3,334 葉が必要です。索引の上限、取込方法、全体検査の費用を別々に改善する必要があります。投入手順が違うため、ここでは時間の比較を行いません。
+
+<details>
+<summary>件数上限を再確認する手順</summary>
+
+`naxus-dbms` 直下で `python3 -B codec/check_pages.py .work/sdk` を実行し、Debug・Release 版を用意します。次の 2 つのコマンドはそれぞれリポジトリ直下から実行します。
+
+```sh
+cd codec
+python3 -B - <<'PY'
+from pathlib import Path
+from struct import pack as binary
+from tempfile import TemporaryDirectory
+from check_pages import ROOT, BUDGETS, checksum, pack, run, scan, require
+
+def key(i):
+    return i.to_bytes(8, "big")
+
+value = b"x" * 512
+for profile in ("debug", "release"):
+    exe = ROOT / "out" / profile / "kv-copy"
+    for size in BUDGETS:
+        rows = (size - 21) // (8 + 512 + 10)
+        end = rows * 1024
+        with TemporaryDirectory() as tmp:
+            d = Path(tmp)
+            (d / "g1").mkdir()
+            state = {key(i): value for i in range(1, end)}
+            root = bytearray(binary(">IIII", 1, 1, size, 1024))
+            for slot in range(1024):
+                start = slot * rows + 1
+                data = pack([(key(i), value) for i in range(start, min(start + rows, end))])
+                (d / f"g1/p{slot}").write_bytes(data)
+                root.extend(binary(">H8sIHII", 8, key(start), 1, slot, len(data), checksum(data)))
+            (d / "g1/root").write_bytes(root + binary(">I", checksum(root)))
+            (d / "v").write_bytes(value)
+            (d / "k").write_bytes(key(end))
+            run(exe, d, ["page-add", "1", "2", "k", "v"])
+            state[key(end)] = value
+            scan(exe, d, 2, state)
+            (d / "k").write_bytes(key(end+1))
+            run(exe, d, ["page-add", "2", "3", "k", "v"], 6)
+            require(not (d / "g3").exists(), "unexpected generation")
+            scan(exe, d, 2, state)
+            print(profile, size, rows, end, "next refused, scan OK", flush=True)
+PY
+```
+
+PostgreSQL 側は M29.4 の試験用ヘルパーと固定の PostgreSQL 19 イメージを使います。専用コンテナと匿名ボリュームは終了時に削除します。
+
+```sh
+cd transactions
+python3 -B - <<'PY'
+from check_postgres import isolated, ready, sql, require, pack
+
+with isolated() as cid:
+    ready(cid)
+    print(sql(cid, "SHOW server_version; SHOW fsync; SHOW synchronous_commit;").decode())
+    sql(cid, "CREATE TABLE page_limit(k bytea PRIMARY KEY, v bytea NOT NULL)")
+    start = 1
+    for end in (7168, 7169, 15360, 15361, 30720, 30721, 100000):
+        sql(cid, f"""INSERT INTO page_limit
+            SELECT decode(lpad(to_hex(i),16,'0'),'hex'), convert_to(repeat('x',512),'UTF8')
+            FROM generate_series({start},{end}) AS g(i)""")
+        data = sql(cid, "COPY (SELECT k,v FROM page_limit ORDER BY k) TO STDOUT (FORMAT binary)")
+        require(data == pack((i.to_bytes(8,"big"), b"x"*512) for i in range(1,end+1)), end)
+        print(end, len(data), "full COPY OK", flush=True)
+        start = end + 1
+PY
+```
+
+</details>
+
 ## M29.3 への引き継ぎ
 
-M29.2 のコマンドでは、終了値 0 を確認した呼び出し側が世代を指定します。[M29.3 の一括確定と復旧](recovery.md)では、複数の変更をまとめて公開し、処理途中で書き手を強制終了してから別プロセスで検査しました。古い世代の自動回収と、更新中の並行読込は未実装です。
+M29.2 のコマンドでは、終了値 0 を確認した呼び出し側が世代を指定します。[M29.3 の一括確定と復旧](recovery.md)では、複数の変更をまとめて公開し、処理途中で書き手を強制終了してから別プロセスで検査しました。[M29.4](concurrency.md) では更新中の並行読込を検証しました。古い世代の自動回収は未実装です。
