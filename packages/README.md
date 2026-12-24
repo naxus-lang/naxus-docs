@@ -4,6 +4,7 @@ M26.2.9 の開発版では全22公式パッケージに `type = "module"` を指
 
 - [ブラウザの DOM とイベント](browser.md)
 - [Store と都市検索](store.md)
+- [検索、表示設定、コード例の共有範囲](store.md#検索表示設定コード例の共有範囲)
 - [フォームと Store の連携](forms.md)
 - [ブラウザのルーティング](router.md)
 - [初回描画と Platform の試作](router.md#初回描画と-platformm2629-試作)
