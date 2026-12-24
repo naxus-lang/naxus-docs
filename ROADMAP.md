@@ -7,7 +7,7 @@
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
 | [フロントエンド](#m264-性能測定と最適化) | M26.4.1 共通試験 | M26.4.2 ビルドと起動 |
-| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[変更ページの並行書き戻し](development/dbms/background-checkpoint.md)を検証 | 更新と起動の遅延を切り分け、多段索引への統合と M29.5 の記事クエリを検証 |
+| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[多段索引の WAL](development/dbms/tree-wal.md)を検証 | 書き戻し待ちと追記量を減らし、旧版回収との統合と M29.5 の記事クエリを検証 |
 
 M25.5 で Alpha を公開し、M25.6.10 までに[コンパイラの分離](compiler/architecture.md)と[測定基盤の独立](development/benchmarks.md)を実施しました。現行仕様は[機能別索引](README.md)から参照できます。
 
@@ -214,6 +214,8 @@ PostgreSQL 19 の永続表でも同じ 3 操作を実行し、確定前後の強
 [固定長表に WAL と変更ページのバッファを試作](adr/dbms/0015-table-wal.md)し、[PostgreSQL との比較](development/dbms/table-wal.md)を 3 規模で 2 回行いました。公開切替、点数変更、削除で列指向の中央値と p99 が PostgreSQL より短くなりました。行指向では 1,000 万件の p99 に未達条件があります。バッファ上限での停止、範囲検索の負担、再起動のばらつきを改善し、既存の多段索引と並行実行への組み込みを検証します。
 
 [書き戻し中も更新を続ける方式](adr/dbms/0016-background-checkpoint.md)を試作し、[初版と PostgreSQL を含む比較](development/dbms/background-checkpoint.md)を行いました。1,000 万件でデータと索引の変更ページだけを出力すると、対応表を含む累計の出力量が 43.28% 減りました。10 万・100 万件では 1 回の保存に必要な管理情報が増えました。範囲集計はページ単位で読み、書き戻し中の確定と強制終了を検証しました。
+
+[多段主キー索引の WAL](adr/dbms/0017-tree-wal.md)を本文分離・追記型で試作し、[10 万・100 万・1,000 万件で同期公開版と PostgreSQL を再比較](development/dbms/tree-wal.md)しました。3 方式の交互実行では、WAL 版の中央値と p99 が全 9 条件で両者より短くなりました。検算を挟まず連続更新すると、索引読込や書き戻し待ちが長くなりました。1,000 万件で単独実行して検算条件をそろえると挿入 p99 は Naxus 38.732 ms、PostgreSQL 12.057 ms でした。固定長表では元表とキー配列の読み取りが長い更新と復旧の主な要因でした。正式採用は保留します。
 
 <a id="m292-以降の候補"></a>
 <a id="m293-以降の候補"></a>

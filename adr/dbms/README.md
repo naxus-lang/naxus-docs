@@ -17,6 +17,7 @@
 - [0014 — テーブル作成時に行指向か列指向を選ぶ（提案）](0014-table-layout.md)
 - [0015 — 固定長表の WAL と変更ページの書き戻し（提案）](0015-table-wal.md)
 - [0016 — 更新と並行した変更ページの書き戻し（提案）](0016-background-checkpoint.md)
+- [0017 — 多段主キー索引の WAL と並行書き戻し（提案）](0017-tree-wal.md)
 
 [基本設計と採用判断](../../development/dbms/architecture.md)に、各提案の検証結果と PostgreSQL を基準にした正式採用の条件をまとめています。
 
