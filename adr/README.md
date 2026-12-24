@@ -144,3 +144,4 @@ repos:
 - [0003 — Drizzle 型クエリ（パッケージパターン）](dbms/0003-schema-catalog-query-builder.md)
 - [0004 — M19.5 での libpq 直接呼び出し](dbms/0004-direct-libpq.md)
 - [0005 — 非同期 PostgreSQL プール](dbms/0005-async-pool.md)
+- [0006 — 主キー順の行配置と世代別の部分更新（M29.2、提案）](dbms/0006-page-snapshots.md)

@@ -1,7 +1,7 @@
 # 開発と検証
 
 - [性能測定](benchmarks.md)
-- [記事データで調べた DBMS 5 製品の実行方式と性能](dbms/README.md)
+- [Naxus 製 DBMS の検証と既存 5 製品の比較](dbms/README.md)
 - [AI の探索精度と読み込み量](discovery.md)
 - [エコシステム概要](ecosystem.md)
 - [SDK の配布検証](release.md)
