@@ -57,6 +57,57 @@ class AppComponent {}
 
 外枠の外部 HTML に空の `router-outlet` を一つ置きます。固定要素の中に置けます。`@if` や `@for` の内側、子コンポーネント、画面内の入れ子には対応しません。リンクは遷移先の実際の href を持ちます。パラメーターが必要なリンクには、例えば `<a [routerLink]="ArticleRoute" [routerParams]="article">記事</a>` のように構造体型の式を指定します。`article` は `List<ArticleParams>` の行などで使用できます。
 
+## 初回描画と Platform（M26.2.9 試作）
+
+初回の HTML を Native で用意する画面は、機能側の `@Route` に `render` を指定します。省略時は `RenderMode.Client` です。`@Routes`、コンポーネント、App の `mount` はそのまま使います。
+
+```typescript
+import { Route } from '@naxus/router/route';
+import { RenderMode } from '@naxus/router/render-mode';
+import { ArticleParams } from './article-params.nx';
+
+@Route({ path: "/articles/:id", params: ArticleParams, render: RenderMode.Server })
+class ArticleRoute {}
+```
+
+この試作では JS アプリで `naxus check --ssr-source` を実行すると、検査済みの外部 HTML から生成した Naxus のソースが標準出力に出ます。Native アプリにその出力を `server-views.nx` として置き、`ServerViews` を注入します。例えばテンプレートが順に `id: int` と `source: string` を表示する場合、`this.views.renderArticleRoute(id, source)` の結果をマウント先の内側に入れます。引数はテンプレートの初出順です。初期値も HTML に含まれるため、ブラウザに公開できる値だけを渡します。`naxus dev` による自動配信は試作の対象外です。
+
+実行先によって処理を変える場合だけ、次の判定を使います。
+
+```typescript
+import { Platform } from '@naxus/platform/platform';
+
+class Example {
+  report(): void {
+    if (Platform.isServer()) { console.log("server"); }
+    if (Platform.isBrowser()) { console.log("browser"); }
+  }
+}
+```
+
+コンパイラは JS では `isBrowser()` を、Native では App からコンストラクター注入をたどって公式の `ServerRenderer` に到達する場合に `isServer()` を真にします。生成した `ServerViews` を経由する場合も対象です。それ以外の Native では両方とも偽です。両方の分岐を検査したうえで、直接の条件式で不要になる分岐を出力から除きます。出力先に対応しない import を分岐で隠すことはできません。
+
+初回接続でもブラウザ内の遷移でも `isBrowser()` は真です。データを再取得するかは初期データの有無を別に確認して決めます。Native でコンポーネントの `onInit` を実行したり、通信結果を自動で共有したりする機能はありません。
+
+### 本文、検索、コメントの接続
+
+試作の例では、記事画面の外部 HTML に次のように書きます。コメント欄は既存の子コンポーネントです。
+
+```html
+<label>検索 <input [(value)]="query"></label>
+<p>検索語 {{ query }}</p>
+<article>東京から大阪までの旅を紹介します。</article>
+<app-comments></app-comments>
+```
+
+本文は静的に表示し、検索欄は記事画面の生成時に接続します。初回 HTML に含まれる画面の子は、表示領域に入るか、先に操作されたときに接続します。`IntersectionObserver` が使えない場合は一括接続します。接続時期の指定や State の登録を App に書く必要はありません。
+
+コメント欄は `[formGroup]` と `(submit)="save($event)"` を使います。Store を使う場合は `[storeForm]="CommentState.draft"` を加えます。保存メソッドは共通です。待機中は購読を開始せず、接続時に最新の下書きを受け取ります。先に入力した値が HTML の初期値と異なる場合、その欄の編集を優先します。
+
+JS 読み込み前に行われたクリックや送信は記録しません。試作のフォームは読み込み前に外部へ送信されないようにします。JS 読み込み後の接続待ちでは、イベントが対象に届く前に接続して元の操作を処理します。読み込み前からフォーカス中の編集済みコメント欄は、変換途中の可能性があるので確定入力などを待ちます。この間に操作を伴わず `requestSubmit()` だけを呼んでも保存しません。
+
+試作の対象は固定構造、単純な `int`・`string` の表示、テキスト入力、固定リンク、フォームの一部です。子は画面から一段に限り、同一の子の反復、子へのバインディング、`@if`・`@for` などは外部 HTML で診断します。構造不一致は子、画面、外枠のうち照合に失敗した範囲を作り直します。ルートや生成形式が一致しない場合は通常のマウントに戻ります。[接続と復旧の検証](../compiler/template-ir.md#初回-html-の再利用)も参照してください。
+
 ## プログラムからの操作
 
 `Router` を `@naxus/router/router` から import してコンポーネントに注入します。次の例では `ArticleRoute`、`ArticleParams`、`HomeRoute` も直接 import します。

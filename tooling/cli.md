@@ -4,6 +4,10 @@
 
 [ADR 0077](../adr/compiler/0077-mise-project-cli.md) · [ADR 0080](../adr/compiler/0080-hierarchical-manifest.md)
 
+## SSR 用のソース出力（M26.2.9 試作）
+
+JS アプリで `naxus check --ssr-source` を実行すると、[RenderMode.Server を指定したルート](../packages/router.md#初回描画と-platformm2629-試作)の検査済みテンプレートから Native 用の `ServerViews` を生成し、標準出力に Naxus ソースを出力します。対象ルートがない場合はエラーになります。Native 側のビルドと HTML の配信は別の処理です。
+
 ## ブラウザ開発サーバー
 
 M26.1.5 の Naxus 製開発 SDK で、`target = "js"` を指定したアプリのディレクトリに `naxus.toml` と `index.html` を置きます。[ブラウザ API の例](../packages/browser.md)と同じく、HTML は `<script type="module" src="./out/debug/main.mjs"></script>` でアプリを読み込みます。
