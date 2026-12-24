@@ -7,7 +7,7 @@
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
 | [フロントエンド](#m263-開発支援と-ai-デバッグ) | M26.3.4 ブラウザ操作 | M26.4.1 共通試験 |
-| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[公開記事の部分索引](development/dbms/public-index.md)を検証 | 最終書込の停止箇所、WAL 先行同期と復旧、M29.5 の記事クエリを検証 |
+| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[WAL と変更ページ](development/dbms/table-wal.md)を検証 | 書き戻し中の停止と範囲検索を改善し、多段索引との統合と M29.5 の記事クエリを検証 |
 
 M25.5 で Alpha を公開し、M25.6.10 までに[コンパイラの分離](compiler/architecture.md)と[測定基盤の独立](development/benchmarks.md)を実施しました。現行仕様は[機能別索引](README.md)から参照できます。
 
@@ -210,6 +210,8 @@ PostgreSQL 19 の永続表でも同じ 3 操作を実行し、確定前後の強
 [同期前の処理と WAL の追試](development/dbms/latency.md)で全 54 系列を再実行しました。前回の 227.112 ms は同じ挿入では再現せず、1,000 万件の自動回収版で削除に 863.720 ms、従来版で挿入に 307.421 ms を要する取引がありました。再利用を止めるだけでは長い停止を防げません。最終書込の工程を細分化し、WAL を先に同期する方式を比較候補に加えます。
 
 [テーブル作成時に行指向か列指向を選ぶ提案](adr/dbms/0014-table-layout.md)について、[固定長の記事を使った測定](development/dbms/table-layout.md)で、本文の有無と問い合わせごとの違いを検証しました。続いて[公開記事の部分索引と全件走査](development/dbms/public-index.md)を比較し、[公開率の違いと表・索引の同時確定](development/dbms/public-changes.md)を検証しました。多段索引への統合と、同じ表での複数形式の併用は未実装です。
+
+[固定長表に WAL と変更ページのバッファを試作](adr/dbms/0015-table-wal.md)し、[PostgreSQL との比較](development/dbms/table-wal.md)を 3 規模で 2 回行いました。公開切替、点数変更、削除で列指向の中央値と p99 が PostgreSQL より短くなりました。行指向では 1,000 万件の p99 に未達条件があります。バッファ上限での停止、範囲検索の負担、再起動のばらつきを改善し、既存の多段索引と並行実行への組み込みを検証します。
 
 <a id="m292-以降の候補"></a>
 <a id="m293-以降の候補"></a>
