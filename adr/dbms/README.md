@@ -9,6 +9,7 @@
 - [0006 — 主キー順の行配置と世代別の部分更新（M29.2、提案）](0006-page-snapshots.md)
 - [0007 — 単一書き手による世代の一括公開と復旧（M29.3、提案）](0007-transaction-recovery.md)
 - [0008 — 読み取り世代の固定と更新競合の判定（M29.4、提案）](0008-concurrent-snapshots.md)
+- [0009 — 大量取込用の多段主キー索引と末尾追加（提案）](0009-bulk-index.md)
 
 [基本設計と採用判断](../../development/dbms/architecture.md)に、各提案の検証結果と PostgreSQL を基準にした正式採用の条件をまとめています。
 

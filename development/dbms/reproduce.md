@@ -2,6 +2,8 @@
 
 [調査の要点](README.md)・[実測値と計測範囲](measurements.md)・[追加試験のコード](examples.md)
 
+Naxus と PostgreSQL を同じ Mac で実行する試験は、[多段索引と大量取込の再実行手順](bulk.md#再実行手順)を参照してください。
+
 ## 基準となる表を作る
 
 測定基盤は [naxus-dbms の 76063b8](https://github.com/naxus-lang/naxus-dbms/tree/76063b8d3bf70d7ed71eae48faf7c52e806eb34e/benchmarks/) です。Docker Desktop の Linux ARM64、Compose v2 とホストの Python 3.9 以降を使います。2 リポジトリを同じ親ディレクトリに置き、以下はその親から始めます。イメージ、必要な容量、各コマンドの操作は[測定基盤の README](https://github.com/naxus-lang/naxus-dbms/blob/76063b8d3bf70d7ed71eae48faf7c52e806eb34e/benchmarks/README.md)を確認してください。
