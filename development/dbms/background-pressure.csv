@@ -1,0 +1,3 @@
+engine,rows,transactions,frames,peak,checkpoints,pressure,tail_bytes,data_pages,index_pages,after_cut,p99_ms,max_ms
+row,100000,1200,96,96,253,249,92768,17401,3388,3,4.0,4.973
+column,100000,1200,96,96,253,250,92768,17401,3388,3,4.05,15.524

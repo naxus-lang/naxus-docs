@@ -10,6 +10,8 @@
 
 本文の表は再測定の値です。2 回を混ぜず、[初回の時間](wal-times-first.csv)・[初回の保存量](wal-costs-first.csv)・[再測定の時間](wal-times.csv)・[再測定の保存量と復旧](wal-costs.csv)に分けました。
 
+[次の比較](background-checkpoint.md)では、この初版を同じ SDK でビルドして、書き戻し中も更新できる方式と PostgreSQL を同時期に測定しました。
+
 ## 32 件をまとめて同期確定
 
 単位は ms、各欄は **中央値 / p99 / 最大** です。クライアントとの通信を除いた内部時間です。再測定の 1,000 万件では本測定 360 取引のうち、列指向でも 2 取引が自動書き戻しを待ちました。各操作の p99 だけではこの 2 回が見えません。
@@ -154,7 +156,7 @@ Naxus は別スレッドの書き戻し開始から親ディレクトリ同期�
 
 [試作と測定コード（53ba8db）](https://github.com/naxus-lang/naxus-dbms/tree/53ba8db0b81e4013b952393a2a26876efe153ff2/probes/table)
 
-[環境の準備](table-layout.md#再実行手順)に従い、`naxus-dbms` で順に実行します。強制終了試験は専用の一時ディレクトリで行います。比較は一時クラスタと測定用の表を規模ごとに作り直します。
+[環境の準備](table-layout.md#再実行手順)に従い、初版の `naxus-dbms`（`53ba8db`）で順に実行します。強制終了試験は専用の一時ディレクトリで行います。比較は一時クラスタと測定用の表を規模ごとに作り直します。
 
 ```sh
 .work/layout312/bin/python -B probes/table/check.py .work/sdk
