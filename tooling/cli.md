@@ -86,6 +86,8 @@ naxus debug --stdio
 | `stepInto` / `stepOver` / `stepOut` | 呼び出し先に入る、呼び出しを越える、呼び出し元に戻る操作です。新しい停止は `paused` で確認します。 |
 | `stack` | 停止中のフレームを先頭から返します。対応がない位置や関数名は `null` です。 |
 | `variables` | `frame`（既定値0）の引数と有効なローカル変数を返します。 |
+| `components` | `--components` で起動したセッションの親子関係と生成・破棄の進行状況を返します。 |
+| `componentHistory` | 同じページで観測した生成・破棄履歴を `after` と `limit` で取得します。 |
 | `quit` | 専用の子プロセスとパイプを解放し、一時プロファイルを削除します。 |
 
 - `ready` は Chrome が読み込んだアプリとマップが対応した時点で届きます。既に実行済みの初期化処理まで遡りません。入力イベントなど、これから実行される処理に停止位置を設定します。
@@ -93,6 +95,58 @@ naxus debug --stdio
 - `paused` は停止番号、世代、先頭フレームを返します。`pause` などで生成ヘルパー内に停止することもあります。フレーム番号はその停止中だけ有効です。任意の `generation` と `pauseId` を照合し、古い指定には `stale-generation` または `stale-pause` を返します。省略時は現在の状態を対象にします。
 - 再読み込み時は保存した元の位置で再設定し、`ready.breakpoints` に結果を含めます。移動したコードを推測で追跡せず、解決できない要求の `actual` は `null` です。ビルド失敗時は `buildFailed` を通知し、直前の正常版を保持します。停止中にページの再読み込み用スクリプトも止まっている場合は、再開してから更新されます。
 - 操作エラーは `ok:false` と `error` で返します。Chrome の切断は `disconnected`、起動失敗は `error` で通知します。通常終了は0、起動・接続の失敗は1、起動引数の誤りは2です。
+
+### コンポーネントの親子関係と生存期間
+
+M26.3.2 の開発 SDK で、[統合例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/site)のディレクトリから起動します。画面を表示しない場合は `--headless` を併用できます。
+
+```sh
+naxus debug --stdio --components
+```
+
+専用タブの読み込み前から観測します。`ready` はマップとの対応を通知するため、初回描画が途中のこともあります。ホームが表示されたら次の1行を送ります。
+
+```json
+{"id":1,"command":"components"}
+```
+
+応答例の `components` を抜粋します。実際の応答は1行です。
+
+```json
+[
+  {"id":1,"parent":null,"host":"app","declaration":2,"type":"AppComponent","state":"live","sinceMs":17},
+  {"id":2,"parent":1,"host":"app","declaration":26,"type":"AppearanceComponent","state":"live","sinceMs":18},
+  {"id":3,"parent":1,"host":"app","declaration":8,"type":"HomeComponent","state":"live","sinceMs":18},
+  {"id":4,"parent":3,"host":"app","declaration":9,"type":"SearchComponent","state":"live","sinceMs":18},
+  {"id":5,"parent":3,"host":"app","declaration":19,"type":"ExamplesComponent","state":"live","sinceMs":19}
+]
+```
+
+- 応答の `id` は要求番号です。配列内の `id` は同じデバッグセッションの同じ `epoch` 内で再利用しない実体番号です。`declaration` はその実行 JS 内の宣言番号です。同じ型の兄弟や別ホストの実体は個別の番号を持ちます。
+- `host` はマウント先の要素 ID、`parent` は所有するコンポーネントの実体番号です。配列順に意味はありません。分岐や行の内側の子も所有元に結び付けます。DOM だけの行は数えません。キー付き行の子は移動で番号を保ち、削除後の再追加で新しい番号になります。
+- `state` は `creating`、`live`、`destroying` または初期化失敗後の `createFailed` です。解放を終えた実体は一覧から外れます。`sinceMs` と履歴の `ms` はページの時刻原点からの経過ミリ秒です。
+- 実行中も停止中も受信済みの時点を返します。`sequence` がその時点のイベント番号です。大量の変更が進行中の場合は再取得できます。停止中に問い合わせても実行は再開しません。
+
+ホームの初回生成が `sequence:10`、`epoch:1` だった場合、「紹介」を押してから次の1行を送ります。
+
+```json
+{"id":2,"command":"componentHistory","epoch":1,"after":10,"limit":100}
+```
+
+`events` の `seq` 順に、3の破棄開始、5と4の破棄、3の破棄完了、6の生成が届きます。1と2は存続します。ホームに戻ると検索は新しい実体です。
+
+| 履歴の項目 | 意味 |
+|---|---|
+| `event` | `creating` と `created` が生成開始と完了、`destroying` と `destroyed` が破棄開始と完了です。失敗は `createFailed` または `destroyFailed` です。 |
+| `instance` | ツリーの実体番号です。各イベントにも親、ホスト、宣言、型を含めます。 |
+| `oldest` / `latest` | 同じページ内で保持する直近4,096件の先頭番号と最終番号です。初期状態は1と0です。 |
+| `lost` | 指定位置より後で既に保持範囲を外れた件数です。生存一覧は履歴とは独立しています。 |
+
+`after` は取得済みの最後の `seq`（既定値0）です。`limit` は1～1,000件（既定値100）です。範囲外は `invalid-cursor` または `invalid-limit` です。両コマンドで `complete:false` の場合は、通知に欠落や不整合があるか、宣言情報を確認できていません。欠落後は最後に整合した位置で止まるため、ページを再読み込みして観測し直します。
+
+両コマンドで `generation`、`epoch`、`pauseId` を任意に指定できます。再読み込みは同一ビルドでも `epoch` を更新し、一覧と履歴を初期化します。旧ページの破棄を推測で補いません。古い指定は `stale-generation`、`stale-epoch`、`stale-pause` です。正常版が維持されるビルド失敗では番号を保ちます。接続後の準備中は `not-ready`、観測を有効にしていない場合は `components-disabled` です。切断後の再起動は別セッションです。
+
+通常の `naxus dev` のタブには接続しません。専用サーバーは固定文言を変更した場合も全再読み込みします。入力欄の値、State、行のキー、ソースの絶対パスは両コマンドの応答に含めません。[実装と測定](../adr/compiler/0087-browser-rendering.md#m2632-の実装範囲)
 
 ### 復元できる名前とスコープ
 
