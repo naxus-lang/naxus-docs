@@ -2,6 +2,8 @@
 
 2026-12-24　[採用判断](architecture.md)・[設計案](../../adr/dbms/0009-bulk-index.md)・[検証一覧](README.md)・[試行別の集計 CSV](bulk-trials.csv)
 
+**この記事は[初版 `2300583`](https://github.com/naxus-lang/naxus-dbms/tree/2300583ff4773fab4cda47be045a93b5b442487c/bulk)の記録です。** ファイル全体を複製する方式での測定値を残しています。その後の変更と再比較は[末尾追加の改善](append.md)を参照してください。
+
 **昇順の取込は 1,000 万件まで件数条件を満たしました。製品の採用条件である PostgreSQL 同等以上には未達です。** 初期取込と既存の表への末尾追加で結果が分かれました。1,000 万件では初回取込の毎秒処理件数が PostgreSQL の約 5.96 倍でした。一方、同じ表に 1,000 件を追加するのに約 3.63 倍の時間がかかりました。
 
 対象は新しい Native 版 `kv-bulk` です。[M29.4 の取引処理](concurrency.md)は以前の二段索引のままです。この試作が扱うのは新規取込・全件置換・末尾への追加・点検索・範囲検索・走査です。任意位置への挿入、行の変更・削除、条件付き更新はまだ扱えません。
@@ -123,7 +125,7 @@ PostgreSQL には WAL、MVCC、任意順の入力、SQL の処理があります
 
 ## 再実行手順
 
-macOS arm64、APFS、Xcode Command Line Tools、Python 3.9 以降、同じ SDK、ネイティブ版 PostgreSQL 19 の `pg_config` と同じ配布物のサーバー・クライアントを準備します。数十 GB の空きがある環境で `naxus-dbms` 直下から実行します。
+macOS arm64、APFS、Xcode Command Line Tools、Python 3.9 以降、同じ SDK、ネイティブ版 PostgreSQL 19 の `pg_config` と同じ配布物のサーバー・クライアントを準備します。数十 GB の空きがある環境で 初版 `2300583` の `naxus-dbms` 直下から実行します。
 
 ```sh
 python3 -B bulk/build.py .work/sdk

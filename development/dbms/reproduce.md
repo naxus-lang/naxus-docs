@@ -2,7 +2,7 @@
 
 [調査の要点](README.md)・[実測値と計測範囲](measurements.md)・[追加試験のコード](examples.md)
 
-Naxus と PostgreSQL を同じ Mac で実行する試験は、[多段索引と大量取込の再実行手順](bulk.md#再実行手順)を参照してください。
+Naxus と PostgreSQL を同じ Mac で実行する試験は、[初版の多段索引](bulk.md#再実行手順)と[末尾追加の改善後の再実行手順](append.md#再実行手順)を参照してください。
 
 ## 基準となる表を作る
 
