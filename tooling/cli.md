@@ -88,6 +88,9 @@ naxus debug --stdio
 | `variables` | `frame`（既定値0）の引数と有効なローカル変数を返します。 |
 | `components` | `--components` で起動したセッションの親子関係と生成・破棄の進行状況を返します。 |
 | `componentHistory` | 同じページで観測した生成・破棄履歴を `after` と `limit` で取得します。 |
+| `stores` | `--trace-state` の Store 実体と購読先を返します。 |
+| `actionHistory` | Action の結果、Selector の判定、配信と描画予約を返します。 |
+| `traceHistory` | [状態と描画](#状態と描画)の詳細を時系列で返します。 |
 | `quit` | 専用の子プロセスとパイプを解放し、一時プロファイルを削除します。 |
 
 - `ready` は Chrome が読み込んだアプリとマップが対応した時点で届きます。既に実行済みの初期化処理まで遡りません。入力イベントなど、これから実行される処理に停止位置を設定します。
@@ -147,6 +150,66 @@ naxus debug --stdio --components
 両コマンドで `generation`、`epoch`、`pauseId` を任意に指定できます。再読み込みは同一ビルドでも `epoch` を更新し、一覧と履歴を初期化します。旧ページの破棄を推測で補いません。古い指定は `stale-generation`、`stale-epoch`、`stale-pause` です。正常版が維持されるビルド失敗では番号を保ちます。接続後の準備中は `not-ready`、観測を有効にしていない場合は `components-disabled` です。切断後の再起動は別セッションです。
 
 通常の `naxus dev` のタブには接続しません。専用サーバーは固定文言を変更した場合も全再読み込みします。入力欄の値、State、行のキー、ソースの絶対パスは両コマンドの応答に含めません。[実装と測定](../adr/compiler/0087-browser-rendering.md#m2632-の実装範囲)
+
+### 状態と描画
+
+M26.3.3 の開発 SDK で [都市検索](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/store)のディレクトリから次のコマンドを実行します。専用 Chrome がページを読み込む前に Store とコンポーネントの観測を有効にします。画面を表示しない場合は `--headless` を追加します。
+
+```sh
+naxus debug --stdio --trace-state
+```
+
+初回表示後に1行目を送ります。画面の入力欄で「東京」、続いて「大阪」をそれぞれ一度の貼り付けで入力し、2行目を送ります。3行目は2回目の Action が `actionId:2` の場合です。実際の応答の番号を使ってください。
+
+```jsonl
+{"id":1,"command":"stores"}
+{"id":2,"command":"actionHistory","after":0,"limit":10}
+{"id":3,"command":"traceHistory","actionId":2,"epoch":1}
+```
+
+`stores` の各要素には Store の実体番号 `id`、宣言番号 `declaration`、型名 `type`、`scope`（`app` または `scoped`）、所有元のコンポーネント番号 `owner`（アプリ共有では `null`）、実装 `implementation`（`store` または `product`）、確定した変更の回数 `revision`、購読数 `subscriptions` と一覧 `subscribers` が入ります。購読の `instance` は [コンポーネントの実体番号](#コンポーネントの親子関係と生存期間)です。都市検索では親が3件、子が件数を1件購読します。画面スコープを作り直すと同じ型でも別の Store になります。
+
+2回目の `actions` の要素を抜粋します。入力した文字は応答に含みません。
+
+```json
+{
+  "actionId":2,"store":1,"state":"SearchState","type":"SetQuery",
+  "result":"committed","revision":2,"changedFields":["query"],
+  "selectors":[
+    {"name":"keyword","result":"changed"},
+    {"name":"results","result":"changed"},
+    {"name":"count","result":"equal"}
+  ],
+  "deliveries":[
+    {"instance":1,"selector":"keyword","subscriptionId":1},
+    {"instance":1,"selector":"results","subscriptionId":2}
+  ],
+  "flushes":[2],"renderStatus":"finished"
+}
+```
+
+- `actionHistory` は dispatch の開始順です。同期配信からさらに送信した場合は `parentActionId` が外側の Action を指します。`running` は実行中、`delivering` は確定後の配信中です。`committed` は確定、`unchanged` は同値で変更なしです。`actionFailed` と `selectorFailed` は確定前の失敗、`deliveryFailed` は確定後の失敗、`reentrantRejected` は同一 Store への再入拒否です。`deliveries` は配信を開始した個々の購読です。
+- `traceHistory` の `events` では `dispatch`、変更候補 `fieldChanged`、評価開始 `evaluate`、結果 `selector`、確定 `commit`、通知 `notify` を追えます。`selector.result` は初回 `initial`、変化 `changed`、評価したが同値 `equal`、依存入力が変わらず省略 `skipped` を区別します。初回の配信は `initialNotify`、一度だけの読み取りは `snapshot` です。購読開始は `subscribe`、初回失敗は `initialFailed`、解除は `unsubscribe` です。
+- `eventId` はイベント処理、`invalidate` は更新要求、`merged:true` は予約済み、`input` は親から子への変更伝播です。`eventBatch` は同じイベントの更新予約との対応です。同値の Action でもイベントから描画を予約できます。破棄による予約取消は `cancelled`、処理対象になった後の破棄は `skippedView` です。
+- `flushId` は一括描画の単位です。`flush` の後、`render` が対象の処理を、`domWrite` が成功したテキスト・属性・プロパティの書き込みを示します。`source.path` は外部 HTML の相対表記、`offset` は0始まりの Unicode スカラー位置です。`binding` はコンポーネント宣言内の更新箇所です。埋め込みビューの `regionId` は移動で維持されます。`flushed.writes` は動的な値の書き込み数、`structures` は範囲の挿入・移動・削除の回数です。静的な要素の組み立てやブラウザ自身の入力は集計に含みません。伝播や描画の失敗には `propagationFailed`、`renderFailed`、反復上限には `unstable` が残ります。
+- [フォーム](../packages/forms.md)の直接投影 `direct` と部分更新 `patch` には Selector の再実行がありません。部分配信 `patchNotify` や通常の配信中にも同期的に書き込めます。初期化や同期書き込みの `domWrite` では `flushId` がない場合があります。
+- 複数の Action が同じ描画を共有できます。`traceHistory` の `actionId` 指定は、その Action と関連する一括描画の文脈を含みます。個別の書き込みに単一の原因を推定しません。関連する予約が観測されていないときの `renderStatus` は `none`、予約中は `pending`、処理終了は `finished` です。取消や書き込み0件も終了に含みます。
+
+[都市検索の検証例](../packages/store.md#検証例)では「東京 → 大阪」で件数が `equal` となり、件数の通知もテキストの書き込みもありません。「札幌 → 名古屋」では一覧が `equal`、件数は `skipped` です。[統合例](../packages/store.md#検索表示設定コード例の共有範囲)の検索は `keyword` の購読先で実行されます。
+
+#### 履歴の取得と停止中の扱い
+
+観測は受信済みの時点までです。停止中は式の評価やページの再開を行いません。途中までの Action は再開後に同じ位置から読み直せます。`ready` の時点で初期化が終わっているとは限りません。
+
+| コマンド | 保持範囲とカーソル |
+|---|---|
+| `stores` | 現在の実体と購読。応答の `sequence` は詳細履歴の受信位置です。 |
+| `actionHistory` | 直近4,096件。`after` は取得済みの `actionId` です。`firstSeq` は開始イベントの番号、`detailsExpired` は開始位置が詳細履歴から外れたことを示します。 |
+| `traceHistory` | 直近16,384件。`after` は取得済みの `seq` です。`actionId` で絞り込むと、既定の開始位置はその dispatch です。 |
+
+履歴の `limit` は走査する件数で、既定100、最大1,000です。絞り込みで結果が空でも `next` を次の `after` に使い、`latest` まで進めます。`oldest` より前に失われた件数が `lost` です。各履歴と `componentHistory` は独立しています。`complete:false` なら通知欠落、形式・宣言の不整合、観測上限などを検出しています。ページを再読み込みして観測し直してください。
+
+3コマンドとも任意の `generation`、`epoch`、`pauseId` と、既存の世代・停止エラーを共有します。通常の `dev` は標準 HMR、専用の `debug` は全再読み込みです。ビルド失敗時は正常版と履歴を維持し、手動再読み込みを含む新しいページで実体番号と履歴を初期化します。切断後の再起動は新規セッションです。`--components` 単独や観測オフでは `trace-disabled` です。履歴引数のエラーは `invalid-cursor`、`invalid-limit`、`invalid-filter`、`unknown-action`、`expired-action` です。
 
 ### 復元できる名前とスコープ
 
