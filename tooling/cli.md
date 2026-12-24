@@ -41,13 +41,69 @@ naxus dev
 
 ## ブラウザデバッガー
 
-M26.1.6 の Naxus 製開発 SDK（macOS arm64）で、[開発サーバー](#ブラウザ開発サーバー)と同じアプリのディレクトリで起動します。Node.js と MCP は不要です。
+M26.1.6 から使える従来の起動例です。Naxus 製開発 SDK（macOS arm64）で、[開発サーバー](#ブラウザ開発サーバー)と同じアプリのディレクトリで起動します。Node.js と MCP は不要です。
 
 ```sh
 naxus debug --stdio
 ```
 
 1回の起動で開発サーバー、専用の一時プロファイルを使う Chrome、1つのデバッグ対象タブを管理します。開発サーバーのポートは自動選択です。Chrome の実行ファイルは環境変数 `CHROME` で指定できます。`--headless` を追加すると画面を表示しません。
+
+### ブラウザ操作と通信
+
+M26.3.4 の開発 SDK で、`target = "js"` のアプリの `naxus.toml` と `index.html` があるディレクトリから起動します。画面を表示するときは `naxus debug`、表示しないときは `naxus debug --headless` を使います。どちらも標準入出力で操作し、コンポーネントと状態の観測を開始します。通常の `naxus dev` は標準 HMR、デバッガーでは全再読み込みです。
+
+`--stdio` を先頭に指定した従来の起動方法も使えます。この場合は従来どおり `--components`、`--trace-state` で観測範囲を選択し、以下の操作、通信制限と履歴は有効になりません。
+
+#### 都市検索の再現
+
+[都市検索](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/store)で次のコマンドを実行します。
+
+```sh
+naxus debug --headless
+```
+
+同じプロセスに UTF-8 の JSON を1行ずつ送り、各応答を待ちます。以下は `ready` の `generation` と `epoch` がともに1の場合です。先に入力欄の表示を待ち、初回描画の差分を読み捨てます。
+
+```jsonl
+{"id":1,"command":"wait","selector":"#search input","condition":"visible"}
+{"id":2,"command":"diff"}
+{"id":3,"command":"fill","selector":"#search input","text":"東京","generation":1,"epoch":1,"operationId":1}
+{"id":4,"command":"wait","selector":"#search li","condition":"textEquals","text":"東京"}
+{"id":5,"command":"diff"}
+{"id":6,"command":"quit"}
+```
+
+入力の応答は `{"id":3,"ok":true,"operationId":1}`、表示の確認は `{"id":4,"ok":true}` です。操作の応答だけで DOM 反映や通信完了を判断できません。操作中の `paused` や再読み込み後の `ready` も届くため、次の行が直前の要求の応答とは限りません。
+
+| command | 指定と結果 |
+|---|---|
+| `find` / `inspect` | `selector` または `elementId` を指定します。`find` は一致件数を返し、1件なら `result` に `elementId`、`visible`、`enabled`、`editable`、`focused`、該当する場合は `checked` も含めます。`inspect` は1件を要求します。 |
+| `click` | スクロールして中央のヒットテストを確認し、マウスの押下と解放を送ります。 |
+| `fill` | text、search、textarea の内容を選択し、`text` を一括入力します。空文字列は Backspace を使います。 |
+| `press` | `key` に Enter、Tab、Escape、Backspace、ArrowUp、ArrowDown、ArrowLeft、ArrowRight を指定します。 |
+| `select` | 単一選択の select で0始まりの `option` を選びます。変更時に合成した input と change を発火します。 |
+| `compose` / `commit` | CDP による変換途中の `text` と確定文字列を指定します。実機の日本語入力とは区別します。 |
+| `assert` / `wait` | 即時判定または条件待ちです。`timeoutMs` は1～30,000、既定5,000です。 |
+| `cancel` | 保留中の `wait` に `cancelled` を返して終了し、別途 cancel 自身に応答します。 |
+| `reload` | 専用タブを再読み込みします。次の `ready` を待って再検索します。 |
+| `diff` | 前回の diff 以降の Action、動的な DOM 書き込み、通信開始の件数を返し、位置を進めます。初回はページの先頭からです。詳細保持範囲を超えた場合は `history-expired` を返して現在位置に進みます。 |
+| `operationHistory` / `networkHistory` | 受理した変更操作の結果、または Fetch・XHR の履歴を読みます。 |
+
+- セレクターは192文字までのタグ、ID、クラス、子孫、子要素と、type・role・formcontrolname・data-testid の引用符なしの単純な等値指定です。例は `#app input[type=search]` です。複数一致は0始まりの `index` で絞れます。要素参照は同じページで最大256件です。`elementId` には `epoch` が必要です。置換や期限切れは `stale-element`、対象なしは `element-not-found`、複数一致は `ambiguous-element` です。非表示、無効、読み取り専用への入力、中央を覆われた要素の操作を拒否します。
+- 条件は `condition` に attached、absent、visible、hidden、enabled、disabled、focused、checked、unchecked、selected、count、textEquals、http を指定します。selected と count は整数の `expected`、textEquals は `text` と表示の一致を確認します。http は `networkId` と `expected` で完了済みの HTTP ステータスを照合します。例は `{"id":8,"command":"wait","condition":"http","networkId":1,"expected":200,"epoch":1}` です。入力値や不一致の表示文字列は返しません。
+- click、fill、press、select、compose、commit、reload には現在の `generation` と `epoch` に加え、プロセス内で単調増加する1～2147483647の `operationId` が必要です。受理後の再使用は履歴が消えた後も `duplicate-operation` です。要求の `id`、停止の `pauseId`、Store の `actionId`、描画の `flushId` とは別です。変更操作や DOM 検査、条件待ちは同時に1件です。停止中も履歴やスタックを取得でき、別の要求番号で `continue` を送れます。
+- 操作中のページ変更は `navigation` になる場合があります。`operation-unknown` や切断では副作用が発生済みの可能性があります。自動再送せず結果を確認します。結果不明時は再読み込みまで次の変更操作を制限します。別プロセスや再起動をまたぐ重複防止はありません。
+- 操作はプロセスごとに1,024件、通信はページごとに2,048件を保持します。`after` は既定0、`limit` は1～100（既定20）です。`sequence` が今回の最終位置、`latest` が最新位置、`dropped` が指定位置から失われた件数です。通信の `networkId` は開始順です。pending は同じ位置で更新されるので、完了を待つか同じ範囲を読み直します。`previous` は転送元の番号で、0は転送元なしです。
+- 通信はメインフレームの Fetch と XHR が対象です。文書、モジュール読み込み、開発用の `/__naxus/` を除外します。`outcome` は pending、success、http-error、redirect、network-error、cancelled、blocked、unknown です。HTTP 応答後に中止されることもあります。観測開始前や別タブは対象外です。`complete:false` は検出した欠落や不整合を示します。操作前後の件数だけで因果関係を判断しません。
+
+#### 操作の範囲と分離
+
+別のプロセスを起動すると、Chrome の一時プロファイル、開発サーバー、標準入出力、履歴が分かれます。同じアプリを並行して操作する場合は呼び出し側でプロセスを区別します。通常タブの接続やログイン状態の永続化はありません。
+
+専用タブで CDP Fetch が捕捉する要求は開発サーバーの origin に限定します。ローカル試験 API が必要な場合だけ、例えば `naxus debug --headless --api-port 8081` で `http://127.0.0.1:8081/` の Fetch、XHR、プリフライトを許可します。API 側の CORS 設定が必要です。任意 URL への送信、任意 JS 評価、CDP 転送を CLI に公開しません。この制御は別ターゲット、WebSocket などを含む OS 全体の通信隔離を保証しません。信頼するプロジェクトとテスト用データを使ってください。
+
+新しい履歴には入力値、DOM 本文、URL、Cookie、ヘッダー、通信本文、例外本文を記録しません。パスワード、ファイル、ワンタイムコードなどの入力を制限します。既存の `variables`、アプリ自身のログ、呼び出し側の標準入力記録には機密情報が含まれ得ます。資格情報を操作要求に書かないでください。
 
 ### 操作例
 
