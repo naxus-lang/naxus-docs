@@ -7,7 +7,7 @@
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
 | [フロントエンド](#m263-開発支援と-ai-デバッグ) | M26.3.4 ブラウザ操作 | M26.4.1 共通試験 |
-| [Naxus 製 DBMS](#m29-dbms) | [旧版の自動回収と同期・公開時間の再比較](development/dbms/reuse.md) | 回収中の遅延と容量、M29.5 の記事クエリを検証 |
+| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[公開記事の部分索引](development/dbms/public-index.md)を検証 | 最終書込の停止箇所、WAL 先行同期と復旧、M29.5 の記事クエリを検証 |
 
 M25.5 で Alpha を公開し、M25.6.10 までに[コンパイラの分離](compiler/architecture.md)と[測定基盤の独立](development/benchmarks.md)を実施しました。現行仕様は[機能別索引](README.md)から参照できます。
 
@@ -206,6 +206,10 @@ PostgreSQL 19 の永続表でも同じ 3 操作を実行し、確定前後の強
 [本文分離と索引の部分コピー](adr/dbms/0012-split-values.md)を加え、[10 万・100 万・1,000 万件で再比較](development/dbms/spread.md)しました。単発、分散 1,000 件、集中 1,000 件の全 27 条件で内部時間の中央値が PostgreSQL より短くなりました。1,000 万件で連続して分散変更した場合は、挿入と削除の p99 が PostgreSQL を上回りました。
 
 [旧版の自動回収](adr/dbms/0013-reuse.md)を選択できる形式を試作し、[従来版と PostgreSQL を含む 3 方式を再測定](development/dbms/reuse.md)しました。1,000 万件から 5 万件削除した場合の保存量の増加は、従来版 207.28 MiB、自動回収版 116.26 MiB、PostgreSQL 0.17 MiB でした。自動回収版は 10 万件の連続挿入の中央値、1,000 万件の連続挿入の p95・p99 で PostgreSQL を上回る時間がかかり、[正式採用の最低条件](development/dbms/architecture.md)は未達です。空き一覧の部分更新、長い読み取り中の再利用、M29.4 の競合判定との統合と障害時の保証を引き続き検証します。
+
+[同期前の処理と WAL の追試](development/dbms/latency.md)で全 54 系列を再実行しました。前回の 227.112 ms は同じ挿入では再現せず、1,000 万件の自動回収版で削除に 863.720 ms、従来版で挿入に 307.421 ms を要する取引がありました。再利用を止めるだけでは長い停止を防げません。最終書込の工程を細分化し、WAL を先に同期する方式を比較候補に加えます。
+
+[テーブル作成時に行指向か列指向を選ぶ提案](adr/dbms/0014-table-layout.md)について、[固定長の記事を使った測定](development/dbms/table-layout.md)で、本文の有無と問い合わせごとの違いを検証しました。続いて[公開記事の部分索引と全件走査](development/dbms/public-index.md)を比較しました。多段索引への統合と、同じ表での複数形式の併用は未実装です。
 
 <a id="m292-以降の候補"></a>
 <a id="m293-以降の候補"></a>

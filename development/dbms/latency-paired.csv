@@ -1,0 +1,16 @@
+left,right,phase,pairs,left_slower,median_ms,p95_ms,p99_ms,max_ms
+reuse,reuse_wait,total,100,59,0.256,1.361,2.21,7.457
+reuse,reuse_wait,data_sync,100,49,-0.0035,0.39,0.524,0.823
+reuse,reuse_wait,before_flush,100,64,0.133,0.995,1.272,1.286
+append,append_wait,total,100,30,-0.1845,0.336,1.458,9.022
+append,append_wait,data_sync,100,32,-0.022,0.07,2.048,9.216
+append,append_wait,before_flush,100,27,-0.099,0.204,0.402,0.81
+reuse,append,total,100,99,1.2805,2.355,3.046,8.529
+reuse,append,data_sync,100,95,0.9815,1.338,1.606,1.686
+reuse,append,before_flush,100,76,0.254,0.93,1.186,1.373
+reuse_wait,append_wait,total,100,88,0.925,1.883,2.258,2.321
+reuse_wait,append_wait,data_sync,100,96,0.9965,1.261,1.509,1.606
+reuse_wait,append_wait,before_flush,100,39,-0.0845,0.473,0.943,0.985
+reuse_busy,reuse_wait,total,100,76,0.315,1.434,4.756,5.704
+reuse_busy,reuse_wait,data_sync,100,51,0.008,0.398,0.792,5.573
+reuse_busy,reuse_wait,before_flush,100,78,0.254,1.101,3.21,3.76
