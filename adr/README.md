@@ -149,3 +149,4 @@ repos:
 - [0008 — 読み取り世代の固定と更新競合の判定（M29.4、提案）](dbms/0008-concurrent-snapshots.md)
 - [0009 — 大量取込用の多段主キー索引と末尾追加（提案）](dbms/0009-bulk-index.md)
 - [0010 — 末尾への追記と確定位置の公開（提案）](dbms/0010-append-publication.md)
+- [0011 — 多段主キー索引での任意位置の挿入・更新・削除（提案）](dbms/0011-index-edits.md)

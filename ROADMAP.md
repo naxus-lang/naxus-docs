@@ -7,7 +7,7 @@
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
 | [フロントエンド](#m263-開発支援と-ai-デバッグ) | M26.3.1 固定文言の HMR | M26.3.2 コンポーネント |
-| [Naxus 製 DBMS](#m29-dbms) | [末尾追加の改善と 1,000 万件までの再比較](development/dbms/append.md) | 多段索引の更新・旧版回収と M29.5 の記事クエリを検証 |
+| [Naxus 製 DBMS](#m29-dbms) | [任意位置の挿入・更新・削除と PostgreSQL の比較](development/dbms/edits.md) | 分散書込の改善、旧版回収、M29.5 の記事クエリを検証 |
 
 M25.5 で Alpha を公開し、M25.6.10 までに[コンパイラの分離](compiler/architecture.md)と[測定基盤の独立](development/benchmarks.md)を実施しました。現行仕様は[機能別索引](README.md)から参照できます。
 
@@ -199,7 +199,9 @@ PostgreSQL 19 の永続表でも同じ 3 操作を実行し、確定前後の強
 
 [二段索引の上限](development/dbms/storage.md#追試記事の本文を何件まで格納できるか)を受け、[大量取込用の多段索引](adr/dbms/0009-bulk-index.md)を別の Native 実装で試しました。[同じ Mac・同じ入力の PostgreSQL 19 との比較](development/dbms/bulk.md)では、10 万・100 万・1,000 万件を保存し、再読込と 1,000 件の末尾追加後に全件が一致しました。初版は 100 万件・1,000 万件への末尾追加が PostgreSQL より遅くなりました。
 
-[確定位置を切り替える方式](adr/dbms/0010-append-publication.md)に変更し、[同じ 3 規模で再比較](development/dbms/append.md)しました。1,000 件を末尾追加する時間は計 12 組すべてで PostgreSQL より短くなりました。[製品の正式採用](development/dbms/architecture.md)に向けて、旧ノードの回収、M29.4 の更新機能との統合、任意位置の変更・削除、復旧を検証します。
+[確定位置を切り替える方式](adr/dbms/0010-append-publication.md)に変更し、[同じ 3 規模で再比較](development/dbms/append.md)しました。1,000 件を末尾追加する時間は計 12 組すべてで PostgreSQL より短くなりました。
+
+[多段索引での任意位置の変更](adr/dbms/0011-index-edits.md)を試作し、[挿入・更新・削除](development/dbms/edits.md)を 1 件、分散した 1,000 件、集中した 1,000 件に分けて比較しました。表全体に散らばる挿入などに遅い条件があり、[正式採用の最低条件](development/dbms/architecture.md)には届いていません。変更時の読込量と追記量の削減、旧ノード回収、M29.4 の競合判定との統合と復旧を検証します。
 
 <a id="m292-以降の候補"></a>
 <a id="m293-以降の候補"></a>
