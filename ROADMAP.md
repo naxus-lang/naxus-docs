@@ -7,7 +7,7 @@
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
 | [フロントエンド](#m265-web-とデスクトップの共通-ui-ir) | [M26.4 性能測定と最適化](#m264-性能測定と最適化)（開発版）、[M26.5.1 共通 UI IR の設計](adr/compiler/0088-common-ui-ir.md) | M26.5.2 共通 UI IR の抽出と Web の回帰検証（開発版、性能に再確認項目あり） |
-| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[本体同期と空きの集約](development/dbms/compact-wal.md)・[連続更新](development/dbms/elastic-wal.md)・[連続挿入](development/dbms/ingest.md)・[更新と WAL 追記](development/dbms/update.md)を検証 | 同期中の読取遅延、継続負荷下の容量、M29.5 の記事クエリを検証 |
+| [Naxus 製 DBMS](#m29-dbms) | M29.5 [記事の型とクエリ](development/dbms/articles.md)の試作・[性能検証](development/dbms/article-demand.md) | M29.6 サーバーと Naxus クライアント。M29.5 の追加性能検証は休止し、正式採用は保留 |
 | [Naxus IDE](#m30-naxus-ide) | [Focus・Air](design/m30-focus-air.md)・[M30.1.1 操作比較と画面案](design/m30-operations.md)・[M30.1.2 画面試作](design/m30-operations.md#5-m3012-の試作結果)・エクスプローラー案 | 一時停止。再開時は M30.1.3 で初期 4 領域のレビューと介入を検証 |
 | [デスクトップアプリ開発基盤](#m31-デスクトップアプリ開発基盤) | [macOS での起動・描画の予備試験](#m31-デスクトップアプリ開発基盤) | M31.1 イベント処理と終了経路の検証、M31.1.1 は M26.5.2 と M31.1 の成果で[都市検索を実証](adr/compiler/0088-common-ui-ir.md#phase-1-macos-標準部品で都市検索を動かす) |
 
@@ -258,7 +258,15 @@ PostgreSQL 19 の永続表でも同じ 3 操作を実行し、確定前後の強
 <a id="m294-以降の候補"></a>
 ### M29.5 以降の候補
 
-M29.5 では、記事を使ってデータ型、制約、クエリと実行計画を検証します。各段階で前段の試験を継続します。キーと本文だけの昇順取込で確認した規模を、公開状態や点数を持つ記事の混在負荷でも確認します。
+M29.5 の記事操作と実行計画の照合を終え、M29.6 の接続・認証・権限・中断と切断時の結果判定へ進みます。性能比較は回帰試験として維持します。PostgreSQL と同等以上という正式採用条件は変更しません。
+
+M29.5 の[検索済み範囲の本文保持](development/dbms/article-demand.md)では、全件事前読込を省き、初期配置と検索範囲の重複を分けて比較しました。正式採用は保留です。
+
+M29.5 の[公開記事の検索 p99](development/dbms/article-read.md)は、確定済みの値を読取接続で参照する方式を試しました。書き込みを含む PostgreSQL との全指標の同等性は未達です。
+
+M29.5 の[確定世代の接続間共有とバックグラウンド書き戻し](development/dbms/article-background.md)では、試験用の常駐プロセスに複数の読取接続を設け、強制終了後の再生と操作別の p99 を確認しました。正式採用は保留しています。
+
+M29.5 では、[記事の型・制約と実行計画](development/dbms/articles.md)を試作しました。macOS で 10 万・100 万・1,000 万件の登録、混在取引と条件検索を実行し、同一世代の全件走査と主キー範囲検索、PostgreSQL で結果と順序が一致しました。[常駐接続での混在負荷・復旧](development/dbms/article-soak.md)では取引・検索の中央値が PostgreSQL より長く、正式採用は保留します。[公開記事の部分索引](development/dbms/article-index.md)を追加し、本文取得前の絞り込みと、挿入・更新・削除への影響を確認しました。続いて[操作別の索引差分更新と p99 の内訳](development/dbms/article-delta.md)を検証しました。[同期時間の対照試験](development/dbms/article-sync.md)では、保存先と実行順を入れ替えて比較しました。[明示取引の確定処理](development/dbms/article-commit.md)では、各操作が索引を更新し、取引全体で公開と WAL 回収まで待つ条件を保って 3 案を比較しました。[管理ファイルを 2 世代で再利用する試作](development/dbms/article-head.md)では、更新 p99 の内訳と書き込み途中の停止からの復旧を検証しました。
 
 | 番号 | 対象 | 完了条件 |
 |---|---|---|

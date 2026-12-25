@@ -1,0 +1,9 @@
+epoch,arm,transactions,pending,restart_to_read_ms
+1,background,1023,63,4.610666
+1,pg,1023,,76.267292
+2,pg,1023,,75.497292
+2,background,1023,63,4.068917
+3,background,1023,63,4.322708
+3,pg,1023,,75.34225
+4,pg,1023,,76.65825
+4,background,1023,63,3.719

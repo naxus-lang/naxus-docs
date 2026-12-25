@@ -1,0 +1,10 @@
+arm,workload,rows,subset,count,elapsed_us,accept_us,index_us,body_us,compute_us,reply_us,index_calls,body_calls,accept_majority,before_poll_us,before_poll_majority,fetch_majority
+before-warm,concurrent,100000,all,24000,28.75,17.584,0.0,0.0,1.917,5.125,0.0,0.0,15558,15.292,13299,10
+before-warm,concurrent,100000,p99,1,87.958,22.0,0.0,0.833,13.333,51.792,0.0,1.0,0,0.0,0,0
+before-warm,concurrent,100000,tail,240,115.396,91.0625,0.0,0.0,2.375,9.854,0.0,0.0,213,88.6665,206,6
+before-warm,range,100000,all,3816,12.0,3.333,0.0,0.584,3.3745,4.458,0.0,1.0,4,0.0,0,17
+before-warm,range,100000,p99,1,21.625,4.833,0.0,0.667,5.417,10.708,0.0,1.0,0,0.0,0,0
+before-warm,range,100000,tail,38,41.3125,3.625,0.0,5.5625,3.646,5.125,0.0,1.0,1,0.0,0,17
+before-warm,range,10000000,all,3816,12.459,3.375,0.0,0.916,3.501,4.417,0.0,1.0,1,0.0,0,2
+before-warm,range,10000000,p99,1,19.667,6.875,0.0,1.166,3.751,7.875,0.0,1.0,0,0.0,0,0
+before-warm,range,10000000,tail,38,23.583,4.5,0.0,1.0625,4.104,9.125,0.0,1.0,1,0.0,0,2
