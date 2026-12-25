@@ -130,6 +130,7 @@ repos:
 - [0085 — 宣言的なビルド設定とパッケージ管理](compiler/0085-build-and-packages.md)
 - [0086 — モノレポ、実行ファイルの分離とリリース識別子（識別子は提案）](compiler/0086-toolchain-and-releases.md)
 - [0087 — JavaScript 出力とブラウザの描画基盤（M26.1 の実装範囲、M26.2.1 の設計と後続の提案）](compiler/0087-browser-rendering.md)
+- [0088 — Web とデスクトップの共通 UI IR（M26.5.1 設計完了、実装前）](compiler/0088-common-ui-ir.md)
 
 ### lsp
 

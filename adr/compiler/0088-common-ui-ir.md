@@ -1,0 +1,529 @@
+# Web とデスクトップの共通 UI IR
+
+Status: Proposed
+
+[M26.5.1](../../ROADMAP.md#m265-web-とデスクトップの共通-ui-ir) の設計レビューは 2026-12-25 に完了しました。同じ .nx と .html から、Web では直接 DOM を更新するコードを、Desktop では OS の部品や独自描画を使う Native コードを生成する方針です。コンパイル時の共通 UI IR、HTML 要素・属性情報、描画先固有の情報を分け、アプリの状態やイベントの意味を維持したまま実装を交換できるようにします。
+
+**実装状況**　M26.5.2 の抽出と Web 回帰検証は未着手です。[ADR の同期規則](../common/0002-adr-and-implementation-sync.md)に従い、実装前の本 ADR は Proposed とします。[ADR 0087](0087-browser-rendering.md#テンプレートと直接-dom-更新) に記録した Web の描画設計を引き継ぎます。現行経路の参照点は M26.4.4 完了時の [naxus `fad427f`](https://github.com/naxus-lang/naxus/commit/fad427f16dfd997b64061049f86eed6b378648fd) と [naxus-benchmarks `ad15efe`](https://github.com/naxus-lang/naxus-benchmarks/commit/ad15efe846b335412589194502016295bc0f114c) です。
+
+## 初期構想と最終構想
+
+**初期構想**　Apple Silicon Mac で、Web と同じ親子コンポーネント、状態、外部 HTML から都市検索を動かします。macOS の標準部品と標準配置を使い、JavaScript・WebView は組み込みません。入力、通知、行の同一性、購読解除を Web と比較できる最初の実装を残します。
+
+**最終構想**　Naxus が HTML・CSS の対応範囲を定め、スタイル、配置、文字編集、イベント、描画を自ら制御するレンダリングエンジンを持ちます。macOS・Windows・Linux でアプリとエンジンを共有し、ウィンドウ、IME、フォント、表示面などの差を OS 別アダプターに閉じます。標準部品や外部ライブラリは、必要な機能と置換後の検証結果に応じて一つずつ交換できます。ブラウザ全体との完全互換は初期目標に含めません。
+
+**全段階で維持する境界**　共通 UI IR はコンパイル時に Web と Desktop の両生成器が読む検査結果です。Web は直接 DOM 更新と対応する Server ルートの初期 HTML 生成を続けます。Desktop は生成した Native コードで実体を管理します。実行時に汎用の式評価器や共通の仮想 DOM を配布しません。利用者の .nx・.html に OS の型や描画ライブラリの呼び出しを加えません。
+
+[Phase 1](#phase-1-macos-標準部品で都市検索を動かす) → [Phase 2](#phase-2-標準入力と独自描画を組み合わせる) → [Phase 3](#phase-3-css-とレイアウトを-naxus-側へ移す) → [Phase 4](#phase-4-文字編集とイベント配送を-naxus-側へ移す) → [Phase 5](#phase-5-os-別の接続を分離して複数-os-へ展開する) ｜ [工程表との対応](#工程表との対応)
+
+## 現行経路と制約
+
+[ドライバー](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/driver/front-end.nx)の検査経路（173–219 行）です。下の二つの出力は同じ要求内の ViewPlan を読みます。
+
+~~~text
+SourceGraph + 設定 → ViewPlan を作成 → JS 設定・platform 解決・依存制約収集
+  → Templates.check
+      @Component の宣言・入出力を登録 → ルート表
+      → 外部 HTML ごとに TemplateParser → TemplateTree
+        → TemplateChecker + TemplateExpressions + BrowserTypes
+        → ViewPlan.save（parts と uses）
+      → ViewScopes.check（mount、ルート、子への到達、スコープ）
+  → analysis.check（.nx）→ effects.check → 必要時に定数分岐を畳む
+  → Server ルートあり → HtmlViews.emit → fragment（画面と外枠）
+                         → 描画用 .nx ソース、ルート版を graph に記録
+  → editor 等の早期終了を除き、JS 対象 → JsEmitter.emit
+      → JsReachability → JsViews.emit / dom / expr → JS と位置対応
+      → ブラウザで mount または既存 DOM に接続 → 直接更新・破棄
+~~~
+
+- [Templates](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/template/templates.nx) は現在 JS 以外の Component を拒否します。styleUrl は文字列検査までです。[パーサー](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/template/template-parser.nx)は固定文字、要素、属性、参照、イベント、ブロックを所有者付きの順序列にします。[検査器](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/template/template-checker.nx)は直接 import した子と通常要素を区別し、[ブラウザ定義](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/template/browser-types.nx)と template.types から属性・プロパティ・イベント型を引きます。[式検査](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/template/template-expressions.nx)には入力要素や MouseEvent の知識もあります。
+- [ViewPlan](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/template/view-plan.nx) は宣言、ViewBinding（型・必須・Output）、ルート、到達集合、Selector 順も持ちます。ViewPart は file、html、局所 index、owner、child、kind、名前・値、uses の半開区間を持ちます。**start は元の p.value** です。TemplatePart の名前範囲や要素全体の範囲はそのまま残りません。TemplateUse は開始・終了、参照先ファイルと宣言、型名を持ちます。演算子や組み込みに負の参照もあり、完成した式木とは異なります。
+- [JS 生成](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/codegen/js/js-views.nx)は use の範囲から原文を切り出し、フィールド、行、要素、構造体の格納位置を解決します。イベントの最後の use は呼び出すメソッドです。[到達性解析](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/codegen/js/js-reachability.nx)もこの並びに依存し、フック、子の入出力、Store 連携先も残します。
+- [初期 HTML 生成](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/codegen/html/html-views.nx)は Server ルート用メソッドを生成します。対応する単一フィールドの文字列は文脈別にエスケープし、整数は十進化します。イベントの登録は JS 側です。テキスト境界、ノード番号、初期値、ルート版を接続側と共有します。[テンプレート IR の設計例](../../compiler/template-ir.md)にある分岐・行の HTML 展開は現行試作の対象外です。**都市検索は通常の mount で、SSR の成功例には使えません。**
+
+## 共通部分と描画先の境界
+
+| 項目 | 共通の検査結果・守る意味 | Web | macOS 実証 |
+|---|---|---|---|
+| 起動・解決 | ルートの型、子、DI スコープ、到達する宣言 | main.nx の BrowserApplication.mount、ルート表 | 別の入口で同じ SearchComponent を M31.1 のウィンドウへ接続 |
+| 構造 | 親と兄弟順、固定文、見出し・ラベル・段落・一覧の役割、動的範囲 | 元のタグ、空白、属性、子ホスト、範囲境界を維持 | OS 標準配置で見出し、ラベル付き入力、テキスト、リスト、ボタンへ変換。整形用空白だけを配置から除外 |
+| 値 | 型付き読出し、補間、Input、Output、呼出先、比較、キー | DOM プロパティと属性を区別、構造体の JS 配置、直接書込み | 文字列と整数を Native の値で渡し、部品の現在値と比較 |
+| 入力 | 文字編集時の現在値、ボタン作動、同期通知 | 生の input、click、同値書込みの抑止。確定入力は別経路 | ホストの編集通知とボタン action、選択・変換中の文字を保護 |
+| 状態・寿命 | Action、Selector 依存順、購読所有者、行の同一性、取消 | JS Store、マイクロタスク、DOM 移動・解除 | Native Store、UI スレッドの次の更新機会、部品とコールバックの解放 |
+| Web 専用機能 | 元の指定への参照と位置 | SSR、Hydration、フォーム、ルーター、HMR、Source Map、観測 | 意味を実装できない指定は位置付きエラー |
+| CSS | 当面は構造とスタイルを分離 | ブラウザが処理 | M31.1.1 は OS 標準。M31.4.1 から段階対応 |
+
+### Native の外部ライブラリを交換する境界
+
+Naxus がコンポーネントの状態、実体の識別、イベント順、購読の寿命を管理します。外部ライブラリは担当する処理ごとにアダプターを介して呼びます。アプリの公開 API、共通 IR、保存する状態にライブラリ固有の型、ポインター、列挙値を露出させません。Web の直接 DOM 更新と初期 HTML 生成はこの Native 用の経路を通りません。
+
+| 担当 | Naxus 側で決める入出力 | アダプター内に閉じるもの |
+|---|---|---|
+| CSS 解析・スタイル解決 | 指定と元位置から、対応するスタイル値または診断を返します | パーサー固有の構文木、セレクターの内部表現 |
+| レイアウト | 利用可能な寸法、スタイル、内容の計測結果から、実体ごとの配置と表示範囲を論理座標で返します | 計算用ツリー、キャッシュ、ライブラリの節点番号 |
+| 文字計測・UI 描画 | 文字列と幅から改行・寸法・選択位置を求め、配置結果から標準部品を更新するか描画命令を作ります | フォント参照、字形、標準部品への変換 |
+| GPU 描画基盤 | 描画先、描画領域、使用する資源と命令を受け取り、処理の完了を通知します | GPU 固有の描画面、バッファ、テクスチャ、同期処理 |
+| OS 連携 | 表示領域、入力、フォーカス、画面の状態変化を通知し、部品の役割・ラベル・操作を OS に渡します | ウィンドウ、標準部品、IME、イベントループ、アクセシビリティ API |
+
+M31.1.1 では一つの AppKit アダプターが標準部品の計測・配置・描画をまとめて担当できます。表の責務ごとに最初から独立したエンジンを作る必要はありません。独自描画を追加するときも、文字の計測と描画で同じ改行・文字位置を使い、入力位置とのずれを防ぎます。
+
+実装はビルド時に選びます。例えば配置計算だけを外部ライブラリから自前の処理へ移す場合、変更箇所は配置アダプターとそのビルド設定です。実行中の交換や汎用プラグイン ABI は設けません。対象の実装が必要な機能を持たない場合は元の指定に診断を出します。
+
+OS 部品や GPU 資源は作成したアダプターが解放します。呼び出し中だけ借りた文字列や配列を後で使う場合は、受け手がコピーまたは明示的に保持します。破棄時は先にイベントの配送を止め、処理中の描画が参照する資源は完了後に解放します。
+
+### HTML・CSS から独立した GPU 描画基盤
+
+GPU 描画基盤は HTML・CSS、共通 UI IR、コンポーネントの更新処理に依存させません。Native UI はこの基盤の利用者の一つです。依存の向きは次のとおりです。
+
+~~~text
+コンパイル時  共通 UI IR → Desktop Backend → Native コード
+実行時        Native コード → Desktop UI Runtime → 標準部品
+                              └→ UI 描画命令 → Naxus Graphics → OS 別の描画実装
+              独立した 2D 描画例 ──────────────→ Naxus Graphics → OS 別の描画実装
+~~~
+
+UI 側で要素の位置や色を解決し、GPU 側にはタグ名、CSS の指定、節点 ID を渡しません。描画先はウィンドウ全体、指定領域、画面外の画像を扱えるようにします。将来は 3D の描画結果に UI を重ねる構成と、UI 内の一領域に 3D を表示する構成の両方を想定します。共通 UI IR にカメラやメッシュの記法は追加しません。
+
+フレームの開始はホストが管理します。UI の変更時だけ描く場合と、独自の描画処理が連続してフレームを要求する場合を分け、毎フレームの Store 更新やレイアウト再計算を前提にしません。表示領域の変更や終了時には旧描画先への新規送信を止め、送信済みの処理が終わってから旧資源を解放します。
+
+[M31.2](../../ROADMAP.md#m311-から-m317-までの基本機能) では HTML・CSS と UI ランタイムを組み込まない小さな 2D 描画例で、描画・サイズ変更・終了時の解放を確認します。M31.1.1 の都市検索は引き続き OS 標準部品で実証できます。3D 用の描画方式や公開 API は将来の具体的な用途に合わせて決めます。ゲームエンジンの開発は今回の対象外です。
+
+### 将来のスマホ対応に備える範囲
+
+共通 IR にマウス、固定ウィンドウ、常時実行を前提とする操作を持ち込みません。iOS・Android の生成器や専用構文は今回追加しません。
+
+- **操作**　通常ボタンの (click) は意味としての作動を表します。Web は既存の click を維持し、将来のスマホではタップや支援機能からの作動を同じハンドラーへ一度だけ送ります。マウス座標、ホバー、複数指の操作は必要になった時点で対象別に定義します。
+- **入力**　モデル値、編集中の文字列、選択・変換範囲を区別します。物理キーの有無に依存せず、OS から受けた編集と確定・取消を扱います。編集状態は入力部品の実体に属し、Store への通知はバインディングの意味に従います。
+- **配置**　画面ごとの利用可能な幅・高さ、表示倍率、端の余白、ソフトウェアキーボードで隠れる範囲をホストから受け取れるようにします。回転や分割表示による再配置だけで Store や入力部品を作り直しません。
+- **寿命**　アプリ、表示中の画面、コンポーネントの寿命を分けます。画面の休止中は描画予約を抑え、同じ実体の復帰時は最新状態を反映して購読の重複を防ぎます。終了後の再起動では新しい実体を作ります。復元対象や永続化の方法は将来決めます。
+
+### 表現と変換
+
+1. 構文から検査する時点で、元ファイル・版・全体・名前・値・部分式の範囲を確保します。検査器が識別した式の種類をその場で記録し、原文や生成 JS の再解析を避けます。部品の公開型とイベント型を問い合わせる窓口を分け、Web は現行スキーマを引き続き使います。Native は対応するタグと操作の明示表を使います。
+2. 共通 IR は要求内の表を参照します。節点 ID はコンポーネント宣言とテンプレート局所番号の組です。親 ID、ソース順、範囲所有者、式 ID を持ちます。式は種別、結果型、宣言 ID または局所参照 ID、順序付き引数、位置を持ちます。型検査済みのメソッド本体と Selector 依存表は参照で共有します。JS の短縮番号や文字列化したメソッド名を共通 ID にしません。
+3. 同じ節点 ID で次の三つを関連付けます。属性名を保存することと、各描画先でその属性の意味に対応することは別々に判定します。全指定について、共通操作への変換、対象別処理、元位置でのエラーのいずれかを決めます。全体の検査に成功してから生成し、描画先固有の式参照もその対象の到達性に含めます。
+
+| コンパイル時の情報 | 保持する内容 | 利用先 |
+|---|---|---|
+| 共通 UI IR | 宣言、要素の役割、親・兄弟順、型付き式、入出力、更新先、イベント、分岐・反復、キー、所有者、寿命、元位置 | Web と Desktop の生成器。スコープ、Action、Selector の検査結果を参照します。 |
+| HTML 要素・属性情報 | 元のタグ、id、class、固定属性、動的属性の式 ID、空白とソース範囲。親子・兄弟は IR の節点を参照 | Web の DOM と初期 HTML、Desktop の部品選択と将来の CSS 照合に使います。 |
+| 描画先固有の情報 | Web の DOM API、イベント型、接続用の境界や番号、Desktop の対応部品・操作への変換と診断位置 | 選択した生成器が処理します。ライブラリのハンドルは実行時のアダプターが所有します。 |
+
+例えば、検査時には `@for` に `li` の宣言が一つあります。実行時の Desktop には東京・京都・大阪の三つの行実体ができ、それぞれが同じ宣言を参照します。反復実体とキーで行を探し、破棄後の再生成は新しい世代とします。DOM ノード、Native の要素実体、選択範囲、購読トークン、レイアウトの矩形は実行時だけに存在します。Web に Desktop の実体ツリーは追加しません。
+
+### 都市検索を展開した例
+
+[親 HTML](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/features/search/search.html) と [子 HTML](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/features/search/search-input.html) の説明用表記です。P と C は別ファイルで、@ の後は元の行です。字下げは所有関係を表します。ここでは整形用空白と詳細な位置表を省きます。
+
+~~~text
+P = SearchComponent  scope SearchScope  store Store<SearchState>
+  Heading(1, "都市名検索")                                      @P1
+  Child(C, value:string ← P.query, searched:string → P.search(payload)) @P2
+  q = Paragraph("検索語「", Text(P.query:string), "」")          @P3
+  Paragraph("検索結果 ", Decimal(P.count:int), " 件")            @P4
+  If(Greater(P.count:int, 0):boolean)                          @P5
+    Then List                                                  @P6
+      For(P.results:List<City>, city:City, key=City.id(city):int) @P7
+        Item(Text(City.name(city):string))                     @P8
+    Else Paragraph("該当する都市はありません。")                      @P12
+  Button("検索条件をクリア", activate → P.clear())                 @P14
+C = SearchInputComponent  required Input value:string  Output searched:string
+  Label("都市名 ", field = TextInput(current ← C.value))         @C1
+  Ref(keyword → field), Edit(field) → C.change(ReadCurrent(keyword):string) @C1
+  Button("検索語と件数をコンソールで確認", activate → C.report())      @C2
+HtmlAttribute(q, "data-query", P.query:string)                 @P3
+HtmlAttribute(both buttons, "type", "button")                  @P14,C2
+Web(q)     → setAttribute("data-query", P.query)               @P3
+Desktop(q) → 段落実体の検査用属性を更新                         @P3
+~~~
+
+ここで keyword は入力部品の局所参照です。SearchState.keyword は別の Selector です。searched の $event は string です。ボタンの type="button" は送信を伴わない通常の操作に対応します。子の report は共有 Store の snapshot と子の count をログに出し、状態を変更しません。
+
+### 未対応指定を見落とさないための規則
+
+- **data-query**　Web は従来の setAttribute を維持します。macOS ではこの名前だけを明示的に認め、段落の実体に文字列を保持し、試験から読み戻せるようにします。表示や検索条件には使いません。更新と破棄も段落に従います。任意の data-*、aria-* への一般化は避けます。代替は Native でエラーにする方式ですが、現例を無変更で共有できません。DOM 相当の外部アクセスが必要ならこの案も再検討します。
+- **入力**　都市検索の [子 HTML](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/features/search/search-input.html) は `[value]` と `(input)` を使います。[JS 生成器](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/codegen/js/js-views.nx) は `nxListen` と [nxProperty](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/runtime/js/nxProperty.mjs) を使い、実値と同じ場合に代入を省きます。[nxInput](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/runtime/js/nxInput.mjs) が変換中の通知を抑える `valueChange`・フォームとは保証が異なります。生編集（Edit）、確定（Commit）、現在値読出し（ReadCurrent）、モデル反映（WriteValue）を区別し、都市検索は Edit ごとに現在値を読みます。変換中の外部更新や取消は実機で別途検証します。
+- **初期の対応範囲**　#keyword の value 読出しとテキスト input、通常ボタンの click に対応を限定します。生の input を確定時だけの valueChange に置換しません。Native で同じ意味を保証できない要素の click、ブラウザイベントオブジェクトやその type、DOM API は拒否します。プログラムからの値反映では再送しません。
+- **診断順**　構文、名前・型、描画先の対応可否の順に検査し、変換不能な指定を生成前に拒否します。Web の既存の検査順・文言・位置は維持します。例として P3 の値を count に変えれば count に string 必須、未対応の data-other なら属性名に「macOS では属性 data-other に未対応」と出します。未対応の styleUrl は .nx の指定、ブラウザ専用 import は .nx の依存箇所、イベント引数は HTML の該当式に報告します。片方のエラーで他方の対応範囲を狭めません。
+- 元の版の Unicode スカラー半開区間から CLI は 1 始まり、LSP は 0 始まりの UTF-16 列に変換します。生成物の座標で代用しません。既存の [テンプレート診断](../../language/templates.md) と同じく、失敗時は直前の正常な出力を維持します。
+
+## 通知順と寿命
+
+現行の [親](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/features/search/search-component.nx)、[子](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/features/search/search-input-component.nx)、[State](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/features/search/search-state.nx)、[Store](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/packages/@naxus/store/selection.mjs)、[所有者付き購読](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/runtime/js/nxValues.mjs)、[描画ランタイム](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/runtime/js/nxMount.mjs) を基に、両生成先で以下の順序と寿命を守る設計とします。
+
+1. マウントごとに SearchScope を作り、親子で同じ Store を使います。親 onInit は keyword、results、count の順に購読し、その都度現在値を同期受信します。子は Output を接続し、初期 Input を設定して必要なら onChanges、続いて onInit で count を購読します。Store 購読は親 3、子 1 です。Output 接続は別に数えます。
+2. 編集通知 → 部品の現在値取得 → 子 change → searched.emit → 親 search → dispatch(SetQuery) → SearchState.setQuery の順に同期実行します。親のクリアは clear → search("") から同じ経路に合流します。
+3. 変更フィールドから依存順に Selector を評価し、値の等しい結果は変更集合に加えません。全結果を確定してから登録順に、変更された値だけを生存中の購読先にコピーして渡します。全変更時は親 showQuery → showResults → showCount → 子 record です。[Store の配信規則](../../packages/store.md)に従い、途中解除先は飛ばし、途中追加先には現在値を一度渡します。初回通知も含めて同一 Store への再入 dispatch を拒否します。Action・Selector の失敗時は前の snapshot を保持します。購読先の失敗時は確定済みの値を保ってその配信を中止し、例外を伝え、次の dispatch を可能にします。
+4. **更新予約は通知途中にも発生します。** Web では購読コールバックの終了ごとに所有者を更新集合へ入れ、ハンドラー正常終了時にも子へ入力を伝播し、finally で更新を予約します。最初の予約がマイクロタスクを一つ確保します。初期描画前の値は初期化に使います。flush では入力伝播が落ち着いてから生存対象の最終値を反映します。macOS も同期処理の途中で再描画せず、UI スレッドで予約をまとめます。同じターンの複数操作で通知履歴は残し、表示は最終値を使います。
+5. 分岐は選択側だけを生かし、行は反復実体内のキーで識別します。残るキーは実体・フォーカス・購読を維持し、値と順序は更新します。イベントは最新の行を読みます。重複キーは更新前に検出し、次の正常入力で復旧できることを確認します。反映した一覧から削除した後、同じキーが戻れば新しい実体を割り当てます。同一ターン内で反映されずに消えた中間値だけを理由に行を破棄しません。
+6. 破棄開始時に無効化し、予約から除外します。子を逆順に破棄し、所有する解除処理を逆順に実行して Store、Output、入力イベントを外し、onDestroy、部品・スコープ参照の解放へ進みます。初期化失敗でも作成済みの範囲を解放し、一つの解除に失敗しても残る解除を続けます。遅延コールバックは生存と世代を確認し、再生成先に配信しません。
+
+## 共通 UI IR の抽出方法と選択肢
+
+| 案 | 変換コスト・重複 | 描画先への依存と回帰リスク |
+|---|---|---|
+| ViewPlan を両方で直接読む | 追加の表が少なく、当初の Web 変更が小さい | 負の参照、イベント末尾、タグ、JS 用のキーの解釈が二重化します。後から変更すると両生成器への影響を追いにくくなります。 |
+| **共通 UI IR、HTML 要素・属性情報、描画先固有の情報に分ける** | 節点と use の一巡を目標にし、型・ソース・宣言を共有します。移行中は旧形式との一時的な重複が生じます。 | 対応可否を明示できます。変換時に位置・到達性・順序を失う危険があるため、旧出力との照合を先行します。 |
+
+M26.5.1 では後者を選びました。M26.5.2 では、まず検査時に失われる位置と式種別を保存し、試験側で旧形式と新形式を照合します。次に共通 UI IR、HTML 要素・属性情報、Web 固有の表から既存の読み取り形式を提供し、到達性、JS、初期 HTML を同じ入力に切り替えます。旧経路だけが持つ情報がなくなってから重複を除きます。差異が説明できない場合は切替を止め、直前の段階で原因を絞ります。
+
+## 各 Phase の構成と置き換え
+
+各図は同じ都市検索を各段階の構成でビルドした場合の経路です。W は Web の生成物、D は Desktop の生成物で、同じ記号の実行時の行へ続きます。二つのターゲットは別々にビルドできる設計にします。都市検索の Web 版は通常の mount を使い、初期 HTML と Hydration は対応する別の画面で検証します。図中の部品名や API 名は責務を説明するための例です。
+
+交換は一度に一つの責務または部品を対象にします。同じ入力を使う旧実装と新実装をビルド時に選び、[共通の照合例](#共通の照合例)と各段階の追加条件で比較します。説明できない差があれば旧実装を残し、新しい部分の切り替えを止めます。動作中の画面から別実装への移し替えは要求しません。
+
+### Phase 1 macOS 標準部品で都市検索を動かす
+
+**M26.5.1 → M26.5.2 と M31.1 の成果を M31.1.1 で接続**　共通 UI IR の抽出と Web の照合を行う間に、macOS ではウィンドウとイベントループを単独で検証できます。
+
+~~~text
+【コンパイル時】
+Naxus Application
+├─ .nx（親子 Component・State・Action・DI）＋ .html（親子テンプレート）
+│  └─ Naxus Compiler → 構文解析・型検査 → 宣言・式・イベント・スコープの解決
+│     └─ 共通 UI IR ＋ HTML 要素・属性情報 ＋ 描画先固有の情報
+│        ├─ Web Backend → JS 生成 ＋ 対応する Server ルートの初期 HTML 生成 → W
+│        └─ Desktop Backend → Native コード生成 → LLVM・リンク → D
+└─ Web の CSS → ブラウザへ（Desktop は OS 標準配置、CSS 指定は未対応）
+
+【実行時】
+W  Web UI Runtime → Component・Store・イベント・購読・破棄
+   └─ mount または Hydration → 直接 DOM 更新 → ブラウザの CSS・配置・描画 → Web 画面
+
+D  Desktop UI Runtime → Component・Store・イベント・購読・破棄
+   └─ 生成済みの更新処理 → UI Element Tree（要素・分岐・キー付き行の実体）
+      └─ macOS UI Adapter → AppKit の標準配置・部品生成
+         ├─ 見出し・段落・件数・一覧 → 標準テキスト・行の部品
+         ├─ ラベル付き入力 → NSTextField（編集・選択・IME）
+         ├─ 確認・クリア → NSButton（作動通知）
+         └─ 各部品を NSWindow に配置 → macOS 画面
+
+入力の戻り経路
+NSWindow → AppKit の編集通知／ボタン作動 → macOS UI Adapter
+→ 所有者を確認 → 生成済みの change／report／clear → Component・Store → D の更新処理
+~~~
+
+**何を作り、何を借りるか**
+
+1. [ViewPlan](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/template/view-plan.nx) の検査結果を共通 UI IR に移し、Web の到達性解析、直接 DOM 更新、初期 HTML 生成を切り替えます。Desktop Backend を Web のビルドに組み込みません。
+2. Web の `BrowserApplication.mount` と Desktop のウィンドウへの接続から、それぞれルート型 `SearchComponent` を解決します。[ViewScopes](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/template/view-scopes.nx) の BrowserApplication 判定、[StoreChecks](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/store/store-checks.nx) の JS パッケージ判定と `di/js/scoped` 固定を対象別の公式宣言の解決に分けます。同名の利用者定義は公式宣言として扱いません。
+3. Desktop Backend は、親子の生成、`SearchScope`、Store、入力伝播、イベント登録、差分更新、破棄のコードを生成します。Desktop UI Runtime は実体とその寿命を管理します。AppKit は配置、計測、描画、入力を担当し、検索や件数計算は .nx のままです。
+4. 親 HTML の 14 行目の `button` から「通常の作動 → `clear()`」を生成します。Naxus のボタン実体に対応する NSButton をアダプターが作り、作動を一度だけ返します。破棄時は配送を止めてから接続を解除し、部品を解放します。次の Phase で交換するのは、この実体に対応する表示と操作の実装です。
+
+**切り替えの条件**　[Web の回帰検証](#m2652-m2644-完了後の-web)と [Native 実証](#m3111-m311-と-m2652-の成果を使う実証)を分けます。都市検索で `3 → 2 → 1 → 0 → 3`、入力値、通知順、購読解除、ウィンドウ間の独立を照合します。独自描画、CSS、GPU はこの実証の前提にしません。
+
+### Phase 2 標準入力と独自描画を組み合わせる
+
+**M31.2・M31.3 の検証結果を利用**　まず描画単体の比較と文字入力の検証を進めます。次の図はその結果を Phase 1 のアプリへ組み込む場合の構成です。M31.2 単体でこの画面全体を完成させる必要はありません。
+
+~~~text
+【コンパイル時】
+Naxus Application
+├─ .nx（親子 Component・State・Action・DI）＋ .html（親子テンプレート）
+│  └─ Naxus Compiler → 構文解析・型検査 → 宣言・式・イベント・スコープの解決
+│     └─ 共通 UI IR ＋ HTML 要素・属性情報 ＋ 描画先固有の情報
+│        ├─ Web Backend → JS 生成 ＋ 対応する Server ルートの初期 HTML 生成 → W
+│        └─ Desktop Backend → Native コード生成 → LLVM・リンク → D
+└─ Web の CSS → ブラウザへ（Desktop は OS 標準配置、CSS 指定は未対応）
+
+【実行時】
+W  Web UI Runtime → Component・Store・イベント・購読・破棄
+   └─ mount または Hydration → 直接 DOM 更新 → ブラウザの CSS・配置・描画 → Web 画面
+
+D  Desktop UI Runtime → Component・Store・イベント・購読・破棄
+   └─ 生成済みの更新処理 → UI Element Tree（要素・分岐・キー付き行の実体）
+      └─ macOS Layout Adapter → 各実体の位置・寸法・表示範囲
+         ├─ 標準部品の領域 → NSTextField／NSTextView → AppKit の描画面 A
+         └─ 独自描画の領域 → 見出し・段落・件数・行・ボタン・背景
+            └─ UI Renderer → 文字・矩形・枠線・画像・クリップの描画命令
+               └─ Naxus Graphics → Core Graphics または Metal の候補実装 → 描画面 B
+A と B → macOS Window Host が同じ座標・重なり順で表示 → macOS 画面
+
+入力の戻り経路
+macOS Window Host
+├─ 標準入力領域 → AppKit の編集・選択・IME → change
+└─ 独自描画領域 → 位置判定・フォーカス・作動判定 → report／clear
+各経路 → 生存中の実体のハンドラー → Component・Store → D の更新処理
+~~~
+
+**標準部品からの移し方**
+
+1. M31.2 は別の実行例で `同じ文字列・図形 → 2D 描画命令 → OS 標準描画／GPU 描画 → 表示面` を比較します。この実行例は .html、CSS、共通 UI IR、UI ランタイムに依存しません。サイズ・倍率変更、連続スクロール、起動、メモリ、終了時の資源解放を検証し、[予備試験](../../ROADMAP.md#m31-デスクトップアプリ開発基盤)だけで Metal の採用を決めません。
+2. 都市検索では、背景・見出し・検索語・件数を先に移し、次に一覧の行、最後に確認・クリアボタンを移します。標準配置側から計測と描画に必要な矩形を受け取ります。入力欄は NSTextField に残し、別の文書編集例では NSTextView を比較対象にできます。
+3. クリアボタンの Naxus 実体、表示文字列、`clear()` への接続を維持します。NSButton に任せていた描画を背景・枠線・文字の命令へ移し、同じ矩形をポインターの位置判定に使います。ホバー、押下、取消、フォーカス表示、キーボード作動、支援機能からの作動を一緒に移します。移行済みの部品には旧 NSButton のイベント経路を残しません。
+4. キー付き行は実体を保ったまま描画対象を切り替えます。再描画や一時的な画面外への移動で行を破棄しません。AppKit の入力欄と独自描画領域の境界では、クリップ、表示倍率、座標変換、フォーカス移動を統一し、一つの操作を一方だけへ渡します。
+
+**切り替えの条件**　入力中の選択と日本語変換を保ち、作動一回につきクリアの Action が一回、押下取消ではゼロ回になることを照合します。並べ替え、倍率変更、スクロールの後も表示と操作位置が一致し、旧部品・旧描画面からの再通知がないことを確認します。M31.3 では日英混在文の改行、カーソル、選択、候補位置、確定・取消、二重入力の有無を実機で記録し、Phase 4 の比較基準にします。
+
+### Phase 3 CSS とレイアウトを Naxus 側へ移す
+
+**M31.4・M31.4.1**　Phase 2 で AppKit が渡していた矩形を、HTML の要素関係、CSS、表示領域、文字や標準部品の計測結果から計算します。CSS は独立した入力とし、Web では引き続きブラウザが解決します。
+
+~~~text
+【コンパイル時】
+Naxus Application
+├─ .nx（親子 Component・State・Action・DI）＋ .html（親子テンプレート）
+│  └─ Naxus Compiler → 構文解析・型検査 → 宣言・式・イベント・スコープの解決
+│     └─ 共通 UI IR ＋ HTML 要素・属性情報 ＋ 描画先固有の情報
+│        ├─ Web Backend → JS 生成 ＋ 対応する Server ルートの初期 HTML 生成 → W
+│        └─ Desktop Backend（S を取り込む）→ Native コード生成 → LLVM・リンク → D
+└─ .css
+   ├─ Web 用の CSS → ブラウザへ
+   └─ Desktop 用の CSS → 解析・対応範囲と元位置の検査 → スタイル規則 S
+
+【実行時】
+W  Web UI Runtime → Component・Store・イベント・購読・破棄
+   └─ mount または Hydration → 直接 DOM 更新 → ブラウザの CSS・配置・描画 → Web 画面
+
+D  Desktop UI Runtime → Component・Store・イベント・購読・破棄
+   └─ 生成済みの更新処理 → UI Element Tree（要素・分岐・キー付き行の実体）
+      └─ Style Resolver ← S の規則・現在のタグ／属性・親子／兄弟順・操作状態
+         └─ Computed Style（実体ごとのスタイル値）
+            └─ Layout Engine ← 表示領域・文字計測・標準入力の希望寸法
+               └─ Layout Tree（実体ごとの矩形・クリップ・表示範囲）
+                  ├─ 入力矩形 → macOS UI Adapter → NSTextField／NSTextView → A
+                  └─ 表示対象の矩形とスタイル → UI Renderer → 描画命令
+                     └─ Naxus Graphics → macOS 描画実装 → B
+A と B → macOS Window Host が同じ座標・重なり順で表示 → macOS 画面
+
+入力の戻り経路
+macOS Window Host → Layout Tree の矩形・クリップで対象を特定
+├─ 標準入力 → AppKit の編集・選択・IME → change
+└─ 独自描画部品 → フォーカス・作動判定 → report／clear
+各経路 → 生存中の実体のハンドラー → Component・Store → D の更新処理
+~~~
+
+**スタイルから配置までの移し方**
+
+次の HTML と CSS は配置の計算例です。元の都市検索にクラスやラッパーを追加する必要はありません。
+
+~~~html
+<div class="search-panel">
+  <input class="search-input">
+  <button class="clear-button" type="button" (click)="clear()">クリア</button>
+</div>
+~~~
+
+~~~css
+.search-panel { display: flex; gap: 8px; padding: 16px; }
+.search-input { flex: 1; }
+.clear-button { width: 100px; background: #2563eb; color: white; border-radius: 6px; }
+~~~
+
+1. 都市検索の無変更版を比較用に残し、別の配置例でツリー、タブ、分割ペイン、テキスト欄、長い一覧を組み合わせます。そこで必要な寸法・余白、色・フォント、Flexbox の範囲を決めます。未対応のセレクターやプロパティ、値は CSS の元位置で診断します。CSS 読み込み自体が未対応の段階では .nx の `styleUrl` を指します。
+2. HTML 要素・属性情報から生成したタグ、id、class、属性の現在値を、実行時の要素に関連付けます。例えば `.search-panel > button.clear-button` には要素の親子関係、`ul li:first-child` には現在の要素順が必要です。これは情報を残す理由を示す例です。対応するセレクターの範囲は別途決めます。分岐や反復の内部境界を HTML の兄弟要素に数えません。
+3. Style Resolver が適用する規則を決め、実体ごとにスタイル値を求めます。Layout Engine は利用可能な幅・高さと内容の寸法から位置と大きさを計算します。出力する矩形を、標準入力の配置、独自描画、クリック判定、アクセシビリティの位置情報で共有します。配置が変わっても入力実体と購読は維持します。
+4. 上の例で、パネルの外幅を 600、左右の内側余白を各 16、間隔を 8、ボタンの外幅を 100 とします。他の余白・枠と最小幅の制約を除いた場合、入力の外幅は `600 − 32 − 8 − 100 = 460` です。入力は x = 16、ボタンは x = 484 から配置します。ウィンドウ幅が変われば再計算し、入力欄は標準部品の位置更新、ボタンは描画と操作範囲の更新に同じ結果を使います。
+5. 初期に外部の CSS 解析器やレイアウトライブラリを使う場合も、入出力は元位置付きの規則、計測結果、実体ごとの矩形に揃えます。後で独自実装と同じ条件で比較し、対象のアダプターとビルド設定を交換します。ライブラリの内部節点と Naxus の要素実体は別管理にします。
+
+**切り替えの条件**　ウィンドウ幅、表示倍率、表示言語を変え、折り返し、配置、選択、入力位置、操作対象を照合します。長い一覧では表示範囲に応じて描画量を抑え、画面外の行と削除した行の寿命を区別します。CSS 指定を持たない元の都市検索でも操作と通知に差がないことを確認します。
+
+### Phase 4 文字編集とイベント配送を Naxus 側へ移す
+
+**M31.3 の成果を利用し、M31.5〜M31.8 の操作で検証**　Phase 3 に残した標準入力欄を部品単位で交換します。OS の IME とフォントを引き続き利用します。独自編集への全面移行の時期は、実機での比較結果から判断します。
+
+~~~text
+【コンパイル時】
+Naxus Application
+├─ .nx（親子 Component・State・Action・DI）＋ .html（親子テンプレート）
+│  └─ Naxus Compiler → 構文解析・型検査 → 宣言・式・イベント・スコープの解決
+│     └─ 共通 UI IR ＋ HTML 要素・属性情報 ＋ 描画先固有の情報
+│        ├─ Web Backend → JS 生成 ＋ 対応する Server ルートの初期 HTML 生成 → W
+│        └─ Desktop Backend（S を取り込む）→ Native コード生成 → LLVM・リンク → D
+└─ .css
+   ├─ Web 用の CSS → ブラウザへ
+   └─ Desktop 用の CSS → 解析・対応範囲と元位置の検査 → スタイル規則 S
+
+【実行時】
+W  Web UI Runtime → Component・Store・イベント・購読・破棄
+   └─ mount または Hydration → 直接 DOM 更新 → ブラウザの CSS・配置・描画 → Web 画面
+
+D  Desktop UI Runtime → Component・Store・イベント・購読・破棄
+   └─ 生成済みの更新処理 → UI Element Tree（要素・分岐・キー付き行の実体）
+      ├─ S ＋ 現在の属性・操作状態 → Style Resolver → Computed Style
+      │  └─ スタイル値 ＋ 表示領域 ＋ Text Engine の計測結果 → Layout Engine → Layout Tree
+      ├─ macOS のイベント ＋ Layout Tree の操作範囲 → Event System
+      │  └─ Focus Manager → 作動／キー／選択／ドラッグの配送先
+      └─ Text Editor ← フォーカスのある入力実体への編集・IME 通知
+         └─ 本文・カーソル・選択・変換範囲・Undo／Redo・スクロール位置
+Text Editor ⇄ Text Engine ⇄ macOS フォント接続（字形・改行・文字位置）
+Layout Tree ＋ 文字位置 ＋ 編集・操作状態 → UI Renderer → 描画命令
+→ Naxus Graphics → macOS 描画実装 → macOS Window Host → macOS 画面
+
+入力の戻り経路
+macOS のキー・ポインター → macOS Event Adapter → Event System → Focus Manager
+macOS IME ⇄ NSTextInputClient を介した接続 ⇄ Text Editor（変換範囲・候補位置）
+Text Editor の編集／ボタンの作動 → 生成済みハンドラー → Component・Store → D の更新処理
+~~~
+
+**入力欄の移し方**
+
+1. 標準入力で M31.3 の操作列を記録します。Naxus の入力実体がモデル値、編集中の文字列、選択・変換範囲を区別できるようにし、同じ操作列を独自編集側へ与えます。親からの値反映では編集通知を再送しません。
+2. NSTextField／NSTextView に委ねた編集を Text Editor に移します。Text Engine の同じ計測結果から、折り返し、クリック位置に対応する文字、カーソル、範囲選択の矩形を求めます。IME へ返す候補位置は、スクロール位置と表示倍率を反映して画面座標へ変換します。変換中のキーをアプリのショートカットに二重配送しません。
+3. 都市検索の生編集は下図の経路で同期通知します。元の .nx にある Action と Selector をそのまま使います。確定入力を要求する別のバインディングでは、変換中の文字を部品に保持し、確定時だけ対応する通知を送ります。
+4. 検証範囲を小さなテキスト編集アプリへ広げます。ファイルを開き、一覧をバックグラウンドで更新しながら日本語を編集し、選択、ドラッグと取消、スクロール、文書切替、クリップボード、保存・再表示を試します。複数ウィンドウではペインの分離・再結合と倍率の異なる画面への移動を試します。
+
+~~~text
+入力実体の現在値 → 子 change(keyword.value) → searched.emit → 親 search
+親のクリアボタン → clear → search("")
+両経路 → dispatch(SetQuery) → SearchState.setQuery → 依存する Selector の評価
+→ snapshot 確定 → 変更された購読先へ登録順に配信（通知途中から更新を予約）
+→ ハンドラー終了時の子 Input 伝播 → 予約をまとめて入力を安定化
+→ 生存する要素・分岐・キー付き行の更新
+→ 必要なスタイル解決・文字計測・配置 → UI Renderer → Naxus Graphics → 表示
+~~~
+
+| 変更 | 再計算と再描画の範囲 |
+|---|---|
+| 色だけの変更 | 該当するスタイルと描画を更新します。寸法を再計算しません。 |
+| 幅・文字列の変更 | 影響する文字計測、折り返し、配置と描画を更新します。 |
+| 行の並べ替え | キーを維持し、兄弟順に依存するスタイル、配置、操作範囲と描画を更新します。 |
+| カーソル点滅・スクロール | カーソル領域または表示範囲を更新します。点滅ごとに Store を更新しません。 |
+
+**切り替えの条件**　Web、標準入力、独自入力で同じ編集通知列の結果を比較します。実機では日英混在文、変換継続、確定、取消、候補位置、変換中の終了を別に確認します。保存取消・失敗時に原本と未保存の内容を保ち、ペイン移動後も選択・フォーカス・編集中の文書を保つことを確認します。未確認の操作が残る入力部品は標準実装を利用できます。
+
+### Phase 5 OS 別の接続を分離して複数 OS へ展開する
+
+**M31.9・M31.10 に向けた移植と検証**　Phase 4 の macOS 実装で、ウィンドウ、イベント、IME、文字、描画面、システム連携をそれぞれどこから呼んでいるかを確認します。次の OS を実装するときに実際の差を切り出します。下図は最終構想で、OS API 名は候補です。
+
+~~~text
+【コンパイル時】
+Naxus Application
+├─ .nx（親子 Component・State・Action・DI）＋ .html（親子テンプレート）
+│  └─ Naxus Compiler → 構文解析・型検査 → 宣言・式・イベント・スコープの解決
+│     └─ 共通 UI IR ＋ HTML 要素・属性情報 ＋ 描画先固有の情報
+│        ├─ Web Backend → JS 生成 ＋ 対応する Server ルートの初期 HTML 生成 → W
+│        └─ Desktop Backend（S を取り込む）→ Native コード生成 → LLVM・リンク → D
+└─ .css
+   ├─ Web 用の CSS → ブラウザへ
+   └─ Desktop 用の CSS → 解析・対応範囲と元位置の検査 → スタイル規則 S
+
+【実行時】
+W  Web UI Runtime → Component・Store・イベント・購読・破棄
+   └─ mount または Hydration → 直接 DOM 更新 → ブラウザの CSS・配置・描画 → Web 画面
+
+D  Desktop UI Runtime → Component・Store・イベント・購読・破棄
+   └─ 生成済みの更新処理 → UI Element Tree（要素・分岐・キー付き行の実体）
+      ├─ S ＋ 現在の要素情報 → Style Resolver → Computed Style
+      ├─ Text Editor ⇄ Text Engine → 文字計測・字形・改行・カーソル位置
+      ├─ スタイル値 ＋ 文字計測 ＋ 表示領域 → Layout Engine → Layout Tree
+      └─ Event System ⇄ Focus Manager ⇄ 入力実体・Text Editor
+Layout Tree ＋ 文字位置 ＋ 編集・操作状態 → UI Renderer → 描画命令 → Naxus Graphics
+
+OS 接続層（Platform Abstraction）を通じて各担当が OS 別アダプターを呼ぶ
+Window Host ⇄ ウィンドウ・倍率・表示面・イベントループ
+Event System／Text Editor ⇄ 入力・IME・支援機能・クリップボード
+Text Engine ⇄ フォント探索・読み込み・OS 固有の文字処理
+Naxus Graphics ⇄ 描画資源・表示面への送信・完了通知
+アプリの OS 連携 ⇄ ファイル選択・通知・終了要求
+
+対象ごとに一組をリンク
+├─ macOS   → AppKit・macOS の IME／フォント・Core Graphics／Metal 等 → macOS 画面
+├─ Windows → Win32・Windows の IME／フォント・D3D12 等 → Windows 画面
+└─ Linux   → Wayland 等・Linux の入力／フォント・Vulkan 等 → Linux 画面
+
+入力の戻り経路
+各 OS → 選択したアダプター → Event System・Focus Manager／Text Editor
+→ 対象実体の生成済みハンドラー → Component・Store → D の更新処理
+~~~
+
+**macOS 固有の処理の分け方**
+
+1. ウィンドウ生成、サイズ・倍率変更、終了要求は Window Host に返します。OS のイベントループが通知する入力を共通の操作と編集通知へ変換します。キーやマウスの生のコード、IME 固有の範囲表現はアダプターで変換します。
+2. フォントや描画デバイスの取得は OS 側に残します。Text Engine は計測と字形を、Naxus Graphics は描画面・資源と送信完了を扱います。ファイル選択やクリップボードは専用の接続を使い、描画命令の経路を通しません。
+3. 移植先で、まずウィンドウと独立 2D 例、次に都市検索、最後に文書編集アプリを接続します。既存の Component、Store、スタイル解決、配置、編集、UI 描画の各処理を共用します。OS 固有の操作が必要な場合は対象と元位置を示し、共有テンプレートに暗黙の動作差を作りません。
+4. 各 OS 用に実行ファイル、リソース、必要なランタイムをまとめます。SDK のない環境での導入、起動、更新、削除を確認し、署名などの手順を OS 別に記録します。
+
+**切り替えの条件**　3 OS で同じ文書と操作を使い、入力、選択、通知順、終了後の解放を検証します。ビルド、起動、入力から表示までの遅延、フレーム間隔、メモリ使用量を OS ごとに測ります。Windows は Defender 有効の通常の NTFS を基準とします。OS 固有のフォントや IME の差は、共通の動作条件と分けて記録します。
+
+### 都市検索の各部品を引き継ぐ順序
+
+| 対象 | Phase 1 | Phase 2 | Phase 3 | Phase 4 | Phase 5 |
+|---|---|---|---|---|---|
+| 共通 UI IR と HTML 情報 | 型・式・所有者と HTML の関係を抽出 | 同じ節点から標準／独自の描画へ接続 | CSS がタグ・属性・兄弟順を参照 | 同じ入力・作動の意味でコード生成 | 各 OS で同じ検査結果の形式を使用 |
+| Web | 直接 DOM 更新と初期 HTML を照合 | 直接 DOM 更新を維持 | CSS はブラウザで処理 | 既存の入力経路を維持 | Desktop の OS 依存を持ち込まない |
+| 見出し・検索語・件数 | AppKit のテキスト | Naxus が文字を描画 | CSS と配置結果を反映 | 共通の文字計測を利用 | OS 別のフォントに接続 |
+| 確認・クリア | NSButton | 独自描画と作動判定 | 計算した矩形で作動判定 | 共通のイベント配送 | OS ごとの操作を同じ作動へ変換 |
+| 検索結果 | 標準部品とキー付き実体 | 行を独自描画 | 表示範囲を計算 | 変更範囲だけ更新 | 同じキーと寿命を維持 |
+| 検索入力 | NSTextField | 標準入力を維持 | 計算した矩形に標準入力を配置 | Text Editor と macOS IME | Text Editor と各 OS の IME |
+| 配置 | AppKit | AppKit と領域の共有 | Naxus 側の Layout Engine | 文字計測と連携 | 各 OS の寸法・倍率に追従 |
+| 描画・表示 | AppKit | 標準入力と Naxus Graphics を合成 | CSS の値を描画命令に変換 | 入力描画も統合 | OS 別の表示面へ送信 |
+
+## 工程表との対応
+
+Phase はアーキテクチャの変化を表します。工程の完了判定には [M26.5](../../ROADMAP.md#m265-web-とデスクトップの共通-ui-ir)、[M31.1〜M31.7](../../ROADMAP.md#m311-から-m317-までの基本機能)、[M31.8 以降](../../ROADMAP.md#m318-以降の拡張と配布) の条件を使います。
+
+~~~text
+M26.4.4 完了 → M26.5.1 設計完了 → M26.5.2 抽出・Web 回帰 ─┐
+M31.1 ウィンドウ・イベント・終了 ──────────────────────────┴→ M31.1.1 都市検索（Phase 1）
+M31.2 独立 2D 比較 ───────────────────────────────────→ 描画実装の選択（Phase 2 で利用）
+M31.3 文字・IME の基準 ──────────────────────────────→ 標準入力との比較（Phase 2・4）
+~~~
+
+| 工程 | Phase | 工程で確認する範囲と次への引き渡し |
+|---|---|---|
+| M26.5.1 | 1〜5 の設計 | 都市検索で生成先の境界、型・元位置、診断、通知と寿命を定め、設計を完了しました。 |
+| M26.5.2 | 1 | 共通 UI IR を抽出し、Web の直接 DOM 更新、初期 HTML、Hydration と M26.4 の性能を照合します。M31.1.1 に検査結果と比較例を渡します。 |
+| M31.1 | 1 | SDK からウィンドウを開き、サイズ変更、フォーカス移動、バックグラウンド処理中の操作、終了と解放を検証します。 |
+| M31.1.1 | 1 | M31.1 と M26.5.2 を接続し、都市検索に必要な親子、Store、イベント、解除を標準部品で通します。 |
+| M31.2 | 2 | M26.5 を待たずに独立 2D 例で方式を比較します。結果を Phase 2 の部品ごとの置き換えに使います。 |
+| M31.3 | 2・4 | 日英混在文、選択、実機 IME を検証し、後の独自編集で同じ条件を再利用します。 |
+| M31.4 | 3 | 部品の組み合わせと可変幅・言語・長い一覧を検証し、必要な CSS の範囲を決めます。 |
+| M31.4.1 | 3 | 対応 CSS を段階導入し、未対応指定を元位置で診断します。M31.1.1 は標準配置のまま実施できます。 |
+| M31.5 | 4 | 都市検索で使った機能から、DOM に依存せず再利用できる範囲を広げます。Web との状態変化の一致と画面破棄時の解除を検証します。 |
+| M31.6 | 4 | フォーカス、ショートカット、選択、ドラッグと取消、IME 変換中の誤作動を確認します。 |
+| M31.7 | 4 | 文書の選択から保存・再表示、クリップボード、失敗時の保全を確認します。 |
+| M31.8 | 4 | 複数ウィンドウ、ドッキング、異なる倍率への移動で編集状態が保たれることを確認します。 |
+| M31.9 | 5 | 各 OS 向けに配布し、SDK のない環境での導入から削除までを検証します。 |
+| M31.10 | 5 | 同じ文書・操作で 3 OS の性能を検証します。 |
+
+**工程の依存関係**　M26.4.4 で Web の回帰判定を整備しました。M26.5.2 では抽出直前の製品から改めて比較基準を取ります。M27 は Desktop の CSS や M31 全体の完成を待ちません。
+
+工程表は標準部品を独自実装に切り替える期限や、Windows・Linux の移植開始を個別に定めていません。Phase 2 の UI への組み込み、Phase 4 の独自編集への切り替え、Phase 5 の移植は設計上の進め方です。M31.9 の各 OS 版の配布検証には、その OS で動く実装が先に必要です。M30 は停止を維持します。再開後の M30.2.1 への引き渡しは文書編集例で判断し、M31.8 以降の完了を条件にしません。M29 の並行作業とは独立です。
+
+## 検証計画と合格条件
+
+### 共通の照合例
+
+各操作で文字列全体を一度に置換し、編集通知を 1 回発行します。クリアだけは親のボタンを押します。次の操作は表示反映後に行います。表は期待値です。A〜G は試験側で付ける実体番号です。
+
+| 操作 | 入力欄・検索語・data-query | キーと表示名／実体 | 件数 |
+|---|---|---|---:|
+| 初期 | 空文字 | 1 東京 A、2 京都 B、3 大阪 C | 3 |
+| 京 | 京 | 1 東京 A、2 京都 B | 2 |
+| 大阪 | 大阪 | 3 大阪 D | 1 |
+| 札幌 | 札幌 | 一覧なし、「該当する都市はありません。」 | 0 |
+| クリア | 空文字 | 1 東京 E、2 京都 F、3 大阪 G | 3 |
+
+同期処理の終了時に snapshot、Action 回数、Selector 評価・変更、購読先ごとの配信順、子の値を記録します。反映後に部品の実値、表示順、実体番号、書込み、フォーカスと選択を採取します。入力中は同じ入力実体と選択を維持し、クリックによる標準のフォーカス移動は環境別に記録します。時計時刻や OS のイベント数は一致条件に含めません。
+
+別系列で「京」の再送（dispatch は通り、変更・配信・固定値書込みなし）、東京 → 大阪（件数同値）、札幌 → 名古屋（空表示維持）、同一ターンの連続編集、子の report を確認します。子だけを破棄して購読が 4 → 3、再生成で 4、画面破棄で 0 になることを確認します。予約直後の破棄、旧部品の操作、保持した Store への追加送信で旧所有者への配信・書込みが 0、別ウィンドウの状態が独立していることも確認します。
+
+### M26.5.2 M26.4.4 完了後の Web
+
+1. 抽出直前の製品から SDK を作り直し、変更前後の版、入力、SDK、ブラウザ版、測定条件を記録します。旧版や Safari 改善前後の比較専用 SDK は通常の回帰基準に流用しません。
+2. [既存試験群](https://github.com/naxus-lang/naxus/tree/fad427f16dfd997b64061049f86eed6b378648fd/compiler/scripts/bootstrap)の test-templates.py、store_diagnostics.py で型・宣言・重複・Unicode 位置、診断順、失敗時の出力保持を照合します。store_browser.py、component_browser.py、blocks_browser.py と [既存の検索試験](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/features/search/store.test.js) で上記に加え、行移動・同一キーの値変更・重複・初期化失敗・IME・解除を Debug と Release で比較します。フォーム、ルート遷移、統合例も対象です。
+3. Server ルートの別例で初期 HTML のエスケープ、境界・版・初期値、既存ノード再利用、遅延接続時の初回操作を確認します。画面不一致では outlet 内、外枠不一致ではマウント先全体の再生成を照合し、未対応 SSR の診断も維持します。
+4. 未使用フォーム import 有無で生成 JS の一致、使用中のフック・イベント・Selector・遷移先の残存を確認します。番号圧縮後の Source Map と停止位置、互換な固定文変更の HMR と非互換時の再読込、デバッガーの全再読込、所有者・状態履歴、観測オフの生成物を比較します。
+5. [性能判定基準](../common/0007-performance-measurement.md)に従い、ビルド・起動・単一更新・一覧・遷移を再測定します。Chrome、Safari、Firefox ごとに同じ環境で予熱し、前後の順序を交替します。入力待ち、処理、次の描画待ちを分け、レイアウト、ペイント、メモリ、観測ありの測定は別走行にします。意味の差異と再現する低下を解消し、判定不能は未確認として残します。[既存の記録](../../development/benchmarks.md#ブラウザ別の回帰判定)と[実行手順](https://github.com/naxus-lang/naxus-benchmarks/blob/ad15efe846b335412589194502016295bc0f114c/benchmarks/frontend/README.md)に従い、DOM 反映と実際の提示を別に記録し、提示を取得できない場合は未取得とします。Playwright CLI は測定側に限定し、通常走行とデバッガー・トレースを分けます。
+6. [ADR 0087 の全件逆順](0087-browser-rendering.md#m2644-の全件逆順)に沿い、[nxRepeat](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/runtime/js/nxRepeat.mjs) に移動順の選択を残します。共通 UI IR はキー、所有者、最終順と破棄を表し、ブラウザを判定しません。余分なラッパーや境界ノードで単一 li の条件を壊さず、moveBefore がある経路と Firefox の代替経路を維持します。
+7. moveBefore がなく、既存の Safari の vendor・UA 判定に一致し、ul 直下で同数の既存単一 li 行が完全に逆順になる場合だけ専用経路を使います。is 属性、iframe、object、embed、登録済みカスタム要素などの除外条件を維持します。フォーカス行を固定し、その前に置く行は再挿入を先送りします。一時的な取り外しで行を破棄せず、子と購読を維持します。10,000 行の通常・中央フォーカスと適用外の一覧を照合します。Safari の改善前後の専用比較と通常の回帰判定を分け、Chrome・Firefox の RECHECK 項目を再確認します。
+
+### M31.1.1 M31.1 と M26.5.2 の成果を使う実証
+
+- [AppKit 予備試験](../../ROADMAP.md#m31-デスクトップアプリ開発基盤)は C ABI 経由のホスト検証です。[現行 Store](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/packages/@naxus/store/naxus.toml) は target.js のみで、[アプリ設定](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/naxus.toml) も JS です。別入口と対象解決、Native の Component 検査、スコープ、Store・EventEmitter・購読解除、ログ、部品生成とイベントの往復を先に確認します。JS 制限の解除だけでは実証できません。
+- 親子・状態・テンプレートのファイル一覧と内容の一致を確認します。ホスト側に検索処理を複製せず、生成物・リンク依存・起動経路を調べて JS 実行と WebView 利用がないことを確認します。UI スレッド上で共通例の履歴と値が一致し、終了後に部品・購読・予約が残らないことを合格条件とします。
+- 未対応属性・ブラウザ API・イベント・CSS の負例を用意し、元位置への診断と生成停止を確認します。合成入力とは別に実機の日本語変換、確定、取消、選択保持、変換中の終了を検証します。実機で確認できない項目は合格扱いにしません。画素一致や描画方式の比較はこの実証の対象外です。
+
+### 交換時と将来の対応時に追加する試験
+
+- **外部ライブラリの交換時**　同じ .nx・.html・対応 CSS と操作列で旧版と新版を別々にビルドします。アプリと共通 IR に変更がないこと、旧ライブラリへの依存が残らないことを確認します。都市検索の通知順・行の同一性・解除に加え、固定したフォントと表示条件で折り返し、部品の配置、入力位置、操作対象を照合します。未対応指定の診断や終了後の資源解放も確認します。
+- **スマホ対応時**　クリアのタップで Action が 1 回だけ発生すること、編集中の回転・キーボード表示で入力欄と選択が維持されること、休止・復帰を繰り返しても購読数が増えないことを確認します。画面破棄後の遅延通知と、プロセス終了後の再起動は別に試します。
+
+この追加試験のために M26.5.2 や M31.1.1 で二つ目の描画実装やスマホ版を用意する必要はありません。
+
+## 未決事項
+
+- 初期の `data-query` は段落に保持して試験から読み戻します。任意属性の外部公開や CSS での参照範囲、変換中の外部更新と OS ごとの取消通知、対応タグ・アクセシビリティの拡張範囲は未決定です。
+- Desktop のターゲット名、入口の公開 API、Native Store の提供形態、ホストとの具体的な ABI、採用ライブラリ、共通 CSS の範囲は未決定です。M31.2 で OS 標準描画と GPU 描画を独立に比較します。スマホ対応の時期は未定です。M30 は停止を維持します。
