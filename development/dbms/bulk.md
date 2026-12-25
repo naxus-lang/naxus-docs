@@ -119,7 +119,7 @@ PostgreSQL には WAL、MVCC、任意順の入力、SQL の処理があります
 
 ## 正しさと異常時の確認
 
-`bulk/check_bulk.py` は Debug・Release の両方で実行しました。初回の入力が 256 行・1 MiB を超える場合、最大長のキーと値、空表、可変長のバイナリキーを確認しました。128 行から 129 行、16,384 行から 16,385 行への追加では、木がそれぞれ 1 段から 2 段、2 段から 3 段へ移りました。可変長キーの検索は Python の二分探索による期待値と照合しました。
+`tests/integration/check_bulk.py` は Debug・Release の両方で実行しました。初回の入力が 256 行・1 MiB を超える場合、最大長のキーと値、空表、可変長のバイナリキーを確認しました。128 行から 129 行、16,384 行から 16,385 行への追加では、木がそれぞれ 1 段から 2 段、2 段から 3 段へ移りました。可変長キーの検索は Python の二分探索による期待値と照合しました。
 
 重複、逆順、途中で切れた COPY、末尾の余分なデータ、CRC 不一致、検査値を再計算した不正な位置・件数等を検査しました。途中まで新しい葉を書いた追加の拒否、書き手の競合、置換途中のプロセス強制終了でも旧状態を読み戻せました。置換中に先に開いた読み手は最後まで旧状態を返しました。これは限定した停止試験です。[M29.3 の障害試験](recovery.md)の全停止位置をこの形式で再試験したわけではありません。
 
@@ -128,13 +128,13 @@ PostgreSQL には WAL、MVCC、任意順の入力、SQL の処理があります
 macOS arm64、APFS、Xcode Command Line Tools、Python 3.9 以降、同じ SDK、ネイティブ版 PostgreSQL 19 の `pg_config` と同じ配布物のサーバー・クライアントを準備します。数十 GB の空きがある環境で 初版 `2300583` の `naxus-dbms` 直下から実行します。
 
 ```sh
-python3 -B bulk/build.py .work/sdk
-python3 -B bulk/check_bulk.py
-python3 -Bu bulk/compare.py --smoke
-python3 -Bu bulk/compare.py
-python3 -B bulk/report.py
-python3 -B bulk/report.py --csv
-python3 -Bu bulk/append_profile.py .work/sdk
+python3 -B -m tools.build.build .work/sdk
+python3 -B -m tests.integration.check_bulk
+python3 -Bu -m benchmarks.workloads.compare --smoke
+python3 -Bu -m benchmarks.workloads.compare
+python3 -B -m tools.reporting.report
+python3 -B -m tools.reporting.report --csv
+python3 -Bu -m tools.profiling.append_profile .work/sdk
 ```
 
-比較用クラスタと入力・出力は `/private/tmp` の新しい専用ディレクトリ内で完結します。通常終了時に専用サーバーを停止し、作業領域を削除します。`bulk/out/` の `smoke.jsonl` は予備試験、`comparison.jsonl` は本試験、`append-parts.csv` は独立した追加処理の内訳です。本試験の集計は全試行の完了と実行順、検証件数、読み出した量、実行計画を検査します。
+比較用クラスタと入力・出力は `/private/tmp` の新しい専用ディレクトリ内で完結します。通常終了時に専用サーバーを停止し、作業領域を削除します。`out/` の `smoke.jsonl` は予備試験、`comparison.jsonl` は本試験、`append-parts.csv` は独立した追加処理の内訳です。本試験の集計は全試行の完了と実行順、検証件数、読み出した量、実行計画を検査します。

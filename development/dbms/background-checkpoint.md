@@ -252,19 +252,19 @@
 
 ```sh
 py=.work/layout312/bin/python
-"$py" -B probes/table/check.py .work/sdk
-"$py" -B probes/table/check_snapshots.py .work/sdk
-"$py" -B probes/table/check_wal.py .work/sdk
-"$py" -B probes/table/wal_probe.py .work/sdk
-"$py" -B probes/table/wal_probe.py .work/sdk --reverse --out probes/table/out/background-reverse
-"$py" -B probes/table/wal_probe.py .work/sdk --current-only --out probes/table/out/background-current
+"$py" -B research/probes/table/check.py .work/sdk
+"$py" -B research/probes/table/check_snapshots.py .work/sdk
+"$py" -B research/probes/table/check_wal.py .work/sdk
+"$py" -B research/probes/table/wal_probe.py .work/sdk
+"$py" -B research/probes/table/wal_probe.py .work/sdk --reverse --out research/probes/table/out/background-reverse
+"$py" -B research/probes/table/wal_probe.py .work/sdk --current-only --out research/probes/table/out/background-current
 for suffix in "" "-reverse" "-current"; do
     for report in times costs events; do
-        "$py" -B probes/table/report_wal.py "$report" "probes/table/out/background${suffix}" > "probes/table/out/background-${report}${suffix}.csv"
+        "$py" -B research/probes/table/report_wal.py "$report" "research/probes/table/out/background${suffix}" > "research/probes/table/out/background-${report}${suffix}.csv"
     done
 done
-"$py" -B probes/table/checkpoint_pressure.py .work/sdk
-"$py" -B probes/table/reopen_wal.py .work/sdk
+"$py" -B research/probes/table/checkpoint_pressure.py .work/sdk
+"$py" -B research/probes/table/reopen_wal.py .work/sdk
 ```
 
 規模別の試行 CSV と JSON に、各取引の時間、実行計画、書き戻しの開始・終了、保存量、検査結果を残します。集計の `stalls` は更新内で完了処理の時間を記録した回数です。作業完了済みでもログの整理を行うため、空き不足による待ち回数 `pressure` と区別します。`forced_ms` は開始から合流処理完了までの累計で、改善版ではほかのエンジンが処理している間も含みます。改善版で書き手が合流と後処理に費やした時間は `join_ms`、作業スレッド自体の時間は `worker_total_ms` です。CSV は集計時に順序、入力から再構築した期待値、ページごとの差分と保存量を検査します。

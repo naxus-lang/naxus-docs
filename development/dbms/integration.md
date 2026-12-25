@@ -6,7 +6,7 @@
 
 ## 統合した範囲
 
-| 工程 | 現行の `naxus-dbms/bulk` での動作 |
+| 工程 | 現行の `naxus-dbms` での動作 |
 |---|---|
 | [M29.2](storage.md) | `load-reuse` の多段主キー索引、分離した値、変更ページ、空き領域の管理を全コマンドで使います。点検索・範囲検索と走査が同じ公開情報を参照します。 |
 | [M29.3](recovery.md) | `tx-apply` が指定世代を照合し、複数の挿入・更新・削除を入力順に処理します。すべて成功したときだけ WAL に 1 件追記し、世代番号を 1 増やします。 |
@@ -14,7 +14,7 @@
 
 旧試作の `CURRENT` を使うディレクトリからの自動移行はありません。現行の `wal-elastic` と上記 4 コマンドは同一 DB を順に開けます。単独操作を処理する常駐中の `wal-elastic` は排他所有を続けます。固定読み取りと並行して書く場合は取引コマンドを使います。
 
-VSA を維持し、既存の `src/insert`、`src/update`、`src/delete` の木の変更・入力処理・延長判定は変更していません。`src/transaction` が順序と一括記録、`src/view` が世代保持と再照合、`src/compare` が値の照合を担当します。再生時も Naxus の同じ操作別実装を通ります。共有する WAL とページ管理の影響は操作別に測ります。
+VSA を維持し、既存の `src/engine/insert`、`src/engine/update`、`src/engine/delete` の木の変更・入力処理・延長判定は変更していません。`src/engine/transaction` が順序と一括記録、`src/engine/snapshot` が世代保持と再照合、`src/engine/compare` が値の照合を担当します。再生時も Naxus の同じ操作別実装を通ります。共有する WAL とページ管理の影響は操作別に測ります。
 
 ## 復旧と読み取り
 
@@ -27,7 +27,7 @@ VSA を維持し、既存の `src/insert`、`src/update`、`src/delete` の木�
 
 ## 機能試験
 
-`bulk/check_transactions.py` は 2 万行から始め、全件のバイナリ COPY を独立した参照モデルと比較します。さらに索引・値・空き領域をファイルから独立に読み、検査値、欠落、重複、未管理領域を確認します。
+`tests/concurrency/check_transactions.py` は 2 万行から始め、全件のバイナリ COPY を独立した参照モデルと比較します。さらに索引・値・空き領域をファイルから独立に読み、検査値、欠落、重複、未管理領域を確認します。
 
 | 試験 | 両 OS・両ビルドの結果 |
 |---|---|
@@ -55,15 +55,15 @@ PostgreSQL より遅かったのは 18 指標中、Ubuntu の挿入 p99 のみ�
 
 ## 再実行
 
-`naxus-dbms/bulk` で実行します。既存の SDK と PostgreSQL 19.0 の環境を使います。
+`naxus-dbms` で実行します。既存の SDK と PostgreSQL 19.0 の環境を使います。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B build.py ../.work/sdk
-"$py" -B check_transactions.py
-"$py" -B check_performance.py --sizes 100000 --baseline out/platform
+py=.work/layout312/bin/python
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.concurrency.check_transactions
+"$py" -B -m tests.regression.check_performance --sizes 100000 --baseline out/platform
 ```
 
 `--sizes` 省略時は 10 万・100 万・1,000 万件です。`--baseline` は過去の JSON を保持している場合に指定します。`out/regression` に結果を保存し、`--report-only` で再判定できます。操作ごとの中央値・p95・p99 が PostgreSQL または指定した過去値を一つでも超えると終了値 1 で報告します。小差も検出するため、原因は別途判断します。
 
-Ubuntu は構築済みの VM を起動し、`sh ubuntu-vm.sh build`、`sh ubuntu-vm.sh test` を実行します。性能試験は `sh ubuntu-vm.sh ssh 'cd bulk && PATH=$HOME/pg19/bin:$PATH python3 -B check_performance.py --sizes 100000'` で実行し、最後に `sh ubuntu-vm.sh stop` で停止します。
+Ubuntu は構築済みの VM を起動し、`sh tools/build/ubuntu-vm.sh build`、`sh tools/build/ubuntu-vm.sh test` を実行します。性能試験は `sh tools/build/ubuntu-vm.sh ssh 'cd dbms && PATH=$HOME/pg19/bin:$PATH python3 -B -m tests.regression.check_performance --sizes 100000'` で実行し、最後に `sh tools/build/ubuntu-vm.sh stop` で停止します。

@@ -28,6 +28,7 @@
 - [0025 — 記事の確定世代を別接続に公開し、本体を書き戻す（提案）](0025-article-background.md)
 - [0026 — 公開記事の値を含むキャッシュと読取接続ごとの処理（提案）](0026-article-public-cache.md)
 - [0027 — 公開記事の本文を検索した範囲ごとに保持する（提案）](0027-article-demand.md)
+- [0028 — 記事表のローカル接続と確定後の応答喪失（提案）](0028-article-server.md)
 
 [基本設計と採用判断](../../development/dbms/architecture.md)に、各提案の検証結果と PostgreSQL を基準にした正式採用の条件をまとめています。
 

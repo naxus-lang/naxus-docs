@@ -129,27 +129,27 @@ Naxus は組み合わせごとにプロセスを起動し直し、同じ表で�
 
 ## 再実行手順
 
-[開発 SDK と macOS の環境](table-layout.md#再実行手順)を用意します。[naxus-dbms の e84ecb4](https://github.com/naxus-lang/naxus-dbms/tree/e84ecb45a1a3c0c292692717b637928495fc87df/bulk) のリポジトリ直下で順に実行します。追記版の構築には履歴上の [741daad](https://github.com/naxus-lang/naxus-dbms/commit/741daad18c425cea2a6354aea5da5d7e5d07e01a) が必要です。初期構築は今回の `load-split` または `load-reuse`、追記版の取引・再起動は旧バイナリです。試験表とデータベースは一時ディレクトリ内、集計前の記録は `bulk/out/managed-wal` に作ります。
+[開発 SDK と macOS の環境](table-layout.md#再実行手順)を用意します。[naxus-dbms の e84ecb4](https://github.com/naxus-lang/naxus-dbms/tree/e84ecb45a1a3c0c292692717b637928495fc87df/bulk) のリポジトリ直下で順に実行します。追記版の構築には履歴上の [741daad](https://github.com/naxus-lang/naxus-dbms/commit/741daad18c425cea2a6354aea5da5d7e5d07e01a) が必要です。初期構築は今回の `load-split` または `load-reuse`、追記版の取引・再起動は旧バイナリです。試験表とデータベースは一時ディレクトリ内、集計前の記録は `out/managed-wal` に作ります。
 
 ```sh
 set -e
 py=.work/layout312/bin/python
-mkdir -p bulk/out/reports
-"$py" -B bulk/build.py .work/sdk
-"$py" -B bulk/check_tree_wal.py .work/sdk
-"$py" -B bulk/check_managed.py
-"$py" -B bulk/managed_native.py .work/sdk
+mkdir -p out/reports
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.integration.check_managed
+"$py" -B -m benchmarks.workloads.managed_native .work/sdk
 for engine in pg prior managed; do
-  "$py" -B bulk/managed_probe.py "$engine"
+  "$py" -B -m benchmarks.workloads.managed_probe "$engine"
 done
 for engine in uncached unpaced whole burst; do
-  "$py" -B bulk/managed_probe.py "$engine" --sizes 10000000
+  "$py" -B -m benchmarks.workloads.managed_probe "$engine" --sizes 10000000
 done
-"$py" -B bulk/report_managed.py bulk/out/managed-wal bulk/out/reports
+"$py" -B -m tools.reporting.report_managed out/managed-wal out/reports
 for engine in pg nx; do
-  "$py" -B bulk/managed_reads.py "$engine" bulk/out/managed-wal
+  "$py" -B -m benchmarks.workloads.managed_reads "$engine" out/managed-wal
 done
-"$py" -B bulk/managed_reads.py report bulk/out/managed-wal --dest bulk/out/reports
+"$py" -B -m benchmarks.workloads.managed_reads report out/managed-wal --dest out/reports
 ```
 
 CSV の `pg` は PostgreSQL、`prior` は追記版、`managed` は統合版です。`uncached` はキャッシュ無効、`unpaced` は待機なし、`whole` は分割上限 128 MiB・待機なし、`burst` は途中検算を省いた統合版です。空欄は対象外か取得していない値を示します。

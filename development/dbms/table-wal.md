@@ -159,13 +159,13 @@ Naxus は別スレッドの書き戻し開始から親ディレクトリ同期�
 [環境の準備](table-layout.md#再実行手順)に従い、初版の `naxus-dbms`（`53ba8db`）で順に実行します。強制終了試験は専用の一時ディレクトリで行います。比較は一時クラスタと測定用の表を規模ごとに作り直します。
 
 ```sh
-.work/layout312/bin/python -B probes/table/check.py .work/sdk
-.work/layout312/bin/python -B probes/table/check_snapshots.py .work/sdk
-.work/layout312/bin/python -B probes/table/check_wal.py .work/sdk
-.work/layout312/bin/python -B probes/table/wal_probe.py .work/sdk --out probes/table/out/wal-repeat
-.work/layout312/bin/python -B probes/table/report_wal.py times probes/table/out/wal-repeat > probes/table/out/wal-times.csv
-.work/layout312/bin/python -B probes/table/report_wal.py costs probes/table/out/wal-repeat > probes/table/out/wal-costs.csv
-.work/layout312/bin/python -B probes/table/reopen_wal.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/check.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/check_snapshots.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/check_wal.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/wal_probe.py .work/sdk --out research/probes/table/out/wal-repeat
+.work/layout312/bin/python -B research/probes/table/report_wal.py times research/probes/table/out/wal-repeat > research/probes/table/out/wal-times.csv
+.work/layout312/bin/python -B research/probes/table/report_wal.py costs research/probes/table/out/wal-repeat > research/probes/table/out/wal-costs.csv
+.work/layout312/bin/python -B research/probes/table/reopen_wal.py .work/sdk
 ```
 
 各試行は件数別の CSV、実行計画と検算・保存量・再起動情報は JSON に出力します。集計スクリプトは規模、試行数、順序、結果の値、バッファの上限に達した取引、ページ数と保存バイト数を検査します。初回は再起動時間を JSON に残していなかったため、再計測で保存を追加し、最後に PostgreSQL の VACUUM 後も測りました。初回の CSV の該当欄は空欄です。どちらも測定対象の Naxus バイナリは同じソースからビルドしました。

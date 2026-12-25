@@ -90,19 +90,19 @@ macOS arm64 の Native Release と PostgreSQL 19.0 で、[前回と同じ操作�
 
 ## 再実行と未達事項
 
-naxus-dbms の README に従ってビルドし、bulk で以下を個別に実行します。性能試験は全構成の検算後に PG または再構築版を超える時間があれば終了値 1 を返します。診断用の測定は別に実行してください。
+naxus-dbms の README に従ってビルドし、リポジトリ直下で以下を個別に実行します。性能試験は全構成の検算後に PG または再構築版を超える時間があれば終了値 1 を返します。診断用の測定は別に実行してください。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B check_articles.py
-"$py" -B check_article_index.py
-"$py" -B check_transactions.py
-"$py" -B check_tree_wal.py ../.work/sdk
-"$py" -B check_slices.py
-"$py" -B article_plan_probe.py
-"$py" -B article_index_bench.py --rebuild
-"$py" -B article_delta_profile.py
-"$py" -B report_article_delta.py
+py=.work/layout312/bin/python
+"$py" -B -m tests.integration.check_articles
+"$py" -B -m tests.regression.check_article_index
+"$py" -B -m tests.concurrency.check_transactions
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.regression.check_slices
+"$py" -B -m research.experiments.article_plan_probe
+"$py" -B -m benchmarks.workloads.article_index_bench --rebuild
+"$py" -B -m tools.profiling.article_delta_profile
+"$py" -B -m tools.reporting.report_article_delta
 ```
 
 本測定と診断、双方向の復旧試験では、作業前のソースと Release 実行ファイル `old` を手元に保存し、該当する 3 コマンドに `--previous out/article-seal` を追加しました。保存した作業途中の版はリポジトリに含まれません。引数を省くと、比較と診断は現行ソースの一時コピーで差分更新の呼び出しを外し、ページ確定時の再構築を有効にします。操作の経路を現行版に固定する対照試験で、過去版そのものではありません。10 万件・各 100 組でこの手順の検算も確認しました。復旧試験は過去版の指定があるときだけ双方向の試験を追加します。

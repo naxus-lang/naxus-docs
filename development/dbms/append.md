@@ -99,16 +99,16 @@
 `naxus-dbms` 直下で macOS arm64、APFS、Xcode Command Line Tools、Python 3.9 以降、固定 SDK、PostgreSQL 19 の `pg_config` と同じ配布物のサーバー・クライアントを使います。比較の一時領域には数十 GB の空きが必要です。連続追加試験は旧版の Git オブジェクトをローカルから取り出します。
 
 ```sh
-python3 -B bulk/build.py .work/sdk
-python3 -B bulk/check_bulk.py
-python3 -Bu bulk/check_publication.py .work/sdk
-python3 -Bu bulk/compare.py --smoke
-python3 -Bu bulk/compare.py
-python3 -B bulk/report.py
-python3 -B bulk/report.py --csv
-python3 -Bu bulk/append_series.py --sdk .work/sdk
-python3 -B bulk/append_series.py
-python3 -Bu bulk/append_profile.py .work/sdk
+python3 -B -m tools.build.build .work/sdk
+python3 -B -m tests.integration.check_bulk
+python3 -Bu -m tests.concurrency.check_publication .work/sdk
+python3 -Bu -m benchmarks.workloads.compare --smoke
+python3 -Bu -m benchmarks.workloads.compare
+python3 -B -m tools.reporting.report
+python3 -B -m tools.reporting.report --csv
+python3 -Bu -m benchmarks.workloads.append_series --sdk .work/sdk
+python3 -B -m benchmarks.workloads.append_series
+python3 -Bu -m tools.profiling.append_profile .work/sdk
 ```
 
-本比較は `bulk/out/comparison.jsonl`、連続追加は `bulk/out/append-series.jsonl`、区間別の診断は `bulk/out/append-parts.csv` に出力します。計測時には他の試験・ビルドを並行実行しません。
+本比較は `out/comparison.jsonl`、連続追加は `out/append-series.jsonl`、区間別の診断は `out/append-parts.csv` に出力します。計測時には他の試験・ビルドを並行実行しません。

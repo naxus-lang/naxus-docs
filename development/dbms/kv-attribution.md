@@ -63,13 +63,13 @@
 
 ## 再現
 
-macOS arm64 の `naxus-dbms/bulk` で実行します。`kv_attribution.py` は Git オブジェクトから過去のソースを一時ディレクトリに展開します。現在のチェックアウトを切り替えません。過去の JSON は `out/platform` と `out/regression` の Darwin 10 万件、今回の生データは `out/kv-attribution` です。過去の測定ファイルを更新する前に退避してください。
+macOS arm64 の `naxus-dbms` で実行します。`kv_attribution.py` は Git オブジェクトから過去のソースを一時ディレクトリに展開します。現在のチェックアウトを切り替えません。過去の JSON は `out/platform` と `out/regression` の Darwin 10 万件、今回の生データは `out/kv-attribution` です。過去の測定ファイルを更新する前に退避してください。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B kv_attribution.py
-"$py" -B kv_cut_profile.py
-"$py" -B report_article_soak.py --kv
+py=.work/layout312/bin/python
+"$py" -B -m research.storage.kv_attribution
+"$py" -B -m tools.profiling.kv_cut_profile
+"$py" -B -m tools.reporting.report_article_soak --kv
 ```
 
 集計は `out/article-soak/kv-attribution.csv`、細分化した標本は `out/kv-attribution/cut.csv` です。CSV の sort、merge、restore は ns です。

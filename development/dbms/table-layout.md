@@ -126,14 +126,14 @@ Naxus の更新は 5 列を上書きし、ファイルの同期（`msync(MS_SYNC
 
 [測定に使用したコード（de62c9e）](https://github.com/naxus-lang/naxus-dbms/tree/de62c9ed46e053cb9064ed38871a730be6071a1d/probes/table)
 
-`naxus-dbms` の `probes/table/` を使います。今回の基点は `c6822a6` で、同じ作業ツリーにある連続挿入の診断用変更はこの試験のビルド対象に含みません。比較用の一時 PostgreSQL クラスタは既存の `bulk/cluster.py` を使います。
+`naxus-dbms` の `research/probes/table/` を使います。今回の基点は `c6822a6` で、同じ作業ツリーにある連続挿入の診断用変更はこの試験のビルド対象に含みません。比較用の一時 PostgreSQL クラスタは既存の `tests/fixtures/cluster.py` を使います。
 
 ```sh
 python3.12 -m venv .work/layout312
 .work/layout312/bin/python -m pip install duckdb==2.0.1
-.work/layout312/bin/python -B probes/table/check.py .work/sdk
-.work/layout312/bin/python -B probes/table/compare.py --repeats 16 --out probes/table/out/series1
-.work/layout312/bin/python -B probes/table/report.py probes/table/out/series1 > probes/table/out/table-layout.csv
+.work/layout312/bin/python -B research/probes/table/check.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/compare.py --repeats 16 --out research/probes/table/out/series1
+.work/layout312/bin/python -B research/probes/table/report.py research/probes/table/out/series1 > research/probes/table/out/table-layout.csv
 ```
 
 `out/series1/` の `件数-本文フラグ.csv` に予熱を含む試行別の時間、同名の JSON に環境、事前の実行計画と更新前の容量を出力します。本文フラグは 0 が本文なし、1 が本文ありです。[集計 CSV](table-layout.csv) の `row_over_column` は行の中央値を列の中央値で割った値です。1 を超えると列の方が短時間です。`row_faster` と `column_faster` は同じ巡でそれぞれが速かった回数です。

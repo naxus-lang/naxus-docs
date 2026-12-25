@@ -159,25 +159,25 @@
 ```sh
 set -e
 py=.work/layout312/bin/python
-root=bulk/out/compact
-mkdir -p "$root" bulk/out/reports
-"$py" -B bulk/build.py .work/sdk
-"$py" -B bulk/check_tree_wal.py .work/sdk
-"$py" -B bulk/check_managed.py
-"$py" -B bulk/check_compact.py
-"$py" -B bulk/managed_probe.py pg --out "$root"
-"$py" -B bulk/managed_reads.py pg "$root"
-"$py" -B bulk/compact_probe.py build
-"$py" -B bulk/compact_probe.py compare --sizes 100000 1000000
-"$py" -B bulk/compact_probe.py points
-"$py" -B bulk/compact_probe.py compare --sizes 10000000
-"$py" -B bulk/compact_probe.py control
-"$py" -B bulk/cold_points.py
-"$py" -B bulk/sync_window.py "$root/sync.csv"
-"$py" -B bulk/managed_probe.py pg-burst --out "$root" --sizes 10000000
-"$py" -B bulk/report_compact.py
+root=out/compact
+mkdir -p "$root" out/reports
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.integration.check_managed
+"$py" -B -m tests.recovery.check_compact
+"$py" -B -m benchmarks.workloads.managed_probe pg --out "$root"
+"$py" -B -m benchmarks.workloads.managed_reads pg "$root"
+"$py" -B -m research.storage.compact_probe build
+"$py" -B -m research.storage.compact_probe compare --sizes 100000 1000000
+"$py" -B -m research.storage.compact_probe points
+"$py" -B -m research.storage.compact_probe compare --sizes 10000000
+"$py" -B -m research.storage.compact_probe control
+"$py" -B -m research.storage.cold_points
+"$py" -B -m research.wal.sync_window "$root/sync.csv"
+"$py" -B -m benchmarks.workloads.managed_probe pg-burst --out "$root" --sizes 10000000
+"$py" -B -m tools.reporting.report_compact
 ```
 
-ディスク統計を含めるには、`control` の直前に別端末で `.work/layout312/bin/python -B bulk/disk_samples.py bulk/out/compact` を起動します。この Mac の対象ディスクは `disk0` です。最終の対照試験の結果ができると観測を終了します。中止時は観測側も停止します。生の JSON は `bulk/out/compact`、集計 CSV は `bulk/out/reports` に出力します。
+ディスク統計を含めるには、`control` の直前に別端末で `.work/layout312/bin/python -B -m tools.profiling.disk_samples out/compact` を起動します。この Mac の対象ディスクは `disk0` です。最終の対照試験の結果ができると観測を終了します。中止時は観測側も停止します。生の JSON は `out/compact`、集計 CSV は `out/reports` に出力します。
 
 CSV の `previous` は前回版、`compact` は新版、`pg` は PostgreSQL です。読取対照の `legacy` は計測を加えた従来のキャッシュ・逐次読取、`inline` は新キャッシュ・逐次読取、`uncached` はキャッシュ無効・並行読取です。検算を最後にまとめた対照の `baseline-burst` は前回版、`burst` は新版、`serial` は新版の書き戻しを毎回待つ設定、`pg-burst` は PostgreSQL です。空欄は対象外か未計測です。

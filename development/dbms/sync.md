@@ -139,32 +139,31 @@ Mac と Ubuntu の Debug・Release で各 46 回の WAL 強制終了試験を実
 
 ## 再実行手順
 
-[前回の構築手順](platform.md#再実行手順)で準備した停止中の VM を使用します。naxus-dbms 直下で順に実行します。生データは bulk/out/sync、CSV は bulk/out/reports です。
+[前回の構築手順](platform.md#再実行手順)で準備した停止中の VM を使用します。naxus-dbms 直下で順に実行します。生データは out/sync、CSV は out/reports です。
 
 ```sh
-cd bulk
-sh ubuntu-vm.sh start
-sh ubuntu-vm.sh build
-sh ubuntu-vm.sh ssh 'cd bulk && export PATH="$HOME/pg19/bin:$PATH" && python3 -Bu sync_probe.py && python3 -Bu sync_soak.py --variants ordered pg'
-sh ubuntu-vm.sh ssh 'cd bulk && NX_WAL_SYNC_POLICY=2 python3 -B check_linux.py'
-sh ubuntu-vm.sh stop
-sh ubuntu-vm.sh trim
-sh ubuntu-vm.sh start
-sh ubuntu-vm.sh ssh 'cd bulk && NX_WAL_SYNC_POLICY=3 python3 -B check_linux.py && python3 -Bu sync_probe.py --groups && python3 -Bu sync_soak.py --variants base groups'
-sh ubuntu-vm.sh stop
-sh ubuntu-vm.sh trim
-sh ubuntu-vm.sh start
-sh ubuntu-vm.sh ssh 'cd bulk && NX_WAL_SYNC_POLICY=4 python3 -B check_linux.py && python3 -Bu sync_soak.py --variants paced --sizes 10000000 && python3 -Bu sync_probe.py --paced && python3 -Bu sync_soak.py --variants paced --sizes 100000 1000000'
-sh ubuntu-vm.sh stop
-sh ubuntu-vm.sh trim
-sh ubuntu-vm.sh start
-sh ubuntu-vm.sh ssh 'cd bulk && python3 -Bu sync_soak.py --repeat'
-sh ubuntu-vm.sh ssh 'cd bulk && tar cf - out/sync/Linux-*.json out/sync/repeat/Linux-*.json' | tar xf -
-sh ubuntu-vm.sh stop
-sh ubuntu-vm.sh trim
-py=../.work/layout312/bin/python
-"$py" -Bu sync_probe.py
-"$py" -Bu sync_soak.py
-NX_WAL_SYNC_POLICY=2 NX_WAL_RESERVE_MIB=8 "$py" -B check_tree_wal.py ../.work/sdk
-"$py" -B report_sync.py
+sh tools/build/ubuntu-vm.sh start
+sh tools/build/ubuntu-vm.sh build
+sh tools/build/ubuntu-vm.sh ssh 'cd dbms && export PATH="$HOME/pg19/bin:$PATH" && python3 -Bu -m research.wal.sync_probe && python3 -Bu -m research.wal.sync_soak --variants ordered pg'
+sh tools/build/ubuntu-vm.sh ssh 'cd dbms && NX_WAL_SYNC_POLICY=2 python3 -B -m tests.integration.check_linux'
+sh tools/build/ubuntu-vm.sh stop
+sh tools/build/ubuntu-vm.sh trim
+sh tools/build/ubuntu-vm.sh start
+sh tools/build/ubuntu-vm.sh ssh 'cd dbms && NX_WAL_SYNC_POLICY=3 python3 -B -m tests.integration.check_linux && python3 -Bu -m research.wal.sync_probe --groups && python3 -Bu -m research.wal.sync_soak --variants base groups'
+sh tools/build/ubuntu-vm.sh stop
+sh tools/build/ubuntu-vm.sh trim
+sh tools/build/ubuntu-vm.sh start
+sh tools/build/ubuntu-vm.sh ssh 'cd dbms && NX_WAL_SYNC_POLICY=4 python3 -B -m tests.integration.check_linux && python3 -Bu -m research.wal.sync_soak --variants paced --sizes 10000000 && python3 -Bu -m research.wal.sync_probe --paced && python3 -Bu -m research.wal.sync_soak --variants paced --sizes 100000 1000000'
+sh tools/build/ubuntu-vm.sh stop
+sh tools/build/ubuntu-vm.sh trim
+sh tools/build/ubuntu-vm.sh start
+sh tools/build/ubuntu-vm.sh ssh 'cd dbms && python3 -Bu -m research.wal.sync_soak --repeat'
+sh tools/build/ubuntu-vm.sh ssh 'cd dbms && tar cf - out/sync/Linux-*.json out/sync/repeat/Linux-*.json' | tar xf -
+sh tools/build/ubuntu-vm.sh stop
+sh tools/build/ubuntu-vm.sh trim
+py=.work/layout312/bin/python
+"$py" -Bu -m research.wal.sync_probe
+"$py" -Bu -m research.wal.sync_soak
+NX_WAL_SYNC_POLICY=2 NX_WAL_RESERVE_MIB=8 "$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tools.reporting.report_sync
 ```

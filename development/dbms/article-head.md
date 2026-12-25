@@ -154,26 +154,26 @@
 
 ## 再現
 
-macOS arm64 の `naxus-dbms/bulk` で、開発 SDK、Python 環境、PostgreSQL 19.0 と約 40 GiB の空きを用意します。測定ファイルは `out/article-head` に出力します。同じ条件で再実行すると上書きするため、必要な過去値を別に残します。
+macOS arm64 の `naxus-dbms` で、開発 SDK、Python 環境、PostgreSQL 19.0 と約 40 GiB の空きを用意します。測定ファイルは `out/article-head` に出力します。同じ条件で再実行すると上書きするため、必要な過去値を別に残します。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B check_tree_wal.py ../.work/sdk
-"$py" -B check_publication.py ../.work/sdk
-"$py" -B build.py ../.work/sdk
-"$py" -B check_article_head.py
-"$py" -B article_head_bench.py
-"$py" -B article_head_io.py
-"$py" -B article_head_pg.py
-"$py" -B report_article_head.py
-"$py" -B article_head_bench.py --report-only --require-pg
+py=.work/layout312/bin/python
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.concurrency.check_publication .work/sdk
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.regression.check_article_head
+"$py" -B -m research.experiments.article_head_bench
+"$py" -B -m research.experiments.article_head_io
+"$py" -B -m research.experiments.article_head_pg
+"$py" -B -m tools.reporting.report_article_head
+"$py" -B -m research.experiments.article_head_bench --report-only --require-pg
 ```
 
 最後は PG に未達があれば終了値 1 です。過去の測定がある場合は `report_article_head.py` に `--history out/article-commit/rotated-10000000-50-4.json` を追加すると前回の分布も集計します。KV は以下の 2 本を独立に実行します。
 
 ```sh
-"$py" -B check_performance.py --sizes 100000 --out out/article-head/kv --baseline out/path-compare/kv
-"$py" -B article_head_kv.py out/article-commit/base
+"$py" -B -m tests.regression.check_performance --sizes 100000 --out out/article-head/kv --baseline out/path-compare/kv
+"$py" -B -m research.experiments.article_head_kv out/article-commit/base
 ```
 
 1 本目は過去値または PG を超えると終了値 1 です。過去値がない場合は `--baseline` とその引数を省きます。2 本目には管理ファイルの変更前に保存した `article_commit_probe.py` の base が必要です。現在のソースから作り直すと変更前後の比較になりません。

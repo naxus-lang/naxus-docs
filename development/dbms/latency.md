@@ -169,19 +169,19 @@ Naxus は再利用あり・構築直後の 50 取引で、本体へ平均 248.91
 
 [測定に使用したコード（de62c9e）](https://github.com/naxus-lang/naxus-dbms/tree/de62c9ed46e053cb9064ed38871a730be6071a1d/bulk)
 
-`naxus-dbms` で[前回と同じ環境](reuse.md#再実行手順)を使い、以下を順に実行します。診断用のビルドは一時ディレクトリに作成します。出力は `bulk/out/latency-*` に保存され、同じコマンドを再度実行すると上書きされます。PostgreSQL は専用の一時クラスタだけで統計を有効にします。
+`naxus-dbms` で[前回と同じ環境](reuse.md#再実行手順)を使い、以下を順に実行します。診断用のビルドは一時ディレクトリに作成します。出力は `out/latency-*` に保存され、同じコマンドを再度実行すると上書きされます。PostgreSQL は専用の一時クラスタだけで統計を有効にします。
 
 ```sh
-python3 -B bulk/build.py .work/sdk
-python3 -Bu bulk/wal_probe.py --smoke
-python3 -Bu bulk/wal_probe.py
-python3 -Bu bulk/latency_probe.py .work/sdk --smoke
-python3 -B bulk/report_latency.py --smoke
-python3 -Bu bulk/latency_probe.py .work/sdk
-python3 -B bulk/report_latency.py
-python3 -Bu bulk/replay_insert.py
-python3 -Bu bulk/latency_history.py .work/sdk
-python3 -B bulk/latency_history.py
+python3 -B -m tools.build.build .work/sdk
+python3 -Bu -m research.wal.wal_probe --smoke
+python3 -Bu -m research.wal.wal_probe
+python3 -Bu -m research.storage.latency_probe .work/sdk --smoke
+python3 -B -m tools.reporting.report_latency --smoke
+python3 -Bu -m research.storage.latency_probe .work/sdk
+python3 -B -m tools.reporting.report_latency
+python3 -Bu -m research.storage.replay_insert
+python3 -Bu -m tools.profiling.latency_history .work/sdk
+python3 -B -m tools.profiling.latency_history
 ```
 
 `--smoke` は初期 10 万件で 1 巡、Naxus 側の待機は 0.1 秒です。主比較とは別に計時・照合手順を確認します。集計時に実行順、件数、全工程の時間の合計、空き一覧と保存量の増減、WAL 同期とチェックポイントの計数を検査します。

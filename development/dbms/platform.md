@@ -56,7 +56,7 @@ Ubuntu では DBMS 本体も PostgreSQL もゲストで動作させました。�
 
 ### Linux 対応の範囲
 
-- 対象は naxus-dbms の bulk です。Mac の自己ホスト SDK 0.1.0-alpha.2 で Naxus から生成した LLVM IR と同じ SDK の C ランタイムを転送し、Ubuntu で arm64 Linux 用の ELF を作りました。測定用 IR の SHA-256 は両側とも `22cb6dcb85d6018bb7cf99d06621f7a64032b84e2926015014e41a6faf68066c` でした。Ubuntu 上だけで Naxus のソースから自己ビルドする工程は未検証です。
+- 対象は naxus-dbms の統合エンジンです。Mac の自己ホスト SDK 0.1.0-alpha.2 で Naxus から生成した LLVM IR と同じ SDK の C ランタイムを転送し、Ubuntu で arm64 Linux 用の ELF を作りました。測定用 IR の SHA-256 は両側とも `22cb6dcb85d6018bb7cf99d06621f7a64032b84e2926015014e41a6faf68066c` でした。Ubuntu 上だけで Naxus のソースから自己ビルドする工程は未検証です。
 - Linux は単調時計とスレッド CPU 時計、/proc/self/io、並列読み込みの pthread、旧形式からの移行時の copy_file_range、WAL 確保の fallocate を使用します。プロセスの I/O カウンターは OS ごとに定義が異なります。
 - 挿入・更新・削除の専用処理、NWR5 形式、同期と公開の順序は共通です。両環境の測定で WAL の事前確保は無効、索引キャッシュ上限は 64 MiB、書き戻し単位は最大 512 KiB、速度上限は 2,048 MiB/s です。
 
@@ -84,18 +84,18 @@ naxus-dbms 直下で、Apple Silicon 用の SDK、Python 環境、Homebrew の Q
 
 ```sh
 # 初回だけ create と setup を実行
-sh bulk/ubuntu-vm.sh create
-sh bulk/ubuntu-vm.sh start
-sh bulk/ubuntu-vm.sh setup
-sh bulk/ubuntu-vm.sh build
-sh bulk/ubuntu-vm.sh test
-sh bulk/ubuntu-vm.sh measure
-sh bulk/ubuntu-vm.sh stop
+sh tools/build/ubuntu-vm.sh create
+sh tools/build/ubuntu-vm.sh start
+sh tools/build/ubuntu-vm.sh setup
+sh tools/build/ubuntu-vm.sh build
+sh tools/build/ubuntu-vm.sh test
+sh tools/build/ubuntu-vm.sh measure
+sh tools/build/ubuntu-vm.sh stop
 py=.work/layout312/bin/python
-"$py" -B bulk/platform_probe.py measure
-"$py" -B bulk/platform_probe.py report
+"$py" -B -m benchmarks.workloads.platform_probe measure
+"$py" -B -m benchmarks.workloads.platform_probe report
 ```
 
-Ubuntu での測定後に JSON を Mac の bulk/out/platform へ転送します。両環境分が揃ったら、集計時に試行数・入力のハッシュ・再起動後の状態を確認し、bulk/out/reports に CSV を出力します。
+Ubuntu での測定後に JSON を Mac の out/platform へ転送します。両環境分が揃ったら、集計時に試行数・入力のハッシュ・再起動後の状態を確認し、out/reports に CSV を出力します。
 
-測定後に停止した VM は `sh bulk/ubuntu-vm.sh start` で再利用できます。空き領域の回収には停止中に `sh bulk/ubuntu-vm.sh trim` を使います。今回の差分ディスクの実占有量は約 57 GiB から約 1.7 GiB に減り、qemu-img check でエラーはありませんでした。
+測定後に停止した VM は `sh tools/build/ubuntu-vm.sh start` で再利用できます。空き領域の回収には停止中に `sh tools/build/ubuntu-vm.sh trim` を使います。今回の差分ディスクの実占有量は約 57 GiB から約 1.7 GiB に減り、qemu-img check でエラーはありませんでした。

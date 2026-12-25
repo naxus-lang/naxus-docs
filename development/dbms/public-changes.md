@@ -129,13 +129,13 @@ Naxus は APFS のファイル複製を使います。作業用の複製に変�
 [前回の環境](public-index.md#再実行手順)を使い、`naxus-dbms` で順に実行します。公開率の追試は `de62c9e` の測定バイナリで実施しました。下記を更新後のソースで実行すると同じ入力で新ビルドを比較できます。更新と強制終了の試験はそれぞれ独立に一時ビルドを作ります。
 
 ```sh
-.work/layout312/bin/python -B probes/table/check.py .work/sdk
-.work/layout312/bin/python -B probes/table/check_snapshots.py .work/sdk
-.work/layout312/bin/python -B probes/table/selectivity.py
-.work/layout312/bin/python -B probes/table/report_changes.py rates probes/table/out/selectivity > probes/table/out/selectivity.csv
-.work/layout312/bin/python -B probes/table/mutation_probe.py .work/sdk
-.work/layout312/bin/python -B probes/table/report_changes.py edits probes/table/out/mutations > probes/table/out/mutations.csv
-.work/layout312/bin/python -B probes/table/publication_cost.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/check.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/check_snapshots.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/selectivity.py
+.work/layout312/bin/python -B research/probes/table/report_changes.py rates research/probes/table/out/selectivity > research/probes/table/out/selectivity.csv
+.work/layout312/bin/python -B research/probes/table/mutation_probe.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/report_changes.py edits research/probes/table/out/mutations > research/probes/table/out/mutations.csv
+.work/layout312/bin/python -B research/probes/table/publication_cost.py .work/sdk
 ```
 
 集計は `out/selectivity` の件数・千分率ごとの CSV と実行計画 JSON、更新は `out/mutations` の件数ごとの CSV と検算記録 JSON から再集計できます。集計の時間は µs、更新の時間は ms です。内部時計で測った単発の値が 0 µs の場合は時計の分解能を下回っています。

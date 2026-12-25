@@ -100,27 +100,27 @@ Apple M4、16 GiB、APFS、開発 SDK の Native Release と Homebrew PostgreSQL
 
 ## 再実行手順
 
-naxus-dbms 直下で実行します。baseline は 6243fed に入力計時だけを加えた実行ファイルと、マップを使わない中間版を作ります。生データは bulk/out/ingest、CSV の既定出力先は bulk/out/reports です。
+naxus-dbms 直下で実行します。baseline は 6243fed に入力計時だけを加えた実行ファイルと、マップを使わない中間版を作ります。生データは out/ingest、CSV の既定出力先は out/reports です。
 
 ```sh
 py=.work/layout312/bin/python
-"$py" -B bulk/build.py .work/sdk
-"$py" -B bulk/ingest_probe.py baseline
-"$py" -B bulk/managed_probe.py pg-burst --out bulk/out/ingest
-"$py" -B bulk/ingest_probe.py before settled --sizes 10000000 --runs 1
-"$py" -B bulk/ingest_probe.py settled before --sizes 10000000 --runs 2
-"$py" -B bulk/ingest_probe.py before after --sizes 100000 1000000
-"$py" -B bulk/ingest_probe.py after --sizes 10000000
-"$py" -B bulk/ingest_probe.py after before --series repeat
-"$py" -B bulk/ingest_probe.py before after --series mapped
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m research.storage.ingest_probe baseline
+"$py" -B -m benchmarks.workloads.managed_probe pg-burst --out out/ingest
+"$py" -B -m research.storage.ingest_probe before settled --sizes 10000000 --runs 1
+"$py" -B -m research.storage.ingest_probe settled before --sizes 10000000 --runs 2
+"$py" -B -m research.storage.ingest_probe before after --sizes 100000 1000000
+"$py" -B -m research.storage.ingest_probe after --sizes 10000000
+"$py" -B -m research.storage.ingest_probe after before --series repeat
+"$py" -B -m research.storage.ingest_probe before after --series mapped
 for series in main repeat mapped; do
-  "$py" -B bulk/ingest_probe.py report --series "$series"
+  "$py" -B -m research.storage.ingest_probe report --series "$series"
 done
-"$py" -B bulk/check_ingest.py
-"$py" -B bulk/check_ingest_tail.py
-"$py" -B bulk/check_edits.py
-"$py" -B bulk/check_tree_wal.py .work/sdk
-"$py" -B bulk/check_compact.py
-"$py" -B bulk/check_managed.py
-"$py" -B bulk/check_slices.py
+"$py" -B -m tests.regression.check_ingest
+"$py" -B -m tests.regression.check_ingest_tail
+"$py" -B -m tests.integration.check_edits
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.recovery.check_compact
+"$py" -B -m tests.integration.check_managed
+"$py" -B -m tests.regression.check_slices
 ```

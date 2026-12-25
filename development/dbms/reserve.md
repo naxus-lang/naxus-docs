@@ -103,23 +103,23 @@
 
 ## 再実行手順
 
-naxus-dbms 直下で、SDK と PostgreSQL、Python 環境を[前回と同様に準備](reproduce.md)します。単体試験には Docker、Go、Rust も必要です。DB の試験と単体試験は順に実行します。集計先は bulk/out/reports です。
+naxus-dbms 直下で、SDK と PostgreSQL、Python 環境を[前回と同様に準備](reproduce.md)します。単体試験には Docker、Go、Rust も必要です。DB の試験と単体試験は順に実行します。集計先は out/reports です。
 
 ```sh
 py=.work/layout312/bin/python
-"$py" -B bulk/managed_probe.py pg-burst --out bulk/out/reserve
-"$py" -B bulk/build.py .work/sdk
-"$py" -B bulk/reserve_probe.py baseline
-"$py" -B bulk/reserve_probe.py measure
-"$py" -B bulk/reserve_probe.py report
-"$py" -B bulk/reserve_probe.py recheck
-"$py" -B bulk/reserve_probe.py recheck-report
-"$py" -B bulk/check_reserve.py
-NX_WAL_RESERVE_MIB=8 "$py" -B bulk/check_tree_wal.py .work/sdk
-cd bulk/io-probe
+"$py" -B -m benchmarks.workloads.managed_probe pg-burst --out out/reserve
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m research.storage.reserve_probe baseline
+"$py" -B -m research.storage.reserve_probe measure
+"$py" -B -m research.storage.reserve_probe report
+"$py" -B -m research.storage.reserve_probe recheck
+"$py" -B -m research.storage.reserve_probe recheck-report
+"$py" -B -m tests.regression.check_reserve
+NX_WAL_RESERVE_MIB=8 "$py" -B -m tests.recovery.check_tree_wal .work/sdk
+cd research/io-probe
 mkdir -p out
 mise exec go@1.26.12 rust@1.88.0 -- sh driver-build.sh
 ../../.work/layout312/bin/python -B measure.py mac /private/tmp >out/mac.csv
 sh linux.sh
-../../.work/layout312/bin/python -B report.py ../out/reports
+../../.work/layout312/bin/python -B report.py ../../out/reports
 ```

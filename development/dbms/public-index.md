@@ -99,9 +99,9 @@ Naxus の追加量は両形式で同じです。単位はバイトです。Postg
 `naxus-dbms` で、前回と同じ検証済み SDK、Python 3.12 の仮想環境と DuckDB 2.0.1、PostgreSQL 19 を用意します。[環境の準備](table-layout.md#再実行手順)を参照してください。PostgreSQL は専用の一時クラスタを使用します。
 
 ```sh
-.work/layout312/bin/python -B probes/table/check.py .work/sdk
-.work/layout312/bin/python -B probes/table/public_probe.py --repeats 24 --out probes/table/out/public
-.work/layout312/bin/python -B probes/table/public_report.py probes/table/out/public > probes/table/out/public-index.csv
+.work/layout312/bin/python -B research/probes/table/check.py .work/sdk
+.work/layout312/bin/python -B research/probes/table/public_probe.py --repeats 24 --out research/probes/table/out/public
+.work/layout312/bin/python -B research/probes/table/public_report.py research/probes/table/out/public > research/probes/table/out/public-index.csv
 ```
 
 `out/public/` 以下に規模と本文の有無ごとの試行 CSV と計画 JSON を保存します。[集計 CSV](public-index.csv) で `base` と `extra` は既存 DB の追加索引の有無、`internal` と `client` は集計処理と 1 回の応答を表します。時間は µs で、索引構築の `build_ms` だけは ms です。構築費用は同じ 1 回の観測を各条件に記載しています。計画欄は別に取得した通常の SQL の `EXPLAIN ANALYZE` に基づきます。

@@ -87,16 +87,16 @@ Apple M4、16 GiB、macOS 27.3.1 arm64、Naxus 0.1.0-alpha.2（自己ビルド `
 
 ## 再実行と残る課題
 
-`naxus-dbms` 直下で、同リポジトリの README にある M29.3 の手順を実行します。固定 SDK のファイル 393 件の検査値を確認しました。更新と復旧は `transactions/src/main.nx` と `snapshot.nx`、ロック・存在確認・同期・置換は `transactions/sync.c` にあります。固定 SDK では書き込みハンドルを直接同期できないため、書き手が開いている間に同じ新規ファイルを別の記述子で開いて同期します。外部プロセスが DB 配下の名前を付け替えない専用の保存先を前提とします。
+`naxus-dbms` 直下で、同リポジトリの README にある M29.3 の手順を実行します。固定 SDK のファイル 393 件の検査値を確認しました。更新と復旧は `research/transactions/src/main.nx` と `snapshot.nx`、ロック・存在確認・同期・置換は `research/transactions/sync.c` にあります。固定 SDK では書き込みハンドルを直接同期できないため、書き手が開いている間に同じ新規ファイルを別の記述子で開いて同期します。外部プロセスが DB 配下の名前を付け替えない専用の保存先を前提とします。
 
 ```sh
-python3 -B transactions/build.py .work/sdk --faults
-python3 -B transactions/check_tx.py
-python3 -B transactions/check_postgres.py
-python3 -B transactions/measure.py
-python3 -B transactions/measure.py --report
+python3 -B research/transactions/build.py .work/sdk --faults
+python3 -B research/transactions/check_tx.py
+python3 -B research/transactions/check_postgres.py
+python3 -B research/transactions/measure.py
+python3 -B research/transactions/measure.py --report
 ```
 
-3 番目の試験だけ Docker と固定の `postgres:19` イメージが必要です。新規コンテナと専用の匿名ボリュームは試験後に削除します。`transactions/out/` の `recovery.json`、`postgres.json`、`timing.json` に試験結果を保存します。
+3 番目の試験だけ Docker と固定の `postgres:19` イメージが必要です。新規コンテナと専用の匿名ボリュームは試験後に削除します。`research/transactions/out/` の `recovery.json`、`postgres.json`、`timing.json` に試験結果を保存します。
 
 [M29.4 の並行実行](concurrency.md)では、更新中の読み手が参照する世代と、同じ行および異なる行を変更する書き手の競合を検証しました。書き込み量を減らす候補は、中間世代の書き出しを省く方法と、ログをまとめて同期する方法です。採用判断には、同じ確定保証の下での長時間更新、容量増加、復旧時間の比較が必要です。

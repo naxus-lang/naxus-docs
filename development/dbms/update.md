@@ -83,24 +83,24 @@
 
 [分位点と内訳](update-times.csv)・[全取引](update-events.csv)・[各巡の容量と保存時間](update-runs.csv)を参照してください。original は挿入改善前の 6243fed、prior は今回の変更前の a3d45ef、new は今回の更新改善版です。旧版には計時用の差分だけを適用します。mixed は PostgreSQL を含む本比較、alone・live・drained は更新単独・挿入直後・保存完了後、stress は更新を続けた試験、ablate は追記だけの対照試験、recheck は 10 万件の追加比較です。CPU 時間と各工程の時間には重複があります。空欄は未計測または対象外、ヘッダー・本文・一括書き込みのうち使用しなかった経路の時間は 0 です。
 
-naxus-dbms 直下で実行します。生ログと比較用バイナリは bulk/out/update、集計 CSV の既定出力先は bulk/out/reports です。葉の集計は bulk/out/update に保存します。前回の時間内訳（ns）は bulk/out/ingest/small に以前の 12 ファイルがある場合だけ出力します。
+naxus-dbms 直下で実行します。生ログと比較用バイナリは out/update、集計 CSV の既定出力先は out/reports です。葉の集計は out/update に保存します。前回の時間内訳（ns）は out/ingest/small に以前の 12 ファイルがある場合だけ出力します。
 
 ```sh
 py=.work/layout312/bin/python
-"$py" -B bulk/managed_probe.py pg-burst --out bulk/out/update
-"$py" -B bulk/build.py .work/sdk
-"$py" -B bulk/update_probe.py controls
-"$py" -B bulk/update_probe.py small
-"$py" -B bulk/update_probe.py measure
-"$py" -B bulk/update_probe.py sustain
-"$py" -B bulk/update_probe.py recheck
-"$py" -B bulk/update_probe.py ablate
-"$py" -B bulk/update_probe.py report
-"$py" -B bulk/check_update_state.py
-"$py" -B bulk/check_update.py
-"$py" -B bulk/check_tree_wal.py .work/sdk
-"$py" -B bulk/check_edits.py
-"$py" -B bulk/check_managed.py
-"$py" -B bulk/check_compact.py
-"$py" -B bulk/check_slices.py
+"$py" -B -m benchmarks.workloads.managed_probe pg-burst --out out/update
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m research.storage.update_probe controls
+"$py" -B -m research.storage.update_probe small
+"$py" -B -m research.storage.update_probe measure
+"$py" -B -m research.storage.update_probe sustain
+"$py" -B -m research.storage.update_probe recheck
+"$py" -B -m research.storage.update_probe ablate
+"$py" -B -m research.storage.update_probe report
+"$py" -B -m tests.regression.check_update_state
+"$py" -B -m tests.regression.check_update
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.integration.check_edits
+"$py" -B -m tests.integration.check_managed
+"$py" -B -m tests.recovery.check_compact
+"$py" -B -m tests.regression.check_slices
 ```

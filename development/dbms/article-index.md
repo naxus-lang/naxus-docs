@@ -76,19 +76,19 @@ macOS arm64、Native Release、PostgreSQL 19.0、単一クライアント、常�
 
 ## 再実行
 
-naxus-dbms の README に従ってビルドし、bulk で以下を個別に実行します。比較試験は検算に成功しても、対象指標が PG または指定した基準より遅い場合は終了値 1 を返します。
+naxus-dbms の README に従ってビルドし、リポジトリ直下で以下を個別に実行します。比較試験は検算に成功しても、対象指標が PG または指定した基準より遅い場合は終了値 1 を返します。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B check_articles.py
-"$py" -B check_article_index.py
-"$py" -B check_transactions.py
-"$py" -B check_tree_wal.py ../.work/sdk
-"$py" -B article_plan_probe.py
-"$py" -B article_index_bench.py
-"$py" -B article_index_bench.py --sizes 1000000 --rounds 6000
-"$py" -B article_soak.py --sizes 100000 --rounds 3000 --epochs 2
-"$py" -B check_performance.py --sizes 100000 --baseline out/regression --out out/article-index/kv
+py=.work/layout312/bin/python
+"$py" -B -m tests.integration.check_articles
+"$py" -B -m tests.regression.check_article_index
+"$py" -B -m tests.concurrency.check_transactions
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m research.experiments.article_plan_probe
+"$py" -B -m benchmarks.workloads.article_index_bench
+"$py" -B -m benchmarks.workloads.article_index_bench --sizes 1000000 --rounds 6000
+"$py" -B -m benchmarks.workloads.article_soak --sizes 100000 --rounds 3000 --epochs 2
+"$py" -B -m tests.regression.check_performance --sizes 100000 --baseline out/regression --out out/article-index/kv
 ```
 
 操作別の本測定では `--previous out/article-before` を指定し、作業開始時に手元に保存したソースと Release 実行ファイル `old` を使用しました。この作業途中の版はリポジトリに含まれません。既定は現行バイナリの旧形式と新形式を比較します。本測定後に非公開を含む全域の自動検索にも本文取得前の判定を広げ、最終版で追試と回帰試験を実施しました。本測定の公開範囲検索の条件は同じです。結果は `out/article-index` に出力されます。混在負荷は `out/article-soak` に保存されます。

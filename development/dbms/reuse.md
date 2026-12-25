@@ -193,23 +193,23 @@
 `naxus-dbms` で[多段索引の実行環境](bulk.md#再実行手順)を準備し、各コマンドを順に実行します。比較の基準は[本文分離を実装した版](https://github.com/naxus-lang/naxus-dbms/commit/3cb2f79291224cc88e506153facb2ebabe8070bf)の形式 2 です。今回は計時項目を揃えるため、同じバイナリから `load-split` と `load-reuse` を呼び分けています。
 
 ```sh
-python3 -B bulk/build.py .work/sdk
-python3 -B bulk/check_reuse.py
-python3 -B bulk/check_bulk.py
-python3 -B bulk/check_edits.py
-python3 -B bulk/check_publication.py .work/sdk
-python3 -Bu bulk/compare_edits.py --reuse --smoke
-python3 -Bu bulk/compare_edits.py --reuse --series
-python3 -B bulk/report_edits.py --reuse --series
-python3 -B bulk/report_edits.py --reuse --series --split
-python3 -B bulk/report_edits.py --reuse --series --commit
-python3 -B bulk/report_edits.py --reuse --series --commit --split
-python3 -Bu bulk/compare_edits.py --reuse
-python3 -B bulk/report_edits.py --reuse
-python3 -B bulk/report_edits.py --reuse --split
-python3 -B bulk/report_edits.py --reuse --slow
-python3 -Bu bulk/reuse_profile.py .work/sdk
+python3 -B -m tools.build.build .work/sdk
+python3 -B -m tests.regression.check_reuse
+python3 -B -m tests.integration.check_bulk
+python3 -B -m tests.integration.check_edits
+python3 -B -m tests.concurrency.check_publication .work/sdk
+python3 -Bu -m benchmarks.workloads.compare_edits --reuse --smoke
+python3 -Bu -m benchmarks.workloads.compare_edits --reuse --series
+python3 -B -m tools.reporting.report_edits --reuse --series
+python3 -B -m tools.reporting.report_edits --reuse --series --split
+python3 -B -m tools.reporting.report_edits --reuse --series --commit
+python3 -B -m tools.reporting.report_edits --reuse --series --commit --split
+python3 -Bu -m benchmarks.workloads.compare_edits --reuse
+python3 -B -m tools.reporting.report_edits --reuse
+python3 -B -m tools.reporting.report_edits --reuse --split
+python3 -B -m tools.reporting.report_edits --reuse --slow
+python3 -Bu -m tools.profiling.reuse_profile .work/sdk
 sh benchmarks/lab.sh test
 ```
 
-実測ログは `bulk/out/reuse-edits*.jsonl` に保存します。`report_edits.py` は照合件数、試行順、読み出した本文数、連続変更時のファイル長と空きの増減を検査し、CSV を標準出力に出します。確保条件の追試は `bulk/out/reuse-threshold.csv` を出力します。同じ条件で再実行すると対応するログを上書きします。
+実測ログは `out/reuse-edits*.jsonl` に保存します。`report_edits.py` は照合件数、試行順、読み出した本文数、連続変更時のファイル長と空きの増減を検査し、CSV を標準出力に出します。確保条件の追試は `out/reuse-threshold.csv` を出力します。同じ条件で再実行すると対応するログを上書きします。

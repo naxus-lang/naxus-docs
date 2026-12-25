@@ -10,7 +10,7 @@
 
 ## 試作した配置
 
-`naxus-dbms/codec/src/kv-pages.nx` と `page-index.nx` で実装しました。固定 SDK のバイナリ入出力は順次読込と排他的な新規作成に対応しています。既存ファイルの任意位置を上書きする API がないため、キー順に連続する行をまとめた **葉** を 1 ファイルとしました。ページサイズは目標値で、末尾に空きを埋める処理はありません。
+`naxus-dbms/research/codec/src/kv-pages.nx` と `page-index.nx` で実装しました。固定 SDK のバイナリ入出力は順次読込と排他的な新規作成に対応しています。既存ファイルの任意位置を上書きする API がないため、キー順に連続する行をまとめた **葉** を 1 ファイルとしました。ページサイズは目標値で、末尾に空きを埋める処理はありません。
 
 1. 各世代は索引ファイル `root` を持ちます。葉ごとに最小キー、保存世代、ファイル番号、バイト数、検査値を記録します。1 件取得は最小キーの一覧を二分探索し、候補となる葉の中でも二分探索します。キーは符号なしのバイト順で、共通部分が同じなら短い方が先です。
 2. 葉の内容はキー・値 2 列の[バイナリ COPY](kv-copy.md)です。最大 128 件で、目標を超える 1 行は単独で置きます。初期入力をキー順に並べ替え、入る行を先頭から詰めます。更新であふれた葉だけを分割し、空になった葉は新しい索引から外します。空きの多い葉同士の結合は未実装です。
@@ -21,7 +21,7 @@
 
 ## 別プロセスからの再読込
 
-`codec/check_pages.py` で、逆順に渡した 96 件から始め、先頭・中間・末尾の境界の変更、大きな値への上書き、削除と再追加などを行いました。各操作を別プロセスで実行し、毎回 Python の辞書から独立に組み立てた全行と比較しました。表は Debug・Release それぞれの結果です。
+`research/codec/check_pages.py` で、逆順に渡した 96 件から始め、先頭・中間・末尾の境界の変更、大きな値への上書き、削除と再追加などを行いました。各操作を別プロセスで実行し、毎回 Python の辞書から独立に組み立てた全行と比較しました。表は Debug・Release それぞれの結果です。
 
 | 目標 | 追加 / 上書き / 削除 | 拒否 | 葉が増えた操作 | 葉が減った操作 | 確認した世代 |
 |---|---:|---:|---:|---:|---:|
@@ -97,7 +97,7 @@
 - Apple M4、メモリ 16 GiB、macOS 27.3.1 arm64、Naxus 0.1.0-alpha.2（自己ビルド `719bbc9`）の Release を使用しました。PostgreSQL は停止し、OS のキャッシュは破棄していません。
 - 毎回別プロセスで、起動から読込、検査、ファイル出力、明示的な close と終了までを計時しました。1 件取得は値を出力し、上書きは新規保存します。全件検査は全行の索引検索と COPY の出力を含みます。入力生成と Python 側の結果照合は計時外です。
 - 条件を正順と逆順で測り、各条件 2 回の予熱後に 9 回の中央値を正順 / 逆順で示しました。ピーク RSS は `/usr/bin/time -l` を使い、時間とは別に各条件 1 回測りました。RSS のわずかな差の再現性は未確認です。
-- `naxus-dbms` 直下で `python3 -B codec/check_pages.py .work/sdk` と `python3 -B codec/measure_pages.py` を実行します。`codec/out/pages.json` の時間 792 標本、RSS 44 標本と各 64 更新の結果を `python3 -B codec/measure_pages.py --report` で再集計できます。PostgreSQL との交換と操作例は同リポジトリの README にあります。
+- `naxus-dbms` 直下で `python3 -B research/codec/check_pages.py .work/sdk` と `python3 -B research/codec/measure_pages.py` を実行します。`research/codec/out/pages.json` の時間 792 標本、RSS 44 標本と各 64 更新の結果を `python3 -B research/codec/measure_pages.py --report` で再集計できます。PostgreSQL との交換と操作例は同リポジトリの README にあります。
 
 ## 追試　記事の本文を何件まで格納できるか
 
@@ -118,7 +118,7 @@
 <details>
 <summary>件数上限を再確認する手順</summary>
 
-`naxus-dbms` 直下で `python3 -B codec/check_pages.py .work/sdk` を実行し、Debug・Release 版を用意します。次の 2 つのコマンドはそれぞれリポジトリ直下から実行します。
+`naxus-dbms` 直下で `python3 -B research/codec/check_pages.py .work/sdk` を実行し、Debug・Release 版を用意します。次の 2 つのコマンドはそれぞれリポジトリ直下から実行します。
 
 ```sh
 cd codec

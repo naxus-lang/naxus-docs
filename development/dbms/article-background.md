@@ -114,19 +114,19 @@ macOS arm64、Naxus Native Release、PostgreSQL 19.0 の専用クラスタです
 
 ## 再現
 
-macOS arm64、開発 SDK、PostgreSQL 19.0 と十分な空きを用意し、`naxus-dbms/bulk` で順に実行します。出力先は `out/article-background` です。再実行時には必要な過去値を退避します。
+macOS arm64、開発 SDK、PostgreSQL 19.0 と十分な空きを用意し、`naxus-dbms` で順に実行します。出力先は `out/article-background` です。再実行時には必要な過去値を退避します。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B build.py ../.work/sdk
-"$py" -B check_article_background.py
-"$py" -B article_background.py
-"$py" -B article_background.py --rounds 160
-"$py" -B article_contention.py
-"$py" -B article_background_recovery.py
-"$py" -B article_background.py --report-only --require-pg
-"$py" -B article_background.py --rounds 160 --report-only --require-pg
-"$py" -B article_contention.py --report-only --require-pg
+py=.work/layout312/bin/python
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.recovery.check_article_background
+"$py" -B -m research.experiments.article_background
+"$py" -B -m research.experiments.article_background --rounds 160
+"$py" -B -m benchmarks.workloads.article_contention
+"$py" -B -m research.experiments.article_background_recovery
+"$py" -B -m research.experiments.article_background --report-only --require-pg
+"$py" -B -m research.experiments.article_background --rounds 160 --report-only --require-pg
+"$py" -B -m benchmarks.workloads.article_contention --report-only --require-pg
 ```
 
 最後の 3 行は独立した判定です。中央値・p95・p99 に一つでも未達があれば終了値 1 です。

@@ -174,33 +174,33 @@ Debug・Release ごとに、WAL の途中、WAL 同期後、本体の書き込�
 
 [多段索引の実装と比較コード（741daad）](https://github.com/naxus-lang/naxus-dbms/tree/741daad18c425cea2a6354aea5da5d7e5d07e01a/bulk)・[固定長表の診断](https://github.com/naxus-lang/naxus-dbms/tree/741daad18c425cea2a6354aea5da5d7e5d07e01a/probes/table)
 
-[開発 SDK と macOS の試験環境](table-layout.md#再実行手順)を用意し、`naxus-dbms` 直下で順番に実行します。比較用プロセスは一時ディレクトリに表と PostgreSQL クラスタを作ります。生データは各 `out` に、集計 CSV は以下の例では `bulk/out/reports` に出力します。
+[開発 SDK と macOS の試験環境](table-layout.md#再実行手順)を用意し、`naxus-dbms` 直下で順番に実行します。比較用プロセスは一時ディレクトリに表と PostgreSQL クラスタを作ります。生データは各 `out` に、集計 CSV は以下の例では `out/reports` に出力します。
 
 ```sh
 set -e
 py=.work/layout312/bin/python
-dest=bulk/out/reports
+dest=out/reports
 mkdir -p "$dest"
-"$py" -B bulk/build.py .work/sdk
-"$py" -B bulk/check_bulk.py
-"$py" -B bulk/check_edits.py
-"$py" -B bulk/check_reuse.py
-"$py" -B bulk/check_publication.py .work/sdk
-"$py" -B bulk/check_tree_wal.py .work/sdk
-"$py" -B bulk/compare_tree_wal.py
-"$py" -B bulk/burst_tree_wal.py
-"$py" -B bulk/report_tree_wal.py bulk/out "$dest"
-"$py" -B bulk/trace_flush.py .work/sdk
-"$py" -B bulk/trace_flush.py --report "$dest"
-"$py" -B bulk/tree_pg_control.py "$dest"
-"$py" -B bulk/burst_tree_wal.py --warm-index --sizes 10000000
-"$py" -B bulk/report_prefetch.py bulk/out "$dest"
-"$py" -B bulk/tree_wal_control.py "$dest"
-"$py" -B probes/table/check.py .work/sdk
-"$py" -B probes/table/check_snapshots.py .work/sdk
-"$py" -B probes/table/check_wal.py .work/sdk
-"$py" -B probes/table/wal_probe.py .work/sdk --trace --current-only --out probes/table/out/diagnostic
-NT_TOUCH=1 "$py" -B probes/table/wal_probe.py .work/sdk --trace --current-only --sizes 10000000 --out probes/table/out/pretouch
-"$py" -B probes/table/report_trace.py probes/table/out "$dest"
-"$py" -B probes/table/report_wal.py times probes/table/out/diagnostic > "$dest/tree-wal-articles.csv"
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.integration.check_bulk
+"$py" -B -m tests.integration.check_edits
+"$py" -B -m tests.regression.check_reuse
+"$py" -B -m tests.concurrency.check_publication .work/sdk
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m benchmarks.workloads.compare_tree_wal
+"$py" -B -m research.wal.burst_tree_wal
+"$py" -B -m tools.reporting.report_tree_wal out "$dest"
+"$py" -B -m tools.profiling.trace_flush .work/sdk
+"$py" -B -m tools.profiling.trace_flush --report "$dest"
+"$py" -B -m research.wal.tree_pg_control "$dest"
+"$py" -B -m research.wal.burst_tree_wal --warm-index --sizes 10000000
+"$py" -B -m tools.reporting.report_prefetch out "$dest"
+"$py" -B -m research.wal.tree_wal_control "$dest"
+"$py" -B research/probes/table/check.py .work/sdk
+"$py" -B research/probes/table/check_snapshots.py .work/sdk
+"$py" -B research/probes/table/check_wal.py .work/sdk
+"$py" -B research/probes/table/wal_probe.py .work/sdk --trace --current-only --out research/probes/table/out/diagnostic
+NT_TOUCH=1 "$py" -B research/probes/table/wal_probe.py .work/sdk --trace --current-only --sizes 10000000 --out research/probes/table/out/pretouch
+"$py" -B research/probes/table/report_trace.py research/probes/table/out "$dest"
+"$py" -B research/probes/table/report_wal.py times research/probes/table/out/diagnostic > "$dest/tree-wal-articles.csv"
 ```

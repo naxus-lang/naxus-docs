@@ -79,13 +79,13 @@ Apple M4、macOS 27.3.1 arm64、Python 3.9.6、M29.0 の固定開発 SDK `0.1.0-
 
 ```sh
 # 試験用 PostgreSQL が起動している間に実行
-python3 -B probes/decode/check.py .work/sdk --postgres
+python3 -B research/probes/decode/check.py .work/sdk --postgres
 
 # PostgreSQL を停止してから実行
-python3 -B probes/decode/check.py .work/sdk --bench
-python3 -B probes/decode/report.py RUN_ID
+python3 -B research/probes/decode/check.py .work/sdk --bench
+python3 -B research/probes/decode/report.py RUN_ID
 ```
 
-今回の RUN_ID は `1798065899995123000` です。各試行の生データはローカルの `probes/decode/out/` に置きます。`src/main.nx` は復号と再符号化、`check.py` は独立した期待値と実行、`report.py` は標本の欠落・重複、バイト数、反復数、時間と RSS の検査と再集計を担当します。
+今回の RUN_ID は `1798065899995123000` です。各試行の生データはローカルの `research/probes/decode/out/` に置きます。`src/main.nx` は復号と再符号化、`check.py` は独立した期待値と実行、`report.py` は標本の欠落・重複、バイト数、反復数、時間と RSS の検査と再集計を担当します。
 
 [1,000 万件までの追試](decisions.md#1-本文をいつコピーするか)では、合成行を使い、走査順、入力の保持に必要なメモリ、出力領域を再利用した後の古い参照を調べました。続く [M29.1.2 の相互試験](kv-copy.md)ではバイナリのキーと値を 2 列で扱い、API の版、入力の世代、異常時の既存状態の保持を確認しました。

@@ -137,14 +137,14 @@ COMMIT;
 macOS arm64、APFS、Xcode Command Line Tools、Python 3.9 以降、固定 SDK、同じ配布物の PostgreSQL 19 のサーバーとクライアントを用意し、`naxus-dbms` 直下で実行します。数十 GB の空き容量を確保します。比較は外部接続を無効にした専用クラスタで行い、終了後に専用の一時領域を削除します。
 
 ```sh
-python3 -B bulk/build.py .work/sdk
-python3 -B bulk/check_edits.py
-python3 -B bulk/check_publication.py .work/sdk
-python3 -B bulk/check_bulk.py
-python3 -Bu bulk/compare_edits.py --smoke
-python3 -Bu bulk/compare_edits.py
-python3 -B bulk/report_edits.py
-python3 -B bulk/report_edits.py --split
+python3 -B -m tools.build.build .work/sdk
+python3 -B -m tests.integration.check_edits
+python3 -B -m tests.concurrency.check_publication .work/sdk
+python3 -B -m tests.integration.check_bulk
+python3 -Bu -m benchmarks.workloads.compare_edits --smoke
+python3 -Bu -m benchmarks.workloads.compare_edits
+python3 -B -m tools.reporting.report_edits
+python3 -B -m tools.reporting.report_edits --split
 ```
 
-`bulk/out/edits-smoke.jsonl` が予備試験、`bulk/out/edits.jsonl` が本試験です。集計時に組合せ、実行順、標本数、件数、主キー索引の利用を検査します。
+`out/edits-smoke.jsonl` が予備試験、`out/edits.jsonl` が本試験です。集計時に組合せ、実行順、標本数、件数、主キー索引の利用を検査します。

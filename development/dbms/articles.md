@@ -40,7 +40,7 @@ ORDER BY score DESC, id ASC;
 
 初期 ID は 1 から連番、1,000 の倍数を公開、点数は ID を 97 で割った余り、改訂番号 0、本文は共通の 512 バイトです。1 回の取引で末尾に公開記事を 1 件挿入、既存の非公開記事を 1 件公開して点数・改訂番号・本文を更新し、公開記事を 1 件削除します。確定直後に主キー範囲内の 1,999 行を対象に公開かつ 40 点以上を検索します。これを 12 回繰り返し、両 DB の先行順を交替しました。全域の公開記事と、変更を含む区間の非公開記事も照合しました。大規模試験では未変更の非公開記事全件を比較していません。
 
-macOS arm64、Release、単一クライアント、OS キャッシュを破棄せずに測定しました。PostgreSQL は `bulk/cluster.py` の一時クラスタで fsync・同期コミット・full_page_writes 有効、共有バッファ 256 MiB、並列走査と JIT は無効です。Naxus は明示的な取引で WAL 同期、本体公開、回収まで待ちます。各要求は別プロセスです。
+macOS arm64、Release、単一クライアント、OS キャッシュを破棄せずに測定しました。PostgreSQL は `tests/fixtures/cluster.py` の一時クラスタで fsync・同期コミット・full_page_writes 有効、共有バッファ 256 MiB、並列走査と JIT は無効です。Naxus は明示的な取引で WAL 同期、本体公開、回収まで待ちます。各要求は別プロセスです。
 
 ## 測定結果
 
@@ -80,17 +80,17 @@ macOS 10 万件、過去の `out/platform` を基準に 2 回の試行を集計�
 
 ## 再現と未達事項
 
-`naxus-dbms/bulk` で実行します。過去の結果が必要なら出力ディレクトリを先に退避します。
+`naxus-dbms` で実行します。過去の結果が必要なら出力ディレクトリを先に退避します。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B build.py ../.work/sdk
-"$py" -B check_articles.py
-"$py" -B check_transactions.py
-"$py" -B check_tree_wal.py ../.work/sdk
-"$py" -B article_regression.py
-"$py" -B article_regression.py --indexed
-"$py" -B check_performance.py --sizes 100000 --baseline out/platform
+py=.work/layout312/bin/python
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.integration.check_articles
+"$py" -B -m tests.concurrency.check_transactions
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m benchmarks.workloads.article_regression
+"$py" -B -m benchmarks.workloads.article_regression --indexed
+"$py" -B -m tests.regression.check_performance --sizes 100000 --baseline out/platform
 ```
 
 記事の試験は `--sizes 100000` で規模を限定できます。比較値は `out/articles`、部分索引ありは `out/articles-indexed`、KV は `out/regression` に保存します。記事は内部時間または CLI 全体の中央値が PG を上回ると終了値 1 を返します。最初の測定後に追加した取引内部の計時と判定も現在の回帰試験に含みます。KV の過去値がない場合は `--baseline out/platform` を省きます。

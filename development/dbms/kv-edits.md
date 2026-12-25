@@ -21,7 +21,7 @@
 
 ## 参照モデルと PostgreSQL との照合
 
-`naxus-dbms/codec/check_edits.py` で挿入順を保持する Python の辞書を参照モデルにしました。追加は末尾、上書きは同じ順序、削除後の再追加は末尾です。既存キーへの追加、不在キーの上書き・削除、件数・合計サイズの超過は、その操作を適用せずに次へ進みます。
+`naxus-dbms/research/codec/check_edits.py` で挿入順を保持する Python の辞書を参照モデルにしました。追加は末尾、上書きは同じ順序、削除後の再追加は末尾です。既存キーへの追加、不在キーの上書き・削除、件数・合計サイズの超過は、その操作を適用せずに次へ進みます。
 
 固定した 3 組と、乱数の種 29140〜29145 で作った各 64 操作の 6 組を使いました。先頭が同じキー、途中にゼロがあるキー、最大長のキー、空値を含みます。次の件数は Debug、Release それぞれの結果で、重複して実行した操作は集計から除きました。
 
@@ -80,9 +80,9 @@
 
 ### メモリ上の上書き方法
 
-`codec/src/kv-edit.nx` は、同じ長さなら作業用バイト列の元の位置を使います。長さが変わる場合は新しい値を末尾へ追加し、参照位置を更新します。削除は行の一覧から外します。不要になった領域を含む作業用バイト列が 2 MiB を超える前に、有効な行からバイト列を再構成します。2 MiB はこのリストの長さについての条件です。
+`research/codec/src/kv-edit.nx` は、同じ長さなら作業用バイト列の元の位置を使います。長さが変わる場合は新しい値を末尾へ追加し、参照位置を更新します。削除は行の一覧から外します。不要になった領域を含む作業用バイト列が 2 MiB を超える前に、有効な行からバイト列を再構成します。2 MiB はこのリストの長さについての条件です。
 
-- `codec/src/kv-edit.test.nx` で、65,535 バイトと 65,536 バイトを交互に 70 回上書きし、2 回の再構成をまたいで最新値と別のキーを確認しました。変更に成功すると世代を進めます。前の世代の位置は新世代では使えず、事前にコピーした値は元のままです。
+- `research/codec/src/kv-edit.test.nx` で、65,535 バイトと 65,536 バイトを交互に 70 回上書きし、2 回の再構成をまたいで最新値と別のキーを確認しました。変更に成功すると世代を進めます。前の世代の位置は新世代では使えず、事前にコピーした値は元のままです。
 - 同じ長さの場合も追記するよう、一時コピーで再利用だけを無効にした版と比較しました。1 MiB の上書きで、各版の予熱 2 回の後、先に動かす版を入れ替えながら時間とピーク RSS を別々に各 12 組測りました。
 
 | 1 MiB、1 バイト上書き | 末尾に追記 | 同じ位置を再利用 | 再利用が小さい回数 |
@@ -95,20 +95,20 @@
 ### 測定条件と再実行
 
 - Apple M4、メモリ 16 GiB、macOS 27.3.1 arm64、自己ビルドした Naxus 0.1.0-alpha.2（`719bbc9`）の Release を使いました。試験用 PostgreSQL は停止し、OS のキャッシュは破棄していません。
-- `codec/measure_edits.py` は別プロセスの起動、ファイル読込、変更、全件の符号化、新規保存、明示的な close、終了までを計時します。データの準備と旧・新ファイルの検算は計時外です。規模別の表は条件の順序を反転した 2 試行で、各条件 2 回予熱後の 9 回の中央値を正順 / 逆順で示しました。ピーク RSS は別起動で各条件 1 回、`/usr/bin/time -l` で測りました。
+- `research/codec/measure_edits.py` は別プロセスの起動、ファイル読込、変更、全件の符号化、新規保存、明示的な close、終了までを計時します。データの準備と旧・新ファイルの検算は計時外です。規模別の表は条件の順序を反転した 2 試行で、各条件 2 回予熱後の 9 回の中央値を正順 / 逆順で示しました。ピーク RSS は別起動で各条件 1 回、`/usr/bin/time -l` で測りました。
 - `naxus-dbms` 直下で以下を実行します。PostgreSQL との照合は同リポジトリの README にある Compose 手順で試験用の `pg` を起動し、`check_edits.py` に `--postgres` を付けます。停止後に測定します。
 
 ```sh
-python3 -B codec/check.py .work/sdk
-python3 -B codec/check_files.py .work/sdk
-python3 -B codec/check_edits.py .work/sdk
-python3 -B codec/measure_edits.py --compare .work/sdk
-python3 -B codec/measure_edits.py
-python3 -B codec/measure_edits.py --compare-report
-python3 -B codec/measure_edits.py --report
+python3 -B research/codec/check.py .work/sdk
+python3 -B research/codec/check_files.py .work/sdk
+python3 -B research/codec/check_edits.py .work/sdk
+python3 -B research/codec/measure_edits.py --compare .work/sdk
+python3 -B research/codec/measure_edits.py
+python3 -B research/codec/measure_edits.py --compare-report
+python3 -B research/codec/measure_edits.py --report
 ```
 
-`codec/out/` の `edits-timing.csv`、`edits-rss.csv`、`edits-compare.csv` にそれぞれ 270 標本、15 標本、24 組を記録し、再集計時に重複と欠落を検査します。
+`research/codec/out/` の `edits-timing.csv`、`edits-rss.csv`、`edits-compare.csv` にそれぞれ 270 標本、15 標本、24 組を記録し、再集計時に重複と欠落を検査します。
 
 ### 既存機能の再確認
 

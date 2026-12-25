@@ -10,9 +10,9 @@
 
 | 操作 | 変更する場所 | 固有の処理 |
 |---|---|---|
-| 挿入 | bulk/src/insert | 重複拒否、葉の分割位置の選択 |
-| 更新 | bulk/src/update | 対象の存在確認、旧値の回収と置換 |
-| 削除 | bulk/src/delete | 空の値だけを受理、対象の存在確認と除去 |
+| 挿入 | src/engine/insert | 重複拒否、葉の分割位置の選択 |
+| 更新 | src/engine/update | 対象の存在確認、旧値の回収と置換 |
+| 削除 | src/engine/delete | 空の値だけを受理、対象の存在確認と除去 |
 
 ## 更新の変更が他の操作に及ぶか
 
@@ -36,14 +36,14 @@
 
 ## 再実行手順
 
-naxus-dbms 直下で以下を実行します。check_slices.py は専用の診断ビルドを作り、bulk/out/slices/slices.csv に出力します。更新だけに限定した中間案の CSV は比較記録です。
+naxus-dbms 直下で以下を実行します。check_slices.py は専用の診断ビルドを作り、out/slices/slices.csv に出力します。更新だけに限定した中間案の CSV は比較記録です。
 
 ```sh
 py=.work/layout312/bin/python
-"$py" -B bulk/build.py .work/sdk
-"$py" -B bulk/check_slices.py
-"$py" -B bulk/check_edits.py
-"$py" -B bulk/check_tree_wal.py .work/sdk
-"$py" -B bulk/check_managed.py
-"$py" -B bulk/check_compact.py
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.regression.check_slices
+"$py" -B -m tests.integration.check_edits
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.integration.check_managed
+"$py" -B -m tests.recovery.check_compact
 ```

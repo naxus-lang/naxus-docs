@@ -149,16 +149,16 @@
 
 事前読込なしの 1,000 万件では、最終版も 3,816 件中 1,213 件の検索で 1 ms 以上かかり、p99 は 4.78 ms でした。従来版は 4.68 ms、PG は 1.51 ms です。この経路では本文の読取を省けません。従来版の挿入・更新 p99 も他の回に比べて大きく変動しました。これらの変動を起動時点の変更だけに帰属させることはできません。次の検証対象は、全件取得なしで検索に必要な本文を保持する方法と、変更時の無効化費用です。
 
-再現には naxus-dbms の README「公開記事の検索 p99 と確定済みの値の参照」の手順を使います。bulk で通常版を準備し、同じ Python 環境から次を実行します。
+再現には naxus-dbms の README「公開記事の検索 p99 と確定済みの値の参照」の手順を使います。リポジトリ直下で通常版を準備し、同じ Python 環境から次を実行します。
 
 ```sh
-"$py" -B check_article_read.py
-"$py" -B article_read_profile.py
-"$py" -B article_read_profile.py --warm
-"$py" -B article_read_profile.py --warm --improved
-"$py" -B article_read.py --workers
-"$py" -B article_contention.py --read --workers
-"$py" -B article_read.py --workers --unprimed
+"$py" -B -m tests.regression.check_article_read
+"$py" -B -m tools.profiling.article_read_profile
+"$py" -B -m tools.profiling.article_read_profile --warm
+"$py" -B -m tools.profiling.article_read_profile --warm --improved
+"$py" -B -m research.cache.article_read --workers
+"$py" -B -m benchmarks.workloads.article_contention --read --workers
+"$py" -B -m research.cache.article_read --workers --unprimed
 ```
 
 区間計測の improved は起動時からスレッドを使う試作です。比較試験の --workers は最終版、--workers --eager は起動時から使う試作です。両方を省くと受付順の変更案を測ります。同時要求は各版のビルド後に実行します。追試は --rounds 160 です。

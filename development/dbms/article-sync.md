@@ -88,19 +88,19 @@
 
 [各操作・巡・実行順・保存先ごとの集計](article-sync.csv)と[100 組単位の同期・独立ファイルの観測](article-sync-blocks.csv)を収録しました。group が all の行が合算です。swap0 は再構築版の保存先が左、lead0 は再構築版が先です。near は同期合計の昇順で 98.5〜99.5% 付近に位置する実際の標本の平均です。ack_window_sync は応答時間順で p99 付近に位置する標本の同期合計の平均です。診断用の追加応答と計時の費用を含むため、製品性能の数値には使いません。
 
-naxus-dbms の README に従ってビルドし、macOS の bulk で実行します。各試験は一時ディレクトリを使い、元の DB やソースを書き換えません。生の記録は out/article-sync に保存します。
+naxus-dbms の README に従ってビルドし、macOS の リポジトリ直下で実行します。各試験は一時ディレクトリを使い、元の DB やソースを書き換えません。生の記録は out/article-sync に保存します。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B article_sync_probe.py
-"$py" -B report_article_sync.py
-"$py" -B article_sync_pg.py
+py=.work/layout312/bin/python
+"$py" -B -m research.experiments.article_sync_probe
+"$py" -B -m tools.reporting.report_article_sync
+"$py" -B -m benchmarks.workloads.article_sync_pg
 for option in --reads --writes --bursts --serial
 do
-  "$py" -B article_sync_probe.py --sizes 10000000 "$option"
-  "$py" -B report_article_sync.py --sizes 10000000 "$option"
+  "$py" -B -m research.experiments.article_sync_probe --sizes 10000000 "$option"
+  "$py" -B -m tools.reporting.report_article_sync --sizes 10000000 "$option"
 done
-"$py" -B report_article_sync.py --combine
+"$py" -B -m tools.reporting.report_article_sync --combine
 ```
 
 今回の計測では probe と pg の実行時に `--previous out/article-seal` を指定し、差分更新前に保存した作業ツリーを使用しました。指定がなければ現行ソースの一時コピーでページ確定時の再構築を有効にして対照にします。この経路は 10 万件・各巡 200 組でも検算しました。前回の診断用 JSON がある場合は `article_sync_history.py` で前回分を再集計できます。

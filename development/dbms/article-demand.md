@@ -92,16 +92,16 @@
 
 ## 再現と回帰判定
 
-naxus-dbms の README「全件の事前読込なしで公開記事の本文を保持する試験」に従い、通常版を用意し bulk で実行します。
+naxus-dbms の README「全件の事前読込なしで公開記事の本文を保持する試験」に従い、通常版を用意し リポジトリ直下で実行します。
 
 ```sh
-"$py" -B check_article_demand.py
-"$py" -B article_read.py --demand ranges
-"$py" -B article_read.py --demand packed
-"$py" -B article_contention.py --demand packed
-"$py" -B article_read.py --demand packed --rounds 160
-"$py" -B article_read.py --demand prefix
-"$py" -B article_contention.py --demand prefix
+"$py" -B -m tests.regression.check_article_demand
+"$py" -B -m research.cache.article_read --demand ranges
+"$py" -B -m research.cache.article_read --demand packed
+"$py" -B -m benchmarks.workloads.article_contention --demand packed
+"$py" -B -m research.cache.article_read --demand packed --rounds 160
+"$py" -B -m research.cache.article_read --demand prefix
+"$py" -B -m benchmarks.workloads.article_contention --demand prefix
 ```
 
 各比較コマンドに `--report-only --require-pg` を追加すると保存済みの JSON から CSV を再生成し、PG より長い指標があれば終了値 1 を返します。単独要求では 6 操作 × 3 規模 × 3 指標、同時要求では 4 操作 × 1 規模 × 3 指標です。前回の試験も別の出力先に残しています。

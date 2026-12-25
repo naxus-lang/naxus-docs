@@ -64,16 +64,16 @@ Debug と Release で各 46 回の強制終了試験を通過しました。先�
 
 両者とも入力の読み込みから確定までの内部時間を測り、通信、入力生成、検算、最後のチェックポイントを除外しました。PostgreSQL は取引ごとに psql を起動し、サーバー側 COPY と SQL を使います。更新・削除の補助表の初期化は計測外です。Naxus は常駐プロセスの専用命令を使います。要求間隔、SQL 処理、メモリ使用量に差があり、100 標本では外れ値の影響も大きいため、長時間の比較が必要です。
 
-naxus-dbms 直下で順に実行します。集計先は bulk/out/reports、対照試験の CSV と通常試験の生ログは bulk/out/elastic です。
+naxus-dbms 直下で順に実行します。集計先は out/reports、対照試験の CSV と通常試験の生ログは out/elastic です。
 
 ```sh
 py=.work/layout312/bin/python
-"$py" -B bulk/build.py .work/sdk
-"$py" -B bulk/managed_probe.py pg-burst --out bulk/out/elastic --sizes 10000000
-"$py" -B bulk/elastic_probe.py measure
-"$py" -B bulk/elastic_probe.py report
-"$py" -B bulk/elastic_stall.py
-"$py" -B bulk/check_tree_wal.py .work/sdk
-"$py" -B bulk/check_compact.py
-"$py" -B bulk/check_managed.py
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m benchmarks.workloads.managed_probe pg-burst --out out/elastic --sizes 10000000
+"$py" -B -m research.wal.elastic_probe measure
+"$py" -B -m research.wal.elastic_probe report
+"$py" -B -m research.wal.elastic_stall
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.recovery.check_compact
+"$py" -B -m tests.integration.check_managed
 ```

@@ -37,7 +37,7 @@
 
 経過時間と毎秒の組数にはクライアントのデータ生成、形式変換とメモリ計測も含みます。復旧時間は別計測です。500 組ごとと各回の最後に macOS の proc_pid_rusage で Naxus の常駐プロセス、PG の親と子プロセスを測定しました。各回 61 点の観測であり、瞬間的なピークを取り逃す可能性があります。PG の RSS 合計には共有ページの重複を含み得ます。1,000 万件で接続を担当する PG プロセスだけの最大 RSS は 78.11 MiB でした。クライアントと OS ファイルキャッシュを含むマシン全体の使用量ではありません。
 
-**Naxus の小さい RSS と検索時間は合わせて評価します。** `bulk/wal-pages.h` の `cache_read` はモード 4 の通常の範囲検索だけで、読み込んだ索引ページを新規登録します。記事検索はモード 5 で、この負荷では設定した 64 MiB の全域を使用しません。さらに `src/tree-reader.nx` は候補行の本文を含む値を取得してから公開状態を調べます。参照不要な本文を読まない経路、部分索引の整合性と更新費用が検討対象です。
+**Naxus の小さい RSS と検索時間は合わせて評価します。** `src/engine/wal/wal-pages.h` の `cache_read` はモード 4 の通常の範囲検索だけで、読み込んだ索引ページを新規登録します。記事検索はモード 5 で、この負荷では設定した 64 MiB の全域を使用しません。さらに `src/engine/select/tree-reader.nx` は候補行の本文を含む値を取得してから公開状態を調べます。参照不要な本文を読まない経路、部分索引の整合性と更新費用が検討対象です。
 
 ## 強制停止から読取再開まで
 
@@ -72,15 +72,15 @@
 
 ## 再現方法と残課題
 
-macOS arm64、PostgreSQL 19.0、SDK と計測用 Python を使用し、`naxus-dbms/bulk` で個別に実行します。通常の DB や既存の PostgreSQL サービスには接続しません。負荷の比較は機能検査を通過しても遅い指標があれば測定値を保存した上で終了値 1 を返します。
+macOS arm64、PostgreSQL 19.0、SDK と計測用 Python を使用し、`naxus-dbms` で個別に実行します。通常の DB や既存の PostgreSQL サービスには接続しません。負荷の比較は機能検査を通過しても遅い指標があれば測定値を保存した上で終了値 1 を返します。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B build.py ../.work/sdk
-"$py" -B article_soak.py
-"$py" -B report_article_soak.py
-"$py" -B article_recovery.py
-"$py" -B article_paced.py --minutes 5 --rate 200
+py=.work/layout312/bin/python
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m benchmarks.workloads.article_soak
+"$py" -B -m tools.reporting.report_article_soak
+"$py" -B -m research.experiments.article_recovery
+"$py" -B -m benchmarks.workloads.article_paced --minutes 5 --rate 200
 ```
 
 - `out/article-soak` に各要求の JSON と集計 CSV を保存します。再実行前に過去の結果を退避します。本文の連続処理表は初回同時期の両 DB の記録です。初回 JSON の再集計には `report_article_soak.py --original` を使います。

@@ -27,7 +27,7 @@ M29.2〜4 の統合時（naxus-dbms の 04a37ce）に、別プロセスへ確定
 ## どの処理を分けるか
 
 1. 挿入・更新・削除は各スライスで制約を検査し、主キーと公開記事索引の差分を作ります。複合取引では、後の操作は前の操作の変更を参照します。
-2. 取引を担当する `src/transaction/group.h` が全操作の成否をまとめ、必要な競合検査を行います。確定番号は取引ごとに 1 回進め、再生時の配置と CRC を含む WAL レコードを 1 件作ります。操作ごとに確定すると、途中停止で挿入だけが残る恐れがあります。
+2. 取引を担当する `src/engine/transaction/group.h` が全操作の成否をまとめ、必要な競合検査を行います。確定番号は取引ごとに 1 回進め、再生時の配置と CRC を含む WAL レコードを 1 件作ります。操作ごとに確定すると、途中停止で挿入だけが残る恐れがあります。
 3. 保存処理は WAL 追記・同期 → 本体書き込み・同期 → 新しい管理ファイルの書き込み・同期 → `tree.nxb` への置換・ディレクトリ同期 → WAL 切り詰め・同期 → 成功応答の順です。途中で停止した場合、応答前でも同期済み WAL から復旧することがあります。
 
 操作を横断する原子性の責任は取引に置きます。操作別の VSA は維持でき、同期や公開を各操作へ複製する必要はありません。
@@ -138,19 +138,19 @@ M29.2〜4 の統合時（naxus-dbms の 04a37ce）に、別プロセスへ確定
 
 ## 再現手順
 
-naxus-dbms の `bulk` で、macOS arm64 の SDK、PostgreSQL 19.0 と libpq を使います。1,000 万件の比較では一時表を含め約 60 GiB を使いました。各試験は個別に実行します。
+naxus-dbms の リポジトリ直下で、macOS arm64 の SDK、PostgreSQL 19.0 と libpq を使います。1,000 万件の比較では一時表を含め約 60 GiB を使いました。各試験は個別に実行します。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B build.py ../.work/sdk
-"$py" -B check_performance.py --sizes 100000 --out out/path-compare/kv
-"$py" -B article_commit_paths.py
-"$py" -B check_article_commit.py
-"$py" -B article_commit_probe.py
-"$py" -B article_commit_phases.py
-"$py" -B article_commit_probe.py --rotate --rounds 50 --cycles 4 --sizes 1000000 10000000
-"$py" -B article_commit_probe.py --rotate --rounds 50 --cycles 4 --sizes 1000000 10000000 --report-only
-"$py" -B article_commit_probe.py --report-only --require-pg all
+py=.work/layout312/bin/python
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.regression.check_performance --sizes 100000 --out out/path-compare/kv
+"$py" -B -m research.experiments.article_commit_paths
+"$py" -B -m tests.regression.check_article_commit
+"$py" -B -m research.experiments.article_commit_probe
+"$py" -B -m tools.profiling.article_commit_phases
+"$py" -B -m research.experiments.article_commit_probe --rotate --rounds 50 --cycles 4 --sizes 1000000 10000000
+"$py" -B -m research.experiments.article_commit_probe --rotate --rounds 50 --cycles 4 --sizes 1000000 10000000 --report-only
+"$py" -B -m research.experiments.article_commit_probe --report-only --require-pg all
 ```
 
 従来の KV 回帰測定は `out/path-compare/kv`、確定経路の集計と試作の測定は `out/article-commit` です。`--report-only` は保存済みの試行から集計し、`--require-pg` を付けると指定した構成に 1 条件でも未達があれば終了値 1 を返します。指定した規模で集計 CSV が更新されるため、別の条件で再実行する前に保存してください。

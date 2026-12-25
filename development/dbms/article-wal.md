@@ -92,16 +92,16 @@ macOS arm64、Native Release、PostgreSQL 19.0 の一時クラスタを使いま
 
 ## 再現手順
 
-macOS arm64、開発 SDK と PostgreSQL 19.0 を用意し、`naxus-dbms/bulk` で実行します。出力先は `out/article-wal` です。同じ試験の再実行で上書きされるため、必要な過去値は別に保存します。
+macOS arm64、開発 SDK と PostgreSQL 19.0 を用意し、`naxus-dbms` で実行します。出力先は `out/article-wal` です。同じ試験の再実行で上書きされるため、必要な過去値は別に保存します。
 
 ```sh
-py=../.work/layout312/bin/python
-"$py" -B build.py ../.work/sdk
-"$py" -B check_article_wal.py
-"$py" -B article_wal_probe.py
-"$py" -B article_wal_probe.py --rounds 159
-"$py" -B article_wal_probe.py --report-only --require-pg
-"$py" -B article_wal_probe.py --rounds 159 --report-only --require-pg
+py=.work/layout312/bin/python
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tests.recovery.check_article_wal
+"$py" -B -m research.experiments.article_wal_probe
+"$py" -B -m research.experiments.article_wal_probe --rounds 159
+"$py" -B -m research.experiments.article_wal_probe --report-only --require-pg
+"$py" -B -m research.experiments.article_wal_probe --rounds 159 --report-only --require-pg
 ```
 
 最後の 2 行はそれぞれ独立した判定で、1 指標でも PG より遅いと終了値 1 です。

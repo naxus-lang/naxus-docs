@@ -113,12 +113,12 @@ M29.5 では複数行を使う判断の基準に `view` と `apply` を使い、
 Apple M4、16 GiB、macOS 27.3.1 arm64、Naxus 0.1.0-alpha.2（自己ビルド `719bbc9`）を使用しました。PostgreSQL は Docker の Linux arm64、2 CPU、3 GiB、`fsync`、`synchronous_commit`、`full_page_writes` はすべて `on` です。`naxus-dbms` 直下で次の順に実行します。
 
 ```sh
-python3 -B transactions/build.py .work/sdk --faults
-python3 -B transactions/check_tx.py
-python3 -B transactions/check_concurrency.py
-python3 -B transactions/check_concurrency_pg.py
-python3 -B transactions/measure_concurrency.py
-python3 -B transactions/measure_concurrency.py --report
+python3 -B research/transactions/build.py .work/sdk --faults
+python3 -B research/transactions/check_tx.py
+python3 -B research/transactions/check_concurrency.py
+python3 -B research/transactions/check_concurrency_pg.py
+python3 -B research/transactions/measure_concurrency.py
+python3 -B research/transactions/measure_concurrency.py --report
 ```
 
-4 番目だけ Docker と固定の PostgreSQL 19 イメージを使用します。試験用の新規コンテナと専用の匿名ボリュームは終了時に削除します。実装は `transactions/src/main.nx` と `transactions/sync.c` にあります。障害注入と停止制御は試験専用ビルドに限ります。`transactions/out/` の `concurrency.json`、`concurrency-pg.json`、`concurrency-load.json` に結果を記録し、最後のコマンドで保存済みの更新履歴と読取結果を再検査します。
+4 番目だけ Docker と固定の PostgreSQL 19 イメージを使用します。試験用の新規コンテナと専用の匿名ボリュームは終了時に削除します。実装は `research/transactions/src/main.nx` と `research/transactions/sync.c` にあります。障害注入と停止制御は試験専用ビルドに限ります。`research/transactions/out/` の `concurrency.json`、`concurrency-pg.json`、`concurrency-load.json` に結果を記録し、最後のコマンドで保存済みの更新履歴と読取結果を再検査します。

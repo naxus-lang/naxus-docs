@@ -167,25 +167,25 @@
 macOS arm64、APFS、Xcode Command Line Tools、Python 3.9 以降、固定 SDK と PostgreSQL 19.0 を使います。数十 GB の空きを確保し、`naxus-dbms` 直下で順に実行します。外部から接続できない専用クラスタを使います。
 
 ```sh
-python3 -B bulk/build.py .work/sdk
-python3 -B bulk/check_edits.py
-python3 -B bulk/check_bulk.py
-python3 -B bulk/check_publication.py .work/sdk
-python3 -Bu bulk/edit_profile.py .work/sdk
-python3 -B bulk/edit_profile.py
-python3 -Bu bulk/compare_edits.py --split-values --smoke
-python3 -Bu bulk/compare_edits.py --split-values
-python3 -B bulk/report_edits.py --split-values
-python3 -B bulk/report_edits.py --split-values --split
-python3 -Bu bulk/compare_edits.py --split-values --series
-python3 -B bulk/report_edits.py --split-values --series
-python3 -B bulk/report_edits.py --split-values --series --split
-python3 -Bu bulk/compare.py --layouts
-python3 -B bulk/report.py --layouts
-python3 -Bu bulk/edit_profile.py .work/sdk --replay update --run 1
-python3 -Bu bulk/edit_profile.py .work/sdk --replay delete --run 2
-python3 -Bu bulk/edit_profile.py .work/sdk --replay insert --run 2
+python3 -B -m tools.build.build .work/sdk
+python3 -B -m tests.integration.check_edits
+python3 -B -m tests.integration.check_bulk
+python3 -B -m tests.concurrency.check_publication .work/sdk
+python3 -Bu -m tools.profiling.edit_profile .work/sdk
+python3 -B -m tools.profiling.edit_profile
+python3 -Bu -m benchmarks.workloads.compare_edits --split-values --smoke
+python3 -Bu -m benchmarks.workloads.compare_edits --split-values
+python3 -B -m tools.reporting.report_edits --split-values
+python3 -B -m tools.reporting.report_edits --split-values --split
+python3 -Bu -m benchmarks.workloads.compare_edits --split-values --series
+python3 -B -m tools.reporting.report_edits --split-values --series
+python3 -B -m tools.reporting.report_edits --split-values --series --split
+python3 -Bu -m benchmarks.workloads.compare --layouts
+python3 -B -m tools.reporting.report --layouts
+python3 -Bu -m tools.profiling.edit_profile .work/sdk --replay update --run 1
+python3 -Bu -m tools.profiling.edit_profile .work/sdk --replay delete --run 2
+python3 -Bu -m tools.profiling.edit_profile .work/sdk --replay insert --run 2
 sh benchmarks/lab.sh test
 ```
 
-ログは `bulk/out/` に出力し、同じ引数での再実行時に上書きします。従来形式の基準は [DBMS の aa670f5](https://github.com/naxus-lang/naxus-dbms/commit/aa670f552bf044a7c3b2851f934a566a960434b4) と[前回の比較手順](edits.md#再実行手順)です。
+ログは `out/` に出力し、同じ引数での再実行時に上書きします。従来形式の基準は [DBMS の aa670f5](https://github.com/naxus-lang/naxus-dbms/commit/aa670f552bf044a7c3b2851f934a566a960434b4) と[前回の比較手順](edits.md#再実行手順)です。

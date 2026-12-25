@@ -152,7 +152,7 @@ PostgreSQL は `pg_total_relation_size`、InnoDB は統計上の `data_length + 
 
 - ホストは Apple M4、メモリ 16 GiB、macOS 27.3.1 arm64 です。[Native の復号試験](https://github.com/naxus-lang/naxus-dbms/blob/1e7c896e66f68725e2864509f1e86fabc7190fa8/README.md#1000-万件までの-native-復号試験)には Naxus 製開発 SDK 0.1.0-alpha.2（`719bbc9`）を使います。行数を増やす順と減らす順で各 1 試行、各条件で予熱 2 周、測定 6 周です。3 方式の実行順を 6 通りに変えました。疑似端末に開始と合計値が届く間をホストの単調時計で測るため、特に短い走査では入出力とスケジューリングの影響もあります。
 - [Docker の試験](https://github.com/naxus-lang/naxus-dbms/blob/1e7c896e66f68725e2864509f1e86fabc7190fa8/benchmarks/README.md#混合負荷と書き込み量の比較)は Linux arm64 でクライアントを含む各コンテナを CPU 2 個相当、メモリ 3 GiB に制限しました。DuckDB 2.0.1 は 2 スレッド、メモリ指定 2 GB です。単一クライアントで実行順を巡回し、キャッシュは破棄していません。各試行で予熱 1 周、測定 6 周です。4 試行とも時計の不連続による除外はありませんでした。
-- [2 試行の再集計](https://github.com/naxus-lang/naxus-dbms/blob/1e7c896e66f68725e2864509f1e86fabc7190fa8/benchmarks/reports/paired.py)は設定、検算件数、標本数、時計、書き込み順をチェックします。実行したコードは `1e7c896` の手順で追試できます。生の CSV と JSON は `naxus-dbms` の `probes/decode-scale/out/` と `benchmarks/out/` にローカル保存します。
+- [2 試行の再集計](https://github.com/naxus-lang/naxus-dbms/blob/1e7c896e66f68725e2864509f1e86fabc7190fa8/benchmarks/reports/paired.py)は設定、検算件数、標本数、時計、書き込み順をチェックします。実行したコードは `1e7c896` の手順で追試できます。生の CSV と JSON は `naxus-dbms` の `research/probes/decode-scale/out/` と `benchmarks/out/` にローカル保存します。
 
 ## M29 への反映案
 
