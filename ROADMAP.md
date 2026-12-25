@@ -8,7 +8,7 @@
 |---|---|---|
 | [フロントエンド](#m264-性能測定と最適化) | M26.4.2 ビルドと起動 | M26.4.3 操作と描画 |
 | [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[本体同期と空きの集約](development/dbms/compact-wal.md)・[連続更新](development/dbms/elastic-wal.md)・[連続挿入](development/dbms/ingest.md)・[更新と WAL 追記](development/dbms/update.md)を検証 | 同期中の読取遅延、継続負荷下の容量、M29.5 の記事クエリを検証 |
-| [Naxus IDE](#m30-naxus-ide) | [JetBrains Focus・Air の公開資料を調査](design/m30-focus-air.md) | M30.1 既存製品の操作比較と Figma での画面設計 |
+| [Naxus IDE](#m30-naxus-ide) | [Focus・Air](design/m30-focus-air.md)・[M30.1.1 操作比較と画面案](design/m30-operations.md) | M30.1.2 Figma での画面設計 |
 
 M25.5 で Alpha を公開し、M25.6.10 までに[コンパイラの分離](compiler/architecture.md)と[測定基盤の独立](development/benchmarks.md)を実施しました。現行仕様は[機能別索引](README.md)から参照できます。
 
