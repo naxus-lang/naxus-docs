@@ -6,7 +6,7 @@
 
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
-| [フロントエンド](#m265-web-とデスクトップの共通-ui-ir) | [M26.4 性能測定と最適化](#m264-性能測定と最適化)（開発版）、[M26.5.1 共通 UI IR の設計](adr/compiler/0088-common-ui-ir.md) | M26.5.2 共通 UI IR の抽出と Web の回帰検証（未着手） |
+| [フロントエンド](#m265-web-とデスクトップの共通-ui-ir) | [M26.4 性能測定と最適化](#m264-性能測定と最適化)（開発版）、[M26.5.1 共通 UI IR の設計](adr/compiler/0088-common-ui-ir.md) | M26.5.2 共通 UI IR の抽出と Web の回帰検証（開発版、性能に再確認項目あり） |
 | [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[本体同期と空きの集約](development/dbms/compact-wal.md)・[連続更新](development/dbms/elastic-wal.md)・[連続挿入](development/dbms/ingest.md)・[更新と WAL 追記](development/dbms/update.md)を検証 | 同期中の読取遅延、継続負荷下の容量、M29.5 の記事クエリを検証 |
 | [Naxus IDE](#m30-naxus-ide) | [Focus・Air](design/m30-focus-air.md)・[M30.1.1 操作比較と画面案](design/m30-operations.md)・[M30.1.2 画面試作](design/m30-operations.md#5-m3012-の試作結果)・エクスプローラー案 | 一時停止。再開時は M30.1.3 で初期 4 領域のレビューと介入を検証 |
 | [デスクトップアプリ開発基盤](#m31-デスクトップアプリ開発基盤) | [macOS での起動・描画の予備試験](#m31-デスクトップアプリ開発基盤) | M31.1 イベント処理と終了経路の検証、M31.1.1 は M26.5.2 と M31.1 の成果で[都市検索を実証](adr/compiler/0088-common-ui-ir.md#phase-1-macos-標準部品で都市検索を動かす) |
@@ -154,7 +154,7 @@ Angular と NGXS の組み合わせを主な比較対象とします。React、V
 | 番号 | 対象 | 完了条件 |
 |---|---|---|
 | M26.5.1 | 共通部分と描画先の境界（設計完了） | [都市検索](adr/compiler/0088-common-ui-ir.md#都市検索を展開した例)で要素の階層、型付き式、入出力、data-query、生編集と確定、通知順、分岐・キー付き行の寿命、購読解除を定めました。DOM 操作と OS 部品への変換を各生成先に分け、未対応指定を元位置で診断する方針を決めました。 |
-| M26.5.2 | 共通 UI IR の抽出と Web の回帰検証（未着手） | [抽出方法](adr/compiler/0088-common-ui-ir.md#共通-ui-ir-の抽出方法と選択肢)に沿って元位置と式を保存し、旧形式と照合してから到達性解析、JS・初期 HTML 生成を切り替えます。[Web の合格条件](adr/compiler/0088-common-ui-ir.md#m2652-m2644-完了後の-web)に従い、型エラーと位置、表示、イベント、フォーカス、購読解除、Hydration、Source Map、HMR を照合します。抽出直前の SDK を基準に M26.4 のビルド・起動・操作・描画を再測定し、Safari の全件逆順の改善と他ブラウザの経路を維持します。 |
+| M26.5.2 | 共通 UI IR の抽出と Web の回帰検証（開発版、性能に再確認項目あり） | [抽出方法](adr/compiler/0088-common-ui-ir.md#共通-ui-ir-の抽出方法と選択肢)に沿って[共通 UI IR、HTML 情報、Web 情報](compiler/template-ir.md#開発版の共通-ui-ir)に分け、旧形式との照合後に到達性解析、JS・初期 HTML 生成を切り替えました。[Web の照合](adr/compiler/0088-common-ui-ir.md#m2652-の照合結果)では診断、生成物、都市検索、Hydration、Source Map、HMR と購読解除を確認しました。[性能測定](development/benchmarks.md#m2652-共通-ui-ir-の抽出前後)では Safari の移動経路を維持し、判定できない差を記録しました。 |
 
 M26.5.2 から [M31.1.1](#m311-から-m317-までの基本機能) に検査結果と[共通の照合例](adr/compiler/0088-common-ui-ir.md#共通の照合例)を渡します。Web の CSS は引き続きブラウザが処理します。デスクトップ用 CSS エンジンや M31 全体の完成を M27 の着手条件にはしません。
 

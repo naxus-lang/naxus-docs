@@ -4,7 +4,7 @@ Status: Proposed
 
 [M26.5.1](../../ROADMAP.md#m265-web-とデスクトップの共通-ui-ir) の設計レビューは 2026-12-25 に完了しました。同じ .nx と .html から、Web では直接 DOM を更新するコードを、Desktop では OS の部品や独自描画を使う Native コードを生成する方針です。コンパイル時の共通 UI IR、HTML 要素・属性情報、描画先固有の情報を分け、アプリの状態やイベントの意味を維持したまま実装を交換できるようにします。
 
-**実装状況**　M26.5.2 の抽出と Web 回帰検証は未着手です。[ADR の同期規則](../common/0002-adr-and-implementation-sync.md)に従い、実装前の本 ADR は Proposed とします。[ADR 0087](0087-browser-rendering.md#テンプレートと直接-dom-更新) に記録した Web の描画設計を引き継ぎます。現行経路の参照点は M26.4.4 完了時の [naxus `fad427f`](https://github.com/naxus-lang/naxus/commit/fad427f16dfd997b64061049f86eed6b378648fd) と [naxus-benchmarks `ad15efe`](https://github.com/naxus-lang/naxus-benchmarks/commit/ad15efe846b335412589194502016295bc0f114c) です。
+**実装状況**　M26.5.2 の開発版で[共通 UI IR の抽出](../../compiler/template-ir.md#開発版の共通-ui-ir)と Web 生成経路の切り替えを実施しました。[Web の回帰検証](../../development/benchmarks.md#m2652-共通-ui-ir-の抽出前後)では再確認対象を区別しています。Desktop の各 Phase は提案段階です。[ADR 0087](0087-browser-rendering.md#テンプレートと直接-dom-更新) に記録した Web の描画設計を引き継ぎます。以下の変更前経路の参照点は M26.4.4 完了時の [naxus `fad427f`](https://github.com/naxus-lang/naxus/commit/fad427f16dfd997b64061049f86eed6b378648fd) と [naxus-benchmarks `ad15efe`](https://github.com/naxus-lang/naxus-benchmarks/commit/ad15efe846b335412589194502016295bc0f114c) です。
 
 ## 初期構想と最終構想
 
@@ -18,7 +18,7 @@ Status: Proposed
 
 ## 現行経路と制約
 
-[ドライバー](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/driver/front-end.nx)の検査経路（173–219 行）です。下の二つの出力は同じ要求内の ViewPlan を読みます。
+[ドライバー](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/driver/front-end.nx)の M26.4.4 時点の検査経路（173–219 行）です。下の二つの出力は同じ要求内の ViewPlan を読みます。
 
 ~~~text
 SourceGraph + 設定 → ViewPlan を作成 → JS 設定・platform 解決・依存制約収集
@@ -165,7 +165,7 @@ Desktop(q) → 段落実体の検査用属性を更新                         @
 | ViewPlan を両方で直接読む | 追加の表が少なく、当初の Web 変更が小さい | 負の参照、イベント末尾、タグ、JS 用のキーの解釈が二重化します。後から変更すると両生成器への影響を追いにくくなります。 |
 | **共通 UI IR、HTML 要素・属性情報、描画先固有の情報に分ける** | 節点と use の一巡を目標にし、型・ソース・宣言を共有します。移行中は旧形式との一時的な重複が生じます。 | 対応可否を明示できます。変換時に位置・到達性・順序を失う危険があるため、旧出力との照合を先行します。 |
 
-M26.5.1 では後者を選びました。M26.5.2 では、まず検査時に失われる位置と式種別を保存し、試験側で旧形式と新形式を照合します。次に共通 UI IR、HTML 要素・属性情報、Web 固有の表から既存の読み取り形式を提供し、到達性、JS、初期 HTML を同じ入力に切り替えます。旧経路だけが持つ情報がなくなってから重複を除きます。差異が説明できない場合は切替を止め、直前の段階で原因を絞ります。
+M26.5.1 では後者を選びました。M26.5.2 では検査時に元位置と型付き式を記録し、旧表と新しい表から取り出した各項目を照合しました。到達性、JS、初期 HTML の順に読み取りを切り替え、旧節点表を取り除きました。イベントの呼出先は `call` として記録し、演算子、局所参照、組み込みの操作を参照番号の符号から推定する必要がなくなりました。既存の診断と Source Map 用に値の開始位置を維持します。各表の利用方法は[開発版の共通 UI IR](../../compiler/template-ir.md#開発版の共通-ui-ir)を参照してください。
 
 ## 各 Phase の構成と置き換え
 
@@ -478,7 +478,7 @@ M31.3 文字・IME の基準 ─────────────────
 | M31.9 | 5 | 各 OS 向けに配布し、SDK のない環境での導入から削除までを検証します。 |
 | M31.10 | 5 | 同じ文書・操作で 3 OS の性能を検証します。 |
 
-**工程の依存関係**　M26.4.4 で Web の回帰判定を整備しました。M26.5.2 では抽出直前の製品から改めて比較基準を取ります。M27 は Desktop の CSS や M31 全体の完成を待ちません。
+**工程の依存関係**　M26.4.4 で Web の回帰判定を整備しました。M26.5.2 では抽出直前の製品から SDK を作り直して比較しました。M27 は Desktop の CSS や M31 全体の完成を待ちません。
 
 工程表は標準部品を独自実装に切り替える期限や、Windows・Linux の移植開始を個別に定めていません。Phase 2 の UI への組み込み、Phase 4 の独自編集への切り替え、Phase 5 の移植は設計上の進め方です。M31.9 の各 OS 版の配布検証には、その OS で動く実装が先に必要です。M30 は停止を維持します。再開後の M30.2.1 への引き渡しは文書編集例で判断し、M31.8 以降の完了を条件にしません。M29 の並行作業とは独立です。
 
@@ -509,6 +509,12 @@ M31.3 文字・IME の基準 ─────────────────
 5. [性能判定基準](../common/0007-performance-measurement.md)に従い、ビルド・起動・単一更新・一覧・遷移を再測定します。Chrome、Safari、Firefox ごとに同じ環境で予熱し、前後の順序を交替します。入力待ち、処理、次の描画待ちを分け、レイアウト、ペイント、メモリ、観測ありの測定は別走行にします。意味の差異と再現する低下を解消し、判定不能は未確認として残します。[既存の記録](../../development/benchmarks.md#ブラウザ別の回帰判定)と[実行手順](https://github.com/naxus-lang/naxus-benchmarks/blob/ad15efe846b335412589194502016295bc0f114c/benchmarks/frontend/README.md)に従い、DOM 反映と実際の提示を別に記録し、提示を取得できない場合は未取得とします。Playwright CLI は測定側に限定し、通常走行とデバッガー・トレースを分けます。
 6. [ADR 0087 の全件逆順](0087-browser-rendering.md#m2644-の全件逆順)に沿い、[nxRepeat](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/runtime/js/nxRepeat.mjs) に移動順の選択を残します。共通 UI IR はキー、所有者、最終順と破棄を表し、ブラウザを判定しません。余分なラッパーや境界ノードで単一 li の条件を壊さず、moveBefore がある経路と Firefox の代替経路を維持します。
 7. moveBefore がなく、既存の Safari の vendor・UA 判定に一致し、ul 直下で同数の既存単一 li 行が完全に逆順になる場合だけ専用経路を使います。is 属性、iframe、object、embed、登録済みカスタム要素などの除外条件を維持します。フォーカス行を固定し、その前に置く行は再挿入を先送りします。一時的な取り外しで行を破棄せず、子と購読を維持します。10,000 行の通常・中央フォーカスと適用外の一覧を照合します。Safari の改善前後の専用比較と通常の回帰判定を分け、Chrome・Firefox の RECHECK 項目を再確認します。
+
+### M26.5.2 の照合結果
+
+変更前後とも、テンプレート・コンポーネント・Store の診断 78 件、ルートとフォーム、初期 HTML の再利用と不一致時の修復、Source Map、HMR、デバッガーを含む 13 本の試験を通過しました。7 例の Debug・Release 計 14 ファイルで JS が一致しました。別の Server 例では Store の有無ごとに、描画用ソース、HTML 出力、接続用 JS、Client に切り替えた JS が一致しました。
+
+都市検索の `city.test.js` は Debug と Release の両方で A〜G の行実体、配信順、配信途中の予約、反映までの旧表示、書込み、フォーカスと選択、破棄後の追加送信を確認します。`store.test.js` と合わせて同値再送、同件数、空表示維持、連続編集、購読 4 → 3 → 4 → 0、別のマウントへの隔離を確認しました。合成イベントを使った結果です。実機の日本語入力と Desktop での動作は未確認です。
 
 ### M31.1.1 M31.1 と M26.5.2 の成果を使う実証
 
