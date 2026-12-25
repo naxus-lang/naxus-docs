@@ -7,7 +7,7 @@
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
 | [フロントエンド](#m264-性能測定と最適化) | M26.4.1 共通試験 | M26.4.2 ビルドと起動 |
-| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[WAL と旧版の自動回収](development/dbms/managed-wal.md)を検証 | 空きの集約、書き戻し待ち、索引キャッシュの効率と M29.5 の記事クエリを検証 |
+| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[本体同期と空きの集約](development/dbms/compact-wal.md)・[連続更新](development/dbms/elastic-wal.md)を検証 | 同期中の読取遅延、継続負荷下の容量、M29.5 の記事クエリを検証 |
 
 M25.5 で Alpha を公開し、M25.6.10 までに[コンパイラの分離](compiler/architecture.md)と[測定基盤の独立](development/benchmarks.md)を実施しました。現行仕様は[機能別索引](README.md)から参照できます。
 
@@ -218,6 +218,10 @@ PostgreSQL 19 の永続表でも同じ 3 操作を実行し、確定前後の強
 [多段主キー索引の WAL](adr/dbms/0017-tree-wal.md)を本文分離・追記型で試作し、[10 万・100 万・1,000 万件で同期公開版と PostgreSQL を再比較](development/dbms/tree-wal.md)しました。3 方式の交互実行では、WAL 版の中央値と p99 が全 9 条件で両者より短くなりました。検算を挟まず連続更新すると、索引読込や書き戻し待ちが長くなりました。1,000 万件で単独実行して検算条件をそろえると挿入 p99 は Naxus 38.732 ms、PostgreSQL 12.057 ms でした。固定長表では元表とキー配列の読み取りが長い更新と復旧の主な要因でした。正式採用は保留します。
 
 [旧版の自動回収と WAL を統合](adr/dbms/0018-managed-wal.md)し、書き戻しの分割・速度制御、上限付きの索引キャッシュを試しました。[PostgreSQL と追記版を含む単独再測定](development/dbms/managed-wal.md)では、3 規模の挿入・更新・削除の中央値・p95・p99 が PostgreSQL を下回りました。1,000 万件のファイル増加は追記版 710 MB、統合版 422 MB、PostgreSQL 59 MB でした。容量と継続運用の課題が残るため、正式採用は保留します。
+
+[書き戻す前の再利用と表の再構築](adr/dbms/0019-compact-wal.md)を試作し、[索引キャッシュと I/O の停滞を 3 規模で再検証](development/dbms/compact-wal.md)しました。1,000 万件では本体への書き戻しが 32.9% 減りました。1 秒を超える本体同期が後続の取引に影響し、同じファイルへの読み取りも同期と重なって長引きました。正式採用は保留します。
+
+[世代を延長する試作](development/dbms/elastic-wal.md)で、1,000 万件の連続更新 p99 は Naxus 6.851 ms、PostgreSQL 63.318 ms でした。挿入 p99 は Naxus 79.685 ms、PostgreSQL 11.693 ms で、変更バッファの上限も増えました。
 
 <a id="m292-以降の候補"></a>
 <a id="m293-以降の候補"></a>
