@@ -2,7 +2,7 @@
 
 [調査の要点](README.md)・[実測値と計測範囲](measurements.md)・[追加試験のコード](examples.md)
 
-Naxus と PostgreSQL を同じ Mac で実行する試験は、[初版の多段索引](bulk.md#再実行手順)、[末尾追加の改善](append.md#再実行手順)、[任意位置の挿入・更新・削除](edits.md#再実行手順)、[本文分離後の再比較と連続変更](spread.md#再実行手順)、[旧版回収と同期公開の 3 者比較](reuse.md#再実行手順)、[連続挿入の遅延と WAL の測定](latency.md#再実行手順)、[多段索引の WAL と遅延の内訳](tree-wal.md#再実行手順)、[WAL と旧版回収の統合・索引キャッシュ](managed-wal.md#再実行手順)、[同期中の待ちと空きの集約、検索](compact-wal.md#再実行手順)、[連続更新の待ち時間](elastic-wal.md#再実行手順)、[連続挿入の入力と同期](ingest.md#再実行手順)を参照してください。
+Naxus と PostgreSQL を同じ Mac で実行する試験は、[初版の多段索引](bulk.md#再実行手順)、[末尾追加の改善](append.md#再実行手順)、[任意位置の挿入・更新・削除](edits.md#再実行手順)、[本文分離後の再比較と連続変更](spread.md#再実行手順)、[旧版回収と同期公開の 3 者比較](reuse.md#再実行手順)、[連続挿入の遅延と WAL の測定](latency.md#再実行手順)、[多段索引の WAL と遅延の内訳](tree-wal.md#再実行手順)、[WAL と旧版回収の統合・索引キャッシュ](managed-wal.md#再実行手順)、[同期中の待ちと空きの集約、検索](compact-wal.md#再実行手順)、[連続更新の待ち時間](elastic-wal.md#再実行手順)、[連続挿入の入力と同期](ingest.md#再実行手順)、[更新と WAL 追記](update.md#測定記録と再実行手順)を参照してください。
 
 [テーブルごとの行指向と列指向](table-layout.md#再実行手順)と[公開記事の部分索引](public-index.md#再実行手順)、[公開率と更新の追試](public-changes.md#再実行手順)では、同じ Mac 上で PostgreSQL と DuckDB を使います。[WAL 初版](table-wal.md#再実行手順)と[変更ページの並行書き戻し](background-checkpoint.md#再実行手順)は同じ環境で PostgreSQL と比較します。
 

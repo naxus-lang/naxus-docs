@@ -7,7 +7,7 @@
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
 | [フロントエンド](#m264-性能測定と最適化) | M26.4.1 共通試験 | M26.4.2 ビルドと起動 |
-| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[本体同期と空きの集約](development/dbms/compact-wal.md)・[連続更新](development/dbms/elastic-wal.md)・[連続挿入](development/dbms/ingest.md)を検証 | 同期中の読取遅延、継続負荷下の容量、M29.5 の記事クエリを検証 |
+| [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[本体同期と空きの集約](development/dbms/compact-wal.md)・[連続更新](development/dbms/elastic-wal.md)・[連続挿入](development/dbms/ingest.md)・[更新と WAL 追記](development/dbms/update.md)を検証 | 同期中の読取遅延、継続負荷下の容量、M29.5 の記事クエリを検証 |
 
 M25.5 で Alpha を公開し、M25.6.10 までに[コンパイラの分離](compiler/architecture.md)と[測定基盤の独立](development/benchmarks.md)を実施しました。現行仕様は[機能別索引](README.md)から参照できます。
 
@@ -224,6 +224,8 @@ PostgreSQL 19 の永続表でも同じ 3 操作を実行し、確定前後の強
 [世代を延長する試作](development/dbms/elastic-wal.md)で、1,000 万件の連続更新 p99 は Naxus 6.851 ms、PostgreSQL 63.318 ms でした。挿入 p99 は Naxus 79.685 ms、PostgreSQL 11.693 ms で、変更バッファの上限も増えました。
 
 [連続挿入の再調査](development/dbms/ingest.md)で、1,000 万件の挿入 p99 は最終版 7.427 ms、PostgreSQL 15.407 ms でした。更新では WAL の追記だけで 485.307 ms かかった取引があり、正式採用は保留します。
+
+[更新の p99 と WAL 追記の再調査](development/dbms/update.md)で、10 万件の更新 p99 は 3.319 → 2.758 ms、1,000 万件では 87.196 → 7.937 ms になりました。約 500 ms の追記停滞は新旧とも再現できず、解消は未確認です。
 
 <a id="m292-以降の候補"></a>
 <a id="m293-以降の候補"></a>
