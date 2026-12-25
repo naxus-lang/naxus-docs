@@ -74,3 +74,36 @@ class App {
 [依存制約](../adr/compiler/0087-browser-rendering.md#依存制約の宣言)を明示する場合は、接続に使う Naxus ランタイムと、登録先の処理が必要とする依存を含めます。`@Requires("dom")` は NX2620 です。検索・集計を独立したサービスに置けば、同じソースを Native と JS で照合できます。
 
 [実装と試験の範囲](../adr/compiler/0087-browser-rendering.md#m2614-の実装範囲)
+
+## HTTP クライアント
+
+開発 SDK の JS ターゲットでは、次のように同一オリジンの JSON API を呼び出します。[記事アプリ](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/article-app)は一覧と編集を含む例です。
+
+```nx
+import { HttpClient } from '@naxus/browser/http-client';
+
+@Component({ selector: "app-reader", templateUrl: "./reader.html" })
+class Reader {
+  ticket: int = 0;
+  title: string = "";
+
+  constructor(private http: HttpClient) {}
+
+  onInit(): void {
+    this.ticket = this.http.request("GET", "/api/articles/sample", "", this.loaded);
+  }
+
+  loaded(): void {
+    if (this.http.kind(this.ticket, 0, "title") == "string") {
+      this.title = this.http.text(this.ticket, 0, "title");
+    }
+  }
+}
+```
+
+- `request(method, url, body, done): int` は要求番号を返します。GET と HEAD は本文を送りません。ほかのメソッドは JSON 文字列を送ります。リダイレクトは拒否します。要求ごとに番号を保持し、置き換える前に `cancel(ticket)` で取り消します。取消と画面破棄では完了処理を呼びません。
+- 引数なしの `done(): void` の実行中だけ結果を参照できます。`status(ticket)` は HTTP コードです。通信失敗と15秒のタイムアウトでは 0 です。`count(ticket)` は成功時のオブジェクト数です。単一オブジェクトは1行、配列は要素数、非成功や不正な形式は -1 です。
+- `kind(ticket, row, key)` で0始まりの行の項目を検査します。`"string"` は `text(ticket, row, key)`、安全な整数を示す `"int"` は `integer(ticket, row, key)` で読みます。型の違う項目を読むと例外になります。型付き構造体への自動変換は行いません。
+- `quote(value)` は JSON の文字列リテラル、`decimal(value)` は整数の十進文字列、`segment(value)` は URL のパス要素用の符号化結果を返します。
+
+[要求と画面の寿命](../adr/compiler/0087-browser-rendering.md#m27-記事アプリと-http-要求)
