@@ -2,6 +2,8 @@
 
 対象リポジトリの AGENTS.md を確認し、依頼に合うスキルだけを直接開きます。
 
+並行作業の開始時・再開時は、書き込み前に[並行作業の手順](development/parallel.md)を読みます。他のセッションの差分や所有者が不明な変更は保持します。
+
 - [仕様・担当・実装を探す](.agents/skills/naxus-ecosystem/SKILL.md)
 - [変更の試験を選ぶ](.agents/skills/naxus-verify-change/SKILL.md)
 - [自己ビルドを再現する](.agents/skills/naxus-bootstrap/SKILL.md)
