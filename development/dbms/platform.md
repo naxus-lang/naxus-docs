@@ -1,6 +1,6 @@
 # macOS と Ubuntu Server での多段索引・WAL と PostgreSQL の比較
 
-2026-12-25　[検証一覧](README.md)・[前回の I/O 単体試験](reserve.md)・[方式の判断](architecture.md)・[世代管理の提案](../../adr/dbms/0020-elastic-wal.md)
+2026-12-25　[検証一覧](README.md)・[同期の重なりと長時間試験](sync.md)・[前回の I/O 単体試験](reserve.md)・[方式の判断](architecture.md)・[世代管理の提案](../../adr/dbms/0020-elastic-wal.md)
 
 **取引の p99 が PostgreSQL より短かったのは、macOS で 9 条件中 9 条件、Ubuntu Server で 9 条件中 7 条件でした。** Ubuntu の 100 万件と 1,000 万件の挿入が未達です。1,000 万件の更新では p99 が短くても 1 件だけ 778.937 ms かかりました。PostgreSQL と同等以上を安定して満たすという条件には届かず、正式採用は保留します。
 

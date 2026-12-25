@@ -8,6 +8,8 @@ Naxus と PostgreSQL を同じ Mac で実行する試験は、[初版の多段�
 
 macOS と Ubuntu Server の両方で 19.0 と比較するには、[両環境の再実行手順](platform.md#再実行手順)を参照してください。
 
+同期の制御を切り替え、同じデータベースで変更を続ける手順は[長時間試験](sync.md#再実行手順)にあります。
+
 ## 基準となる表を作る
 
 測定基盤は [naxus-dbms の 76063b8](https://github.com/naxus-lang/naxus-dbms/tree/76063b8d3bf70d7ed71eae48faf7c52e806eb34e/benchmarks/) です。Docker Desktop の Linux ARM64、Compose v2 とホストの Python 3.9 以降を使います。2 リポジトリを同じ親ディレクトリに置き、以下はその親から始めます。イメージ、必要な容量、各コマンドの操作は[測定基盤の README](https://github.com/naxus-lang/naxus-dbms/blob/76063b8d3bf70d7ed71eae48faf7c52e806eb34e/benchmarks/README.md)を確認してください。
