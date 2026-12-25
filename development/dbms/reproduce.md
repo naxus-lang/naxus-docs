@@ -6,6 +6,8 @@ Naxus と PostgreSQL を同じ Mac で実行する試験は、[初版の多段�
 
 [テーブルごとの行指向と列指向](table-layout.md#再実行手順)と[公開記事の部分索引](public-index.md#再実行手順)、[公開率と更新の追試](public-changes.md#再実行手順)では、同じ Mac 上で PostgreSQL と DuckDB を使います。[WAL 初版](table-wal.md#再実行手順)と[変更ページの並行書き戻し](background-checkpoint.md#再実行手順)は同じ環境で PostgreSQL と比較します。
 
+macOS と Ubuntu Server の両方で 19.0 と比較するには、[両環境の再実行手順](platform.md#再実行手順)を参照してください。
+
 ## 基準となる表を作る
 
 測定基盤は [naxus-dbms の 76063b8](https://github.com/naxus-lang/naxus-dbms/tree/76063b8d3bf70d7ed71eae48faf7c52e806eb34e/benchmarks/) です。Docker Desktop の Linux ARM64、Compose v2 とホストの Python 3.9 以降を使います。2 リポジトリを同じ親ディレクトリに置き、以下はその親から始めます。イメージ、必要な容量、各コマンドの操作は[測定基盤の README](https://github.com/naxus-lang/naxus-dbms/blob/76063b8d3bf70d7ed71eae48faf7c52e806eb34e/benchmarks/README.md)を確認してください。
