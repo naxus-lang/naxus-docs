@@ -7,6 +7,7 @@ Naxus の現行仕様・設計判断と共有スキルを管理します。Naxus
 | 構文・型・所有権・非同期処理を確認する | [言語仕様](language/README.md) |
 | 解析・コード生成・ランタイムを変更する | [コンパイラ](compiler/README.md) |
 | フロントエンドの計画を確認する | [M26 の工程](ROADMAP.md#m26-以降の計画)・[描画基盤の設計](adr/compiler/0087-browser-rendering.md) |
+| Naxus IDE の計画と調査結果を確認する | [M30 の工程](ROADMAP.md#m30-naxus-ide)・[JetBrains Focus と Air の調査](design/m30-focus-air.md) |
 | Naxus 製 DBMS の計画と調査結果を確認する | [独立した DBMS の工程](ROADMAP.md#m29-dbms)・[基本設計と採用判断](development/dbms/architecture.md)・[5 製品の実行方式と性能](development/dbms/README.md)・[WAL と変更ページの書き戻し](development/dbms/background-checkpoint.md) |
 | HTTP・DB・I/O・テストを利用する | [公式パッケージ](packages/README.md) |
 | CLI・SDK・エディタ連携を調べる | [開発ツール](tooling/README.md) |
