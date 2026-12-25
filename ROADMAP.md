@@ -6,7 +6,7 @@
 
 | 対象 | 完了 | 次の工程 |
 |---|---|---|
-| [フロントエンド](#m264-性能測定と最適化) | M26.4.2 ビルドと起動 | M26.4.3 操作と描画 |
+| [フロントエンド](#m264-性能測定と最適化) | M26.4 性能測定と最適化（開発版） | M26.5.1 共通 UI IR の設計 |
 | [Naxus 製 DBMS](#m29-dbms) | [連続挿入の遅延](development/dbms/latency.md)・[表の配置](development/dbms/table-layout.md)・[本体同期と空きの集約](development/dbms/compact-wal.md)・[連続更新](development/dbms/elastic-wal.md)・[連続挿入](development/dbms/ingest.md)・[更新と WAL 追記](development/dbms/update.md)を検証 | 同期中の読取遅延、継続負荷下の容量、M29.5 の記事クエリを検証 |
 | [Naxus IDE](#m30-naxus-ide) | [Focus・Air](design/m30-focus-air.md)・[M30.1.1 操作比較と画面案](design/m30-operations.md)・[M30.1.2 画面試作](design/m30-operations.md#5-m3012-の試作結果)・エクスプローラー案 | M30.1.3 で初期 4 領域を順に試作し、レビューと介入を検証 |
 | [デスクトップアプリ開発基盤](#m31-デスクトップアプリ開発基盤) | 工程を策定（実装前） | M31.1 ウィンドウとイベントループ |
@@ -135,8 +135,8 @@ Angular と NGXS の組み合わせを主な比較対象とします。React、V
 |---|---|---|
 | M26.4.1 | 共通試験（完了） | [Chrome の共通試験](development/benchmarks.md#フロントエンド共通試験)で Naxus、Angular ＋ NGXS、手書き JavaScript の表示、フォーカス、購読解除を確認しました。 |
 | M26.4.2 | ビルドと起動（開発版で完了） | [7方式の測定と残課題](development/benchmarks.md#フロントエンドのビルドと起動)を記録しました。都市検索では未使用フォームを import しても生成 JS がバイト単位で一致します。 |
-| M26.4.3 | 操作と描画 | 単一更新、一覧操作、画面遷移で入力待ち、処理時間、次の描画までの待ちを分けます。レイアウト、ペイント、メモリは別走行で調べます。 |
-| M26.4.4 | 回帰判定 | Chrome、Safari、Firefox ごとに同じ環境で比較し、再現する低下を調査・解消します。判定不能は勝ちに含めません。 |
+| M26.4.3 | 操作と描画（完了） | [7方式の操作と描画](development/benchmarks.md#操作と描画)で DOM 反映と提示を分け、描画負荷・メモリ・デバッガーを別走行で調べました。 |
+| M26.4.4 | 回帰判定（開発版で完了） | [3ブラウザの回帰判定](development/benchmarks.md#ブラウザ別の回帰判定)を整備し、Safari の全件逆順を改善しました。 |
 
 ### M27 以降
 
