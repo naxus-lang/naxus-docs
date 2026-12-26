@@ -4,6 +4,10 @@
 
 並行作業の開始時・再開時は、書き込み前に[並行作業の手順](development/parallel.md)を読みます。他のセッションの差分や所有者が不明な変更は保持します。
 
+開始・再開時に[未解決課題](issues/README.md)を確認し、担当領域と関連工程の本文だけを読みます。通常検索では `issues/archive/` を除外します。終了時は解決条件を照合し、解決・対応不要・重複の課題に終了日と根拠を記録して、同じ変更で `python3 scripts/issues.py sync` により archive に移します。移動後の参照を直し、`python3 scripts/check-links.py` で索引と配置も検査します。未検証・保留は active に残します。
+
+- [セキュリティレビュー・依存照合・配布判定](.agents/skills/naxus-security-review/SKILL.md)
+- [技術課題をレビューする](.agents/skills/naxus-review/SKILL.md)
 - [仕様・担当・実装を探す](.agents/skills/naxus-ecosystem/SKILL.md)
 - [変更の試験を選ぶ](.agents/skills/naxus-verify-change/SKILL.md)
 - [自己ビルドを再現する](.agents/skills/naxus-bootstrap/SKILL.md)

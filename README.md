@@ -13,6 +13,8 @@ Naxus の現行仕様・設計判断と共有スキルを管理します。Naxus
 | CLI・SDK・エディタ連携を調べる | [開発ツール](tooling/README.md) |
 | 環境を用意し、試験・性能測定を行う | [開発と検証](development/README.md) |
 | 用語・設計理由を確認する | [用語集](GLOSSARY.md)・[ADR](adr/README.md) |
+| 防御設計・依存照合・配布判定を確認する | [セキュリティ](security/README.md) |
+| 未解決の技術課題・解決条件を確認する | [課題一覧](issues/README.md) |
 | AI で作業する | [作業別スキル](AGENTS.md) |
 
 実行コマンドは[担当リポジトリ](development/ecosystem.md)の README と mise で確認します。提案中の仕様は採用済みの規則と分けます。[資料の更新方法](.agents/skills/naxus-update-docs/SKILL.md)に従い、作業メモは Git 管理外の `.work/` に置きます。

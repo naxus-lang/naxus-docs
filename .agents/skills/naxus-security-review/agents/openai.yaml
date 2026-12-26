@@ -1,0 +1,4 @@
+interface:
+  display_name: "Naxus セキュリティレビュー"
+  short_description: "Naxus の防御設計と既知の依存関係情報を照合し、公開可能な記録にまとめます"
+  default_prompt: "$naxus-security-review で Naxus の全領域を確認し、確認範囲と未確認事項を報告してください。"

@@ -69,6 +69,12 @@ def check(root, siblings=()):
 
 if __name__ == '__main__':
     count, errors = check(ROOT, map(Path, sys.argv[1:]))
+    if (ROOT / 'issues').is_dir():
+        from runpy import run_path
+        try:
+            run_path(str(ROOT / 'scripts/issues.py'))['register'](ROOT / 'issues')
+        except (ValueError, OSError) as error:
+            errors.append(str(error))
     for error in errors:
         print(error)
     print(f'{count} links, {len(errors)} errors')
