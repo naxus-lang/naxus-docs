@@ -103,7 +103,68 @@ class Reader {
 
 - `request(method, url, body, done): int` は要求番号を返します。GET と HEAD は本文を送りません。ほかのメソッドは JSON 文字列を送ります。リダイレクトは拒否します。要求ごとに番号を保持し、置き換える前に `cancel(ticket)` で取り消します。取消と画面破棄では完了処理を呼びません。
 - 引数なしの `done(): void` の実行中だけ結果を参照できます。`status(ticket)` は HTTP コードです。通信失敗と15秒のタイムアウトでは 0 です。`count(ticket)` は成功時のオブジェクト数です。単一オブジェクトは1行、配列は要素数、非成功や不正な形式は -1 です。
+- `body(ticket)` は応答本文の文字列、`contentType(ticket)` は Content-Type からパラメーターを除いて小文字にしたメディア型です。非成功の HTTP 応答でも読み取れます。未受信、通信失敗、完了処理の終了後は空文字列です。
 - `kind(ticket, row, key)` で0始まりの行の項目を検査します。`"string"` は `text(ticket, row, key)`、安全な整数を示す `"int"` は `integer(ticket, row, key)` で読みます。型の違う項目を読むと例外になります。型付き構造体への自動変換は行いません。
-- `quote(value)` は JSON の文字列リテラル、`decimal(value)` は整数の十進文字列、`segment(value)` は URL のパス要素用の符号化結果を返します。
+- `quote(value)` は JSON の文字列リテラル、`decimal(value)` は整数の十進文字列、`segment(value)` は URL のパス要素用の符号化結果を返します。単独サロゲートなど符号化できない入力では空文字を返します。
+- `queryPart(value)` はクエリのキーまたは値を符号化します。空白は %20、+ は %2B、& は %26、= は %3D です。各要素を符号化してから ?、=、& でつなぎます。未指定を省き、空文字と0を保持するかは呼び出し側で決めます。
+
+### 同一オリジンへの書き込み
+
+`write(method, url, body, done): int` は明示的に選ぶ送信方法です。POST・PUT・DELETE を受け付けます。既存の request の呼び出しには XSRF ヘッダーを追加しません。
+
+~~~nx
+let body = Json.encodeEnvelope<CreateRequest>(draft);
+this.ticket = this.http.write("POST", "/api/articles", body, this.loaded);
+~~~
+
+- 送信前に URL を解決します。別オリジン、ユーザー情報を含む URL、空や重複を含む不適切な XSRF-TOKEN、画面破棄後の呼び出しでは送信せず0を返します。完了処理も呼びません。初期化が必要なら、アプリケーションが先に GET で Cookie を取得します。
+- ブラウザが管理する Cookie と、読める XSRF-TOKEN の値を設定した x-xsrf-token を使います。Accept は application/json です。空文字は本文なしで Content-Type も省きます。空のオブジェクトを送るときは文字列 `"{}"` を指定します。本文があれば Content-Type は application/json です。
+- [構造体からの変換](../adr/compiler/0023-json-collections-and-db-updates.md)で本文を確定し、要求番号が正のときは request と同じ方法で完了・取消を処理します。通信失敗や取消から更新結果は確定できません。送信の自動再試行はありません。
+
+外枠のない JSON オブジェクトは、必須の string フィールドだけを持つ構造体から送信できます。例えば Registration は username だけを持ちます。
+
+~~~nx
+let row = new Registration { username: this.username };
+let body = Json.encodeFields<Registration>(row);
+this.ticket = this.http.write("POST", "/api/auth/register", body, this.loaded);
+~~~
+
+部分更新用の Json.encodePatch では、同じ構造体の2つの値で内容と各項目の扱いを指定します。例の Fields は title と description が string、UpdateRequest の article 内は同名の省略可能な文字列です。
+
+~~~nx
+let values = new Fields { title: "次の題", description: "" };
+let modes = new Fields { title: "value", description: "null" };
+let body = Json.encodePatch<UpdateRequest>(values, modes);
+~~~
+
+value は文字列そのもの、null は JSON の null、omit は項目の省略です。未知の指定で戻り値が空文字になったときは送信しません。パスの1要素を組み立てるときは空文字、単独のドット、二連ドットと NUL を除外します。削除で204を期待する場合はステータスを確認し、本文を JSON として解析しません。
+
+### 入れ子と整数を持つ応答
+
+HTTP ステータスとメディア型を確認し、`Json.decodeStrict<T>(this.http.body(this.ticket))` を呼びます。直後の `Json.peekDecodeError()` が空文字なら、子構造体や配列を含めて成功しています。JSON の整数は元の表記を使って検査し、符号付き64ビットの範囲で正確に保持します。既存の行 API は JS の数値変換後の値を扱うため、元の表記を検査できません。
+
+成功用とエラー用の構造体をステータスで選び、形式不明でもステータスを保持します。失敗・取消で前の表示を残す場合は、各要素とアプリケーション固有の制約を確認した後でまとめて表示状態を更新します。型の範囲は[JSON と構造体](../adr/compiler/0023-json-collections-and-db-updates.md)、サーバー側の復号は[HTTP サーバー](http.md)を参照してください。
+
+### 文字列配列を持つ応答
+
+`struct Labels { names: List<string>; }` を定義し、完了処理で次のように読みます。空配列は成功です。欠落、null、未知のキー、不正な要素がある場合は、変更前の表示を保てます。
+
+~~~nx
+loaded(): void {
+  if (this.http.status(this.ticket) == 200) {
+    if (this.http.contentType(this.ticket) == "application/json") {
+      let result = Json.decode<Labels>(this.http.body(this.ticket));
+      let error = Json.peekDecodeError();
+      if (error == "") {
+        this.message = this.http.decimal(result.names.length()) + " 件";
+      } else {
+        this.message = error;
+      }
+    }
+  }
+}
+~~~
+
+変換直後に成功だけを確認するには `Json.peekDecodeOk()` を使います。どちらの場合も、成功を確認してからフィールドを読みます。[構造体の対応範囲と所有権](../adr/compiler/0023-json-collections-and-db-updates.md)も参照してください。
 
 [要求と画面の寿命](../adr/compiler/0087-browser-rendering.md#m27-記事アプリと-http-要求)
