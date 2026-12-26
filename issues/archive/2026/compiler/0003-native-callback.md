@@ -2,17 +2,17 @@
 
 | 項目 | 内容 |
 |---|---|
-| 状態 | Open |
+| 状態 | Resolved |
 | 重要度 | High |
 | 分類 | 暫定実装 |
 | 関連工程 | M31.1・M31.1.1 |
 | 関連リポジトリ | naxus、naxus-benchmarks |
-| 終了日 | |
-| 終了根拠 | |
+| 終了日 | 2026-12-27 |
+| 終了根拠 | M31.11 の開発 SDK と desktop-events で生成後の変更なしに 7 ケース、直接呼出しの正常・失敗を確認 |
 
 ## 確認した事実と根拠
 
-benchmarks/desktop-events/build.sh は LLVM IR の main を probe_event に変更してリンクします。
+旧 benchmarks/desktop-events/build.sh は LLVM IR の main を probe_event に変更してリンクします。
 
 ## 影響と未確認事項
 
@@ -25,3 +25,5 @@ benchmarks/desktop-events/build.sh は LLVM IR の main を probe_event に変�
 ## 対応履歴
 
 2026-12-26　41f96f0 は都市検索用に内部関数のポインタを ui_run へ渡します。生成後の書き換えが不要になり、48049cf で入力のコピー、再入、終了、Store 失敗時の扱いを確認しました。一方、ワーカーの停止や終了拒否を扱う desktop-events/build.sh は 10d6216 でも試験専用の IR 書き換えを使います。残る確認対象をこの経路に絞ります。同じ終了条件をサポートされた接続で確認するか、試験専用で維持する根拠と代替検証を示します。
+
+2026-12-27　M31.11 で既定の build.sh は通常の C ABI と SDK の platform_macos.o を使い、イベントへの応答を試験用 C 関数に渡します。入力を同期呼び出し中にコピーし、後続の終了時に欄の内容と照合しました。拒否、保留中の編集、取消と許可を含む 7 ケースと 15 回の反復開閉で、終了受理後の UI 通知は 0 件でした。contract.c で再入、直接起動、初回通知失敗時の取消・停止とエラー復帰を確認しました。旧ハンドラーの応答列を比較できるように、IR の変更は --legacy 指定時の legacy.sh に隔離しました。一般の Naxus 関数の C 公開は ADR 0067 の対象外のままです。

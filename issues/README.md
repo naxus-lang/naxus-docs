@@ -9,7 +9,6 @@
 | [COMMON-0002](active/common/0002-runtime-suite.md) | Medium | Confirmed | ランタイムのリンク照合が JS 専用例で中断する | M25・M26・M27 |
 | [COMMON-0003](active/common/0003-distribution-inventory.md) | High | Open | 依存照合と配布物の対応を継続的に確認する | M25・M26・M29 |
 | [COMPILER-0002](active/compiler/0002-ui-roles.md) | Low | Open | UI の役割を追加したときの処理漏れ | M26.5・M31.4 |
-| [COMPILER-0003](active/compiler/0003-native-callback.md) | High | Open | Native コールバック公開が試験用の IR 変更に依存する | M31.1・M31.1.1 |
 | [COMPILER-0004](active/compiler/0004-integer-bounds.md) | High | Confirmed | u64 上限超過の十進リテラルが 0 になる | M25・M26 |
 | [COMPILER-0005](active/compiler/0005-package-exports.md) | High | Confirmed | 公式パッケージの公開名とファイルの対応がコンパイラにハードコードされている | M25.3・M25.11・M26.1.1 |
 | [COMPILER-0006](active/compiler/0006-stream-link.md) | High | Confirmed | SSE 単独でも WebSocket 実装と libcrypto がリンク対象になる | M24・M25.6・M27 |
