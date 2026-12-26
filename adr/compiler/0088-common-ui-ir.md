@@ -4,7 +4,7 @@ Status: Proposed
 
 [M26.5.1](../../ROADMAP.md#m265-web-とデスクトップの共通-ui-ir) の設計レビューは 2026-12-25 に完了しました。同じ .nx と .html から、Web では直接 DOM を更新するコードを、Desktop では OS の部品や独自描画を使う Native コードを生成する方針です。コンパイル時の共通 UI IR、HTML 要素・属性情報、描画先固有の情報を分け、アプリの状態やイベントの意味を維持したまま実装を交換できるようにします。
 
-**実装状況**　M26.5.2 の開発版で[共通 UI IR の抽出](../../compiler/template-ir.md#開発版の共通-ui-ir)と Web 生成経路の切り替えを実施しました。[Web の回帰検証](../../development/benchmarks.md#m2652-共通-ui-ir-の抽出前後)では再確認対象を区別しています。Desktop の各 Phase は提案段階です。[ADR 0087](0087-browser-rendering.md#テンプレートと直接-dom-更新) に記録した Web の描画設計を引き継ぎます。以下の変更前経路の参照点は M26.4.4 完了時の [naxus `fad427f`](https://github.com/naxus-lang/naxus/commit/fad427f16dfd997b64061049f86eed6b378648fd) と [naxus-benchmarks `ad15efe`](https://github.com/naxus-lang/naxus-benchmarks/commit/ad15efe846b335412589194502016295bc0f114c) です。
+**実装状況**　M26.5.2 の開発版で[共通 UI IR の抽出](../../compiler/template-ir.md#開発版の共通-ui-ir)と Web 生成経路の切り替えを実施しました。[Web の回帰検証](../../development/benchmarks.md#m2652-共通-ui-ir-の抽出前後)では再確認対象を区別しています。Desktop の Phase 1 は macOS 開発 SDK で[都市検索の実証に合格](#m3111-の検証結果)しました。以降の Phase は提案段階です。[ADR 0087](0087-browser-rendering.md#テンプレートと直接-dom-更新) に記録した Web の描画設計を引き継ぎます。以下の変更前経路の参照点は M26.4.4 完了時の [naxus `fad427f`](https://github.com/naxus-lang/naxus/commit/fad427f16dfd997b64061049f86eed6b378648fd) と [naxus-benchmarks `ad15efe`](https://github.com/naxus-lang/naxus-benchmarks/commit/ad15efe846b335412589194502016295bc0f114c) です。
 
 ## 初期構想と最終構想
 
@@ -525,9 +525,27 @@ AppKit のイベントループに接続し、メインスレッドで編集、�
 
 ### M31.1.1 M31.1 と M26.5.2 の成果を使う実証
 
-- [AppKit 予備試験](../../ROADMAP.md#m31-デスクトップアプリ開発基盤)は C ABI 経由のホスト検証です。[現行 Store](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/packages/@naxus/store/naxus.toml) は target.js のみで、[アプリ設定](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/naxus.toml) も JS です。別入口と対象解決、Native の Component 検査、スコープ、Store・EventEmitter・購読解除、ログ、部品生成とイベントの往復を先に確認します。JS 制限の解除だけでは実証できません。
+- [AppKit 予備試験](../../ROADMAP.md#m31-デスクトップアプリ開発基盤)は C ABI 経由のホスト検証です。[M26.4.4 時点の Store](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/packages/@naxus/store/naxus.toml) は target.js のみで、[アプリ設定](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/naxus.toml) も JS です。別入口と対象解決、Native の Component 検査、スコープ、Store・EventEmitter・購読解除、ログ、部品生成とイベントの往復を先に確認します。JS 制限の解除だけでは実証できません。
 - 親子・状態・テンプレートのファイル一覧と内容の一致を確認します。ホスト側に検索処理を複製せず、生成物・リンク依存・起動経路を調べて JS 実行と WebView 利用がないことを確認します。UI スレッド上で共通例の履歴と値が一致し、終了後に Naxus 所有の部品・購読・予約が残らず、OS による標準部品の保持が M31.1 の条件を満たすことを合格条件とします。
 - 未対応属性・ブラウザ API・イベント・CSS の負例を用意し、元位置への診断と生成停止を確認します。合成入力とは別に実機の日本語変換、確定、取消、選択保持、変換中の終了を検証します。実機で確認できない項目は合格扱いにしません。画素一致や描画方式の比較はこの実証の対象外です。
+
+#### macOS 開発 SDK での実装
+
+既存の Native 対象を使い、公式の `@naxus/desktop/desktop-application` を入口で直接読み込み、`this.ui.mount<SearchComponent>()` の後に 0.0 を返します。DesktopApplication は暫定 API です。汎用の C export や新しいターゲットは導入していません。Store の宣言を共有し、Scoped は各対象の公式宣言に解決します。同名の利用者型は対象外です。
+
+- 検査済みのメソッドと [ViewPlan](../../compiler/template-ir.md#開発版の共通-ui-ir) から LLVM を生成します。対象は固定の親子1組、ルートのスコープに属する Store 1つ、入力、ボタン、ラベル、段落、見出し、件数の正負による分岐とキー付きの単一テキスト行です。都市のデータと検索条件は State のコードだけにあります。実行時の式評価、HTML 解析、JS、WebView は使いません。
+- 生成した main は非公開関数のポインタを ui_run に渡します。NSApplication.run が配送を所有します。フレームはメインスレッドで処理し、再入は入力文字列をコピーして FIFO に積み、配送前に所有者の世代と部品を照合します。終了要求も同じ順で処理します。都市検索では生成側が終了を許可し、ワーカーは起動しません。拒否・保留とワーカー停止は M31.1 の試験で別に検証します。
+- 各マウントがフィールド、確定値、購読、出力、更新予約を所有します。依存関係とハンドラーはコンパイル時に解決します。Store 内の再入は拒否します。Action・Selector の失敗は変更を戻し、購読先の失敗は確定値を維持します。配送境界でエラーを記録します。描画前にキー重複を検査し、同じキーの標準部品を維持します。入力欄は現在値と同じ値の再設定を避け、変換中の文字列を上書きしません。
+- [照合試験](https://github.com/naxus-lang/naxus-benchmarks/tree/48049cf376f785cc3f1171f1e67f30ad44a972b2/benchmarks/desktop-city)で共通ファイル、依存、Chrome と AppKit の同期直後と反映後、同値、再入、破棄と再生成を確認します。初期とクリア時のフォーカスは環境別に記録します。物理キーボードによる日本語 IME は別判定です。
+
+#### M31.1.1 の検証結果
+
+2026-12-26 に Apple Silicon Mac の開発 SDK で[都市検索](https://github.com/naxus-lang/naxus/tree/41f96f0ef9a3cb84357543816ee6a9a0cd8cf053/compiler/examples/store)の実証を合格としました。公開 API、配布 SDK への採用、描画方式の決定は別に扱います。
+
+- Debug・Release とも、親子と状態の .nx 6件と .html 2件を共有しました。初期 → 京 → 大阪 → 札幌 → クリアの件数は 3 → 2 → 1 → 0 → 3 です。Web と Native の値、通知順、行の同一性、子の破棄・再生成と終了時の購読数 4 → 3 → 4 → 0 が一致し、破棄後の再送による通知と予約は 0 件でした。生成物と依存関係を検査し、Native では JS と WebView を使用していません。未対応操作などの負例8件で元位置の診断と生成停止を確認しました。
+- 各構成で別窓を15回開閉し、終了後の所有者、窓、予約、購読はすべて 0 でした。AutoFill からの参照を確認した消去・切断済みの入力欄は AppKit 単体と同じく毎回1個で、増加しませんでした。
+- macOS 27.3.1 の Apple 標準日本語ローマ字入力で、物理キーボードから「京」を直接確定し、2件の表示を確認しました。未確定文字の取消、選択範囲の「大阪」への置換、変換中の ⌘W と ⌘Q も通過しました。3回とも正常終了し、各回の初回入力付近に IMKCFRunLoopWakeUpReliable のエラーログが1件ありました。原因は未特定です。
+- 変更前後の Web 配信物は操作試験の board と A04 で HTML・JavaScript がバイト単位で一致しました。Chrome・Firefox・Safari の交互測定で各13操作のうち計22件が NO_SIGNAL、5件が RESOLUTION、12件が RECHECK、0件が REVIEW でした。Safari の一括測定で REVIEW となった1,000行の中央更新は交互測定では再現しませんでした。今回の変更に起因する配信物の差がないことを実証の判断に用いました。処理時間の同等性は未判定です。
 
 ### 交換時と将来の対応時に追加する試験
 
