@@ -2,6 +2,8 @@
 
 M26.2.4 以降の Naxus 製開発 SDK で、[マウントする JS アプリケーション](browser.md#browserapplication)から使えます。[都市検索の例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/store)では、外部 HTML、コンポーネント、状態、試験を `features/search/` に置きます。M26.2.5 から検索語と件数を画面に表示します。M26.2.6 からは都市名を[キー付き一覧](../language/templates.md#条件分岐と一覧)にも表示します。
 
+[M31.1.1 の実証版](../adr/compiler/0088-common-ui-ir.md#m3111-m311-と-m2652-の成果を使う実証)では、macOS 開発 SDK の Native 入口でも同じ宣言を使います。対象は1マウントに1つのスコープを持つ都市検索の範囲です。子だけを破棄するとその購読と出力接続を解除し、親と Store は残ります。Web 固有のフォーム連携、ルーティング、任意のサービスは Native での対応範囲に含めません。
+
 ## 依存と共有範囲
 
 コンポーネントが使う型を宣言元から直接 import します。`Store<SearchState>` は `SearchState` を対象にする操作の窓口です。App はルートコンポーネントをマウントするだけです。機能内で State を追加しても App の import や登録一覧を編集する必要はありません。
