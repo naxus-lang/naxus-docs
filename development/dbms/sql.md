@@ -1,4 +1,4 @@
-# M29.9.4　表変更・二次索引・制約と依存関係
+# M29.9.5　結合・集約・副問い合わせと実行計画
 
 [設計判断](../../adr/dbms/0029-sql.md)・[ストレージの統合試験](integration.md)・[既存の記事サーバー](server.md)・[正式採用の条件](architecture.md#正式採用の判定方法)
 
@@ -26,7 +26,7 @@ server=$!
 
 | サーバーに渡す鍵 | 許可する操作 |
 |---|---|
-| 標準入力または --key-fd | SELECT、表・索引一覧、定義と依存関係の参照、読取取引 |
+| 標準入力または --key-fd | SELECT、EXPLAIN SELECT、表・索引一覧、定義と依存関係の参照、読取取引 |
 | --write-key-fd | 読取・INSERT・UPDATE・DELETE と変更取引 |
 | --admin-key-fd | 読取・変更と表・索引・制約の DDL |
 
@@ -67,10 +67,10 @@ bins に (1, 7) と (2, 0)、rates に (1, -3) が残ります。対話時はセ
 
 - 引用なしの ASCII 識別子は英字か下線で始め、以降に数字も使用できます。最大63バイトで小文字に正規化します。予約語は識別子に使えません。
 - CREATE TABLE は1〜128列、符号付き32ビットの INTEGER を扱います。任意位置の1列に PRIMARY KEY が必要です。主キーは非 NULL、他列は NOT NULL がなければ NULL 可です。
-- INSERT INTO 表名 VALUES は定義順の1行以上に整数リテラル、NULL、v4 では DEFAULT も指定できます。SELECT は全列か指定列を返します。v4 では任意の1列と整数の等値条件を扱います。v2・v3 では主キー等値に限ります。結果の順序は保証しません。
+- INSERT INTO 表名 VALUES は定義順の1行以上に整数リテラル、NULL、v4 以降では DEFAULT も指定できます。v5 の SELECT は下記の結合・集約・副問い合わせに対応します。v4 の SELECT は任意の1列と整数の等値条件、v2・v3 では主キー等値に限ります。結果の順序は保証しません。
 - FROM のない SELECT は従来の整数式、括弧、単項正負、乗除、加減、複数の式と AS に対応します。除算は0方向に丸めます。行コメントと入れ子のないブロックコメントを使えます。
 - 1要求1文、明示取引の外では1文ごとの自動確定です。SQL は8,192バイト、要求 ID は1〜64バイト、式の再帰深度は64、JSON 本体は65,536バイトまでです。結果超過は LIMIT_EXCEEDED で、部分行は返しません。サーバーの受信待ちは60秒、接続ワーカーは最大8です。
-- 文字列列、パラメーター、列指定 INSERT、一般の WHERE、ORDER BY、主キー変更、SAVEPOINT、型変更、複合索引、EXPLAIN、隔離差分は後続です。
+- 文字列列、パラメーター、列指定 INSERT、変更文の一般の WHERE、ORDER BY、主キー変更、SAVEPOINT、型変更、複合索引、隔離差分は後続です。
 
 ## 形式1から別の DB への移行
 
@@ -121,10 +121,56 @@ SQL
 | CHECK | 行内の整数式同士の比較（=、<>、!=、<、<=、>、>=）または IS NULL・IS NOT NULL の1条件です。偽は CHECK_FAILED、不明は許可します。 |
 | UNIQUE | 単一列で、複数 NULL を許可します。重複は DUPLICATE_KEY です。文末の値で判定し、同一 UPDATE での値の交換を許可します。PostgreSQL との共通 SQL の照合には、この交換を含めていません。 |
 | 外部キー | 単一列から INTEGER 主キーを参照します。子の NULL は許可し、文末に参照先がなければ FOREIGN_KEY です。親の削除は RESTRICT です。COMMIT まで検査を延期する機能はありません。 |
-| 索引 | CREATE INDEX 名前 ON 表(列) と DROP INDEX 名前に対応します。列値と主キーの組で重複値や NULL を区別します。SELECT の非主キー等値条件で索引を使う場合は応答に indexId が付きます。該当索引がなければ全行を走査します。 |
+| 索引 | CREATE INDEX 名前 ON 表(列) と DROP INDEX 名前に対応します。列値と主キーの組で重複値や NULL を区別します。単表の SELECT で非主キー等値条件に索引を使う場合は応答に indexId が付きます。該当索引がなければ全行を走査します。 |
 | 依存関係 | 列削除前にその列の索引と名前付き制約を外します。UNIQUE の専用索引は制約と一緒に削除します。外部キーで参照されている表を削除する場合は先に参照元の制約を外します。違反は DEPENDENT_OBJECTS です。表自身が所有する索引・制約は DROP TABLE で削除します。CASCADE は未対応です。 |
 
 列追加・削除は全行を一括変換します。索引の構築・削除、行の変更と付随する索引更新、表削除も符号化後の上限を超える場合は LIMIT_EXCEEDED です。小さな取引を繰り返して大きくした表や索引では、一度の削除も上限を超えることがあります。内部で変更を分割確定しません。
+
+## 結合・集約・副問い合わせを使う
+
+形式2 の DB と API v5 を使います。「表変更・二次索引・制約」の stock と zones を作成した後、同じシェルで実行できます。
+
+~~~sh
+query='SELECT z.id AS zone, COUNT(s.id) AS items, SUM(s.units) AS total, AVG(s.units) AS mean
+FROM zones AS z LEFT JOIN stock AS s ON s.zone = z.id
+WHERE z.id IN (SELECT zone FROM stock WHERE units IS NOT NULL)
+GROUP BY z.id HAVING COUNT(s.id) > 0'
+"$bin" -d "$dir" --json -c "$query" < "$base/read"
+"$bin" -d "$dir" --json -c "EXPLAIN $query" < "$base/read"
+~~~
+
+結果は zone 1 が2件で合計4・平均4、zone 2 が1件で合計6・平均6です。最初の COUNT は units が NULL の行も数えます。SUM と AVG はその値を除外します。通常の CLI では表と計画を表示し、--json では行の値と型、または構造化した計画を返します。
+
+| 項目 | v5 の範囲 |
+|---|---|
+| FROM と列 | 各 SELECT は最大2表です。表の別名は AS を使用できます。出力列の別名には AS を付けます。表別名を付けたらその別名で修飾します。列名、`別名.列名`、`*`、`別名.*`、同じ列の繰り返しと自己結合を扱います。出力名は入力列の解決には使いません。 |
+| 式 | INTEGER と NULL、整数の単項正負・四則演算、括弧、=・<>・!=・<・<=・>・>=、IS NULL・IS NOT NULL、NOT・AND・OR に対応します。整数リテラルと四則演算は符号付き32ビットです。条件式を出力すると BOOLEAN または NULL になります。 |
+| 結合 | JOIN または INNER JOIN、LEFT JOIN または LEFT OUTER JOIN に ON が必要です。一致する組を重複も含めて返します。ON で一致した組が WHERE ですべて消えても、未一致行を作り直しません。 |
+| グループ | GROUP BY は入力列を列挙します。NULL 同士は同一グループです。集約の外で使う列はグループ列に限ります。HAVING は集約後に真だけを通します。集約の入れ子、ON・WHERE 内の集約を拒否します。 |
+| 集約 | COUNT(*) は行数、COUNT(式) は非 NULL 件数です。SUM・MIN・MAX・AVG は NULL を除外します。空入力にグループ列がなければ COUNT は0、他の集約は NULL の1行を作り、HAVING を適用します。グループ列があれば0行です。 |
+| 副問い合わせ | IN・NOT IN は1列、EXISTS・NOT EXISTS は行の有無を調べます。非相関の1階層までです。IN は一致で真、空集合で偽、空でなく左辺が NULL または一致せず右辺に NULL がある場合は不明です。NOT IN は真偽を反転し、不明は不明です。 |
+| 型と JSON | INTEGER は数値、BOOLEAN は真偽値、NULL は null です。COUNT と SUM の BIGINT、AVG の NUMERIC は10進文字列です。MIN と MAX は INTEGER です。BIGINT・NUMERIC は集約結果と比較で使用します。保存列の型は INTEGER のままです。 |
+
+曖昧な列は AMBIGUOUS_COLUMN、未知の列は UNKNOWN_COLUMN、表別名の重複は DUPLICATE_ALIAS、型不一致は TYPE_ERROR、集約規則違反は GROUPING_ERROR です。整数の桁あふれは NUMERIC_OUT_OF_RANGE、ゼロ除算は DIVISION_BY_ZERO です。未対応の構文は実行前に拒否します。
+
+### 計画を読む
+
+EXPLAIN SELECT は execute に SQL として渡します。読取・書込・管理の各鍵で利用できます。対象は SELECT に限ります。EXPLAIN ANALYZE と変更文の EXPLAIN は未対応です。
+
+~~~json
+{"v":5,"id":"q1","op":"execute","sql":"EXPLAIN SELECT z.id, s.units FROM zones z LEFT JOIN stock s ON s.zone=z.id"}
+~~~
+
+応答の command は EXPLAIN です。plan.queries の先頭が外側の SELECT、続く各項目は IN または EXISTS です。各項目の sources は FROM の順に並び、alias と tableId により自己結合でも左右を分けられます。node は TableScan、PrimaryKeyLookup、IndexLookup のいずれかです。検索には columnId、二次索引には indexId、結合の右側の検索には outerColumnId が付きます。join は INNER または LEFT、filter と having は各条件の有無、groupKeys と aggregates はグループ列数と集約式の出現数です。上の問い合わせでは zones を全行走査し、stock の by_zone を使います。副問い合わせのない単表検索では従来どおり使用した二次索引の indexId が応答に付きます。
+
+| 制限 | 上限と超過時の動作 |
+|---|---|
+| 式と列 | 構文木は最大8,192ノードです。式の再帰・木の深さは64、出力は `*` の展開後で128列です。 |
+| 途中で保持するデータ | 左側の保持行、IN の非 NULL の異なる値、二次索引から取得する主キーの同時保持は合計65,536件までです。グループは各 SELECT で16,384個までです。集約の入力行をすべて保持する必要はありません。 |
+| 作業領域 | 1文16 MiB の予算で、うち表定義の控え・保持行・グループ・集合を格納する領域は13 MiB です。列や集約が多いと件数上限に達する前に容量を超えます。 |
+| 応答と期限 | JSON 本体全体で65,536バイトです。容量超過は LIMIT_EXCEEDED で部分行を返しません。自動確定の v5 読み取りは1文5分、明示取引では BEGIN から5分です。CLI のソケット待ちは10秒です。 |
+
+大きな結合では左右の組み合わせの数だけ比較が必要になる場合があります。結果の順序は保証しません。3表以上の結合、DISTINCT、ORDER BY、LIMIT / OFFSET、範囲条件による索引検索、相関副問い合わせ、CTE、隔離 DB での差分取得は未対応です。
 
 ## 行の変更と明示取引
 
@@ -180,7 +226,7 @@ echo 'SELECT * FROM bins;' > "$base/add-read.sql"
 
 ## API と変更結果
 
-sql.sock に接続して最初に鍵の32バイトだけを送ります。以降は4バイトのビッグエンディアン長と UTF-8 JSON の組です。認証成功時は `{"v":1,"ok":true,"maxVersion":4}` を受け取ってから要求を直列に送ります。失敗時は AUTH_FAILED を返して切断します。API v1 は従来の整数式だけを実行します。v2 は M29.9.2 の自動確定（単一行 INSERT、CREATE TABLE、SELECT、inspect）です。v3 は明示取引と行変更、v4 は表変更・索引・制約・詳細メタデータを扱います。CLI は v4 を優先し、形式1では v3、M29.9.2 サーバーでは v2 を使います。-f には v3 以上が必要です。明示取引中に API 版を変更すると取引が失敗します。以下はそれぞれ独立した要求です。
+sql.sock に接続して最初に鍵の32バイトだけを送ります。以降は4バイトのビッグエンディアン長と UTF-8 JSON の組です。形式2 の認証成功時は `{"v":1,"ok":true,"maxVersion":5}` を受け取ってから要求を直列に送ります。失敗時は AUTH_FAILED を返して切断します。API v1 は従来の整数式だけを実行します。v2 は M29.9.2 の自動確定（単一行 INSERT、CREATE TABLE、SELECT、inspect）です。v3 は明示取引と行変更、v4 は表変更・索引・制約・詳細メタデータを扱います。v5 は拡張した SELECT と EXPLAIN SELECT を扱います。CLI は共通の最大版を選びます。M29.9.4 サーバーでは v4、形式1では v3、M29.9.2 サーバーでは v2 を使います。-f には v3 以上が必要です。明示取引中に API 版を変更すると取引が失敗します。以下はそれぞれ独立した要求です。
 
 ```json
 {"v":3,"id":"1","op":"inspect"}
@@ -226,6 +272,10 @@ py=.work/layout312/bin/python
 "$py" -B -m tests.server.check_sql_alter
 "$py" -B -m tests.server.check_sql_indexes
 "$py" -B -m tests.server.check_sql_schema
+"$py" -B -m tests.server.check_sql_queries
+"$py" -B -m tests.server.check_sql_plans .work/sdk
+"$py" -B -m tests.server.check_sql_query_sessions
+"$py" -B -m tests.server.check_sql_query_limits
 "$py" -B -m tests.server.check_sql_standalone .work/sdk
 "$py" -B -m tests.recovery.check_sql_wal .work/sdk
 "$py" -B -m tools.build.build .work/sdk
@@ -238,7 +288,7 @@ py=.work/layout312/bin/python
 "$py" -B -m tests.recovery.check_tree_wal .work/sdk
 ```
 
-旧版との相互接続と形式1の移行を確認するには、同じ SDK で M29.9.2 と M29.9.3 の Release 版を一時ディレクトリに作成します。現在の作業ツリーや DB は切り替えません。
+旧版との相互接続と形式1の移行を確認するには、同じ SDK で M29.9.2・M29.9.3・M29.9.4 の Release 版を一時ディレクトリに作成します。現在の作業ツリーや DB は切り替えません。
 
 ```sh
 old=$(mktemp -d)
@@ -251,12 +301,20 @@ legacy=$(mktemp -d)
 git archive dac8c242c5c492bfc727873bfc44571cd5de8485 | tar -xf - -C "$legacy"
 (cd "$legacy" && "$python" -B -m tools.build.sql "$sdk")
 "$python" -B -m tests.server.check_sql_migrate "$legacy/out/release/naxus-dbms" "$sdk"
+v4=$(mktemp -d)
+git archive e442e96834c6e4d184c6b401a1ebe7a422c03b5a | tar -xf - -C "$v4"
+(cd "$v4" && "$python" -B -m tools.build.sql "$sdk")
+"$python" -B -m tests.server.check_sql_query_sessions "$v4/out/release/naxus-dbms"
 ```
 
-macOS arm64 で既存13モジュールと追加5モジュールが成功しました。従来のサーバー、記事 API・索引、共有木の取引と WAL も回帰試験に含めました。以下の件数は SQL の Debug・Release それぞれの結果です。
+M29.9.5 では macOS arm64 で既存18モジュールと追加4モジュールが成功しました。従来のサーバー、記事 API・索引、共有木の取引と WAL も回帰試験に含めました。以下の件数は SQL の Debug・Release それぞれの結果です。
 
 | 試験 | 確認したこと |
 |---|---|
+| check_sql_queries | 空 DB から任意の3表を作り、PostgreSQL 19.0 と54本の共通 SQL を二次索引の作成前後で比較しました。COPY で NULL を明記し、各行の列順を保持して重複数を含む多重集合で比較します。単独の NULL と0行、三値論理、自己結合、ON と WHERE の違い、空集合、整数両端、循環小数を含む AVG の10進表記が一致しました。型とエラーも別に検査しました。 |
+| check_sql_plans | 索引の作成前・作成後・行更新後・行削除後・索引削除後・再作成後で各4本、計24件の計画、実際に送ったキー範囲と独立に作った期待値、全行走査を強制した結果が一致しました。EXPLAIN 中は行と索引の範囲要求がなく、世代、全 DB ファイルの内容が一致しました。別接続による列の改名・索引作成・全行削除を2表の名前解決の途中に入れ、先に固定した世代を保ちました。期限、途中切断、集約の桁あふれも検査しました。 |
+| check_sql_query_sessions | 取引内の列追加・改名、索引、INSERT・UPDATE・DELETE を同じ接続の結合と集約から読みました。EXPLAIN 前後の未確定状態、旧読者、ROLLBACK、失敗後の拒否、別表での競合、切断・再起動、3権限での直接 API と CLI、異常応答後の再送・後続文の不在、旧 v4 との双方向接続を確認しました。 |
+| check_sql_query_limits | SQL 本文8,192バイト、深さ64、保持65,536件、16,384グループ、応答全体65,536バイトの各上限と1超過を確認しました。16,000グループで SUM 32個と64個の作業容量の違い、超過時の取引破棄、65,537行を保持せずに集約できることも確認しました。 |
 | check_sql_tree | システム情報と2表各203行を混在させ、主キー最小・最大、負数・0、同一主キーを分離しました。定義と2表を同一内部取引で変更し、10か所で停止しました。旧読者、全行、世代、空き領域の独立検査が一致しました。 |
 | check_sql・check_sql_tables | PostgreSQL と4本の整数式および2表の行を照合しました。実ソケット、対話と疑似端末、-c、--json、v1、v2 の構文制限、v3、空表、再起動、3権限、拒否後の不変性、主キー位置、NULL、128列、結果上限と超過後の点検索を確認しました。 |
 | check_sql_transactions | 2接続で固定世代と未確定の定義・行、複数表の確定、ROLLBACK、失敗後の拒否、同一行・別表の世代競合、切断、3権限を確認しました。300行の変更、64操作と65操作、128 KiB 超過、応答全体が上限を超える RETURNING、ファイルの先行確定と一括実行を検査しました。PostgreSQL 19.0 と6文の RETURNING の値、NULL、重複数、影響件数が一致しました。 |
@@ -268,7 +326,9 @@ macOS arm64 で既存13モジュールと追加5モジュールが成功しま�
 | check_sql_migrate | M29.9.3 との双方向接続、旧形式への従来操作、新形式の旧版起動拒否、元 DB の全ファイル内容の保持、複製での WAL 復旧、移行中断2か所と起動拒否を確認しました。 |
 | check_sql_standalone | SQL、共通エンジン、プラットフォーム層と SQL ビルドスクリプトだけを複製しました。記事例、旧実行ファイル、記事用の行判定なしで空の一覧から2表を一括変更し、再起動後も世代1で一致しました。別試験で旧 CLI と新サーバー、新 CLI と旧サーバーの v2 互換性も確認しました。 |
 
-tests/recovery/sql_schema.py は独立した期待値から表・列 ID、既定値、制約命令、参照先、主キーと全二次索引のバイト列を構築します。索引と表の削除、既存行への列追加、改名、索引と3制約の追加、DELETE・UPDATE・INSERT を1取引にまとめて停止させます。DDL のコマンド名が応答と一致しない場合の終了値2と後続文・再送の不在、WAL 開始前の切断も確認しました。上の13文の実行例は Release で世代1に確定し、再起動後の両方の zone の検索が一致しました。
+追加試験の固定データと比較 SQL は tests/server/check_sql_queries.py にあります。check_sql_plans は一時ビルドに限り、読み取り先の記録、全行走査の強制、最初の表を解決した直後の待機、集約状態の初期値の注入を有効にします。64ビットの桁あふれは COUNT・SUM・AVG の境界直前の状態から検査しました。実際にその件数の行を投入した試験ではありません。check_sql_standalone でも再起動後に結合、集約、副問い合わせ、EXPLAIN を実行しました。
+
+tests/recovery/sql_schema.py は独立した期待値から表・列 ID、既定値、制約命令、参照先、主キーと全二次索引のバイト列を構築します。索引と表の削除、既存行への列追加、改名、索引と3制約の追加、DELETE・UPDATE・INSERT を1取引にまとめて停止させます。DDL のコマンド名が応答と一致しない場合の終了値2と後続文・再送の不在、WAL 開始前の切断も確認しました。上の13文の実行例は Release で世代1に確定し、再起動後の結合と集約で zone 1 は2件・合計4、zone 2 は1件・合計6となり、計画で by_zone の利用を確認しました。
 
 複数表の停止試験では既存表の更新・削除、新規表作成、複数行挿入を1回の COMMIT にまとめます。tests/recovery/sql_transactions.py が期待する保存キーと値を作り、復旧後に SQL の定義・全行・世代、両ログの空き、索引と値の検査値、使用領域と空き領域の重複・欠落を照合します。停止点は tx-staged、wal-half、wal-sync、wal-written、wal-data、head、ready、renamed、published、wal-reset、reply-before、reply-part です。
 
