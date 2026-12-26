@@ -1,8 +1,8 @@
-# M29.9.6.4　SQL の隔離実行と差分比較
+# M29.9.7　SQL の通常実行と隔離実行
 
 [設計判断](../../adr/dbms/0029-sql.md)・[ストレージの統合試験](integration.md)・[既存の記事サーバー](server.md)・[正式採用の条件](architecture.md#正式採用の判定方法)
 
-[隔離実行の API と CLI](#m29962-隔離実行の-api-と-cli)で、[列別の変更と検索結果・実行計画の比較](#m29963-列別の変更と検索結果実行計画の比較)ができます。[容量と実行時間の上限・回収条件](#m29964-容量と実行時間の上限隔離領域の回収)も確認してください。通常の SQL は v5 です。
+[隔離実行の API と CLI](#m29962-隔離実行の-api-と-cli)で、[列別の変更と検索結果・実行計画の比較](#m29963-列別の変更と検索結果実行計画の比較)ができます。[容量と実行時間の上限・回収条件](#m29964-容量と実行時間の上限隔離領域の回収)も確認してください。通常の SQL は v5 です。[権限・中断・復旧・互換性の検証](#m2997-権限中断復旧互換性)には通常と隔離での判定の違いを記載しています。
 
 ## 起動する
 
@@ -228,7 +228,7 @@ echo 'SELECT * FROM bins;' > "$base/add-read.sql"
 
 ## API と変更結果
 
-sql.sock に接続して最初に鍵の32バイトだけを送ります。以降は4バイトのビッグエンディアン長と UTF-8 JSON の組です。形式2 の認証成功時は `{"v":1,"ok":true,"maxVersion":5,"previewVersion":6,"previewDetails":true}` を受け取ってから要求を直列に送ります。失敗時は AUTH_FAILED を返して切断します。API v1 は従来の整数式だけを実行します。v2 は M29.9.2 の自動確定（単一行 INSERT、CREATE TABLE、SELECT、inspect）です。v3 は明示取引と行変更、v4 は表変更・索引・制約・詳細メタデータを扱います。v5 は拡張した SELECT と EXPLAIN SELECT を扱います。CLI は共通の最大版を選びます。M29.9.4 サーバーでは v4、形式1では v3、M29.9.2 サーバーでは v2 を使います。-f には v3 以上が必要です。明示取引中に API 版を変更すると取引が失敗します。以下はそれぞれ独立した要求です。
+sql.sock に接続して最初に鍵の32バイトだけを送ります。以降は4バイトのビッグエンディアン長と UTF-8 JSON の組です。形式2 の認証成功時は `{"v":1,"ok":true,"maxVersion":5,"previewVersion":6,"previewDetails":true,"previewLimits":true}` を受け取ってから要求を直列に送ります。失敗時は AUTH_FAILED を返して切断します。API v1 は従来の整数式だけを実行します。v2 は M29.9.2 の自動確定（単一行 INSERT、CREATE TABLE、SELECT、inspect）です。v3 は明示取引と行変更、v4 は表変更・索引・制約・詳細メタデータを扱います。v5 は拡張した SELECT と EXPLAIN SELECT を扱います。CLI は共通の最大版を選びます。M29.9.4 サーバーでは v4、形式1では v3、M29.9.2 サーバーでは v2 を使います。-f には v3 以上が必要です。明示取引中に API 版を変更すると取引が失敗します。以下はそれぞれ独立した要求です。
 
 ```json
 {"v":3,"id":"1","op":"inspect"}
@@ -654,3 +654,121 @@ M29.9.6.3 の Release 実行ファイルを保存してある場合は最後の�
 試験中に、停止中の子を終了済みと判定する経路と、切断が POLLHUP だけでは分からない経路を確認しました。前者は終了理由を検査し、後者はソケットの終端を直接確かめるように修正しました。修正前の切断試験で試験用の元 DB が先に片付けられた1件は、排他取得後に所有記録と全ファイルの inode を照合して個別に回収しました。修正後は停止中の子がいる切断試験でも自動回収を確認しました。
 
 空き不足には障害注入を使い、実ディスクの使い切り、電源断、Linux、長期運転、性能は未検証です。GPU 追加検証と M29.5 の性能測定は行っていません。正式採用には操作別に PostgreSQL 同等以上を求めます。
+
+## M29.9.7 権限・中断・復旧・互換性
+
+DBMS の公開版 7855b6e を基準に、macOS arm64 で確認しました。ユーザー表が0件の DB から開始し、試験用の SQL と独立した期待値は naxus-dbms の tests/ に置きます。[判定の根拠](../../adr/dbms/0029-sql.md#m2997-中断時の結果判定と復旧)も参照してください。
+
+### M29.9.7.1 権限と取引失敗
+
+`tests.server.check_sql_access` は通常 v5 の直接 API と対話 CLI に同じ文と要求 ID を渡し、応答全体を照合します。隔離 v6 の直接 API と `--sandbox -f` では、専用の世代と外側の応答形式が異なるため、文の結果・計画・取引状態・失敗位置・確定回数を検査します。
+
+| 操作 | 読取 | 変更 | 管理 |
+|---|---|---|---|
+| SELECT、EXPLAIN SELECT | 許可 | 許可 | 許可 |
+| INSERT、UPDATE、DELETE | 拒否 | 許可 | 許可 |
+| CREATE・ALTER・DROP TABLE、CREATE・DROP INDEX | 拒否 | 拒否 | 許可 |
+| 通常 API の inspect と CLI の一覧・定義・索引参照 | 許可 | 許可 | 許可 |
+
+- 3権限×10操作と通常のメタデータ参照を確認しました。権限不足なら、存在しない表への DELETE と DROP TABLE も PERMISSION_DENIED です。不正な32バイト鍵は AUTH_FAILED で切断し、31バイトで送信を終えた直接接続は応答せず閉じました。CLI はどちらも認証失敗です。認証失敗の応答に定義が含まれず、検査した出力に鍵が出ないことを確認しました。
+- 取引途中での権限拒否・制約違反・構文エラー・要求項目不正・版変更で failed になり、COMMIT は TRANSACTION_ABORTED、元の版の ROLLBACK で idle に戻りました。同じ接続で変更前の値を再読込できました。
+- 変更鍵で UPDATE、DROP TABLE、DELETE を順に実行すると2文目で停止します。通常の `-f` では最初の変更だけが残り、`--single-transaction` では全体を破棄します。隔離実行では確認済みの確定はそれぞれ1件と0件で、元 DB は変化しません。
+- `tests.unit.check_sql_tokens` は App.execute の比較演算子と比較値を読み、対応する C の列挙名との一致を一時ビルドで検査します。実際の字句走査も通し、ROLLBACK 直前の列挙子追加によるずれを検出しました。判定順や記法を変更したときは検査も見直します。[DBMS-0004](../../issues/active/dbms/0004-sql-token-contract.md) の定義一元化は別工程です。
+
+### M29.9.7.2 通常の確定と中断
+
+`tests.recovery.check_sql_interrupt` は3表から始め、索引・表の削除、列追加と改名、索引・制約追加、行変更の11文を1回の COMMIT にまとめます。既存の [12停止点](#検証手順と結果)に加え、試験ビルドで次の2か所に待機点を置きました。
+
+| 待機点 | 直接 API 切断・ファイル CLI の SIGINT・セッションの SIGKILL 後の復旧結果 |
+|---|---|
+| NX_SQL_BARRIER。確定処理をエンジンに渡す前 | 3ケースとも旧世代。変更なし |
+| NX_SQL_PEAK。WAL とデータの同期後、公開情報の置換前 | 3ケースとも新世代。全変更を一度だけ反映 |
+
+各ケースで2度再起動し、token・seq、全定義・行・二次索引、両 WAL の空き、検査値と使用・空き領域を照合しました。セッションの強制終了時は両地点で CLI が OUTCOME_UNKNOWN、終了値2、確認済み確定0件を返しました。CLI 自体の SIGINT はシグナル終了でした。
+
+応答が欠けた UPDATE について、次の2通りを再現しました。
+
+1. WAL の途中で停止し、復旧後に別の書き手が値を6、9と変更しました。
+2. 値7への変更が確定して応答途中で停止し、復旧後に別の書き手が値を9に変更しました。
+
+どちらも最初の CLI は終了値2で後続の DELETE を送りませんでした。独立した DB ごとに元の token を維持し、最終的な seq の増分は2、定義・全行・索引の全キーと値は一致しました。照合だけで当初の要求の確定を特定できない例です。
+
+### M29.9.7.3 隔離側の確定と元 DB
+
+`tests.recovery.check_sql_preview_interrupt` では同じ行を7、8に変更して隔離側で2回確定し、続く11文の取引の COMMIT で停止しました。`NX_PREVIEW_PEAK` と `NX_SQL_PEAK_SEQ=3` を組み合わせ、3回目の公開直前だけ待機させます。
+
+- 直接接続の切断、CLI の SIGINT、直接 API と CLI それぞれのエンジン強制終了、実行担当の強制終了による応答喪失、期限切れの6ケースを、通常の並行更新の有無で計12ケース実行しました。
+- エンジン強制終了と期限切れの応答は隔離側の OUTCOME_UNKNOWN でした。完了14文・確定確認2回、15文目の COMMIT を示し、途中の結果・差分・比較はありません。応答自体を失った CLI は回数を付けず、終了値2でした。
+- 並行更新なしでは元 DB の保存ファイルが全バイト一致しました。並行時は同じ行を9にした通常更新だけで世代が1進み、別の対照 DB の全キー・値と一致しました。領域回収と固定の解放を確認し、2度の再起動後も再び隔離実行できました。
+
+### M29.9.7.4 旧版・明示移行
+
+`tests.server.check_sql_compat` で v1 の定数式と表操作の拒否、v2〜5 の権限拒否、v3〜5 の取引中の異なる版での ROLLBACK 拒否を確認しました。v2〜5 と隔離実行の中間版2本で、旧 CLI と新サーバー、新 CLI と旧サーバーを照合しました。模擬サーバーでは隔離未対応4版、比較未対応1件、上限未対応2件の計7件で、認証後に SQL 本文を送信せずに終了しました。
+
+`tests.server.check_sql_migrate` では形式1から別 DB の形式2へ明示移行し、列と索引を追加しました。旧 v3 CLI で値9を書いた後、一括取引の2文目の主キー重複で全体を拒否し、再起動後も元の世代と索引を保持しました。修正した2文を1回で確定し、再起動後に索引で値11の2行を取得し、値9は0件でした。移行元の保存ファイルは全バイト一致しました。
+
+### 全回帰の再現手順
+
+[固定 SDK と比較環境](#検証手順と結果)を使用します。既存の DB に接続する必要はありません。旧版 v2〜5 は各コミットの `git archive` を下記の対応する空ディレクトリに展開し、各ルートで同じ固定 SDK の絶対パスを引数に `tools.build.sql` を実行します。M29.9.6.2 と .3 は一括コミット前の保存済み Release を使用しました。
+
+| 保存先 | SHA-256 |
+|---|---|
+| .work/step2/naxus-dbms | `3aeffa27c688d10867fd19751fffadb0bb54e5cd2bf282db0e3fe86090a98843` |
+| .work/step3/naxus-dbms | `6ebf0c65b87f795e250ad38ac6df6d59c1464bf78be059004b7e529cbf5d604c` |
+
+中間版を用意できない場合、check_sql_preview_limits と check_sql_compare の最後の引数、check_sql_compat の末尾2引数を省略できます。その場合、中間版との通信は未検証です。`mise run test-sql` は旧版を必要としない SQL の試験を実行します。以下は naxus-dbms 直下で実行する全回帰です。他の高負荷試験と時間を分けます。
+
+```sh
+set -eu
+py=.work/layout312/bin/python
+v2=.work/6bf834a/out/release/naxus-dbms
+v3=.work/dac8c24/out/release/naxus-dbms
+v4=.work/e442e96/out/release/naxus-dbms
+v5=.work/3f74f00/out/release/naxus-dbms
+p2=.work/step2/naxus-dbms
+p3=.work/step3/naxus-dbms
+"$py" -B -m tools.build.build .work/sdk
+"$py" -B -m tools.build.sql .work/sdk
+"$py" -B -m tests.server.check_sql_preview_limits .work/sdk "$p3"
+"$py" -B -m tests.server.check_sql_compare .work/sdk "$p2"
+"$py" -B -m tests.unit.check_layout
+"$py" -B -m tests.concurrency.check_sql_branch .work/sdk "$v5"
+"$py" -B -m tests.server.check_sql
+"$py" -B -m tests.server.check_sql_tables
+"$py" -B -m tests.server.check_sql_transactions
+"$py" -B -m tests.server.check_sql_alter
+"$py" -B -m tests.server.check_sql_indexes
+"$py" -B -m tests.server.check_sql_schema
+"$py" -B -m tests.server.check_sql_queries
+"$py" -B -m tests.server.check_sql_plans .work/sdk
+"$py" -B -m tests.server.check_sql_query_sessions "$v4"
+"$py" -B -m tests.server.check_sql_query_limits
+"$py" -B -m tests.server.check_sql_standalone .work/sdk "$v2"
+"$py" -B -m tests.recovery.check_sql_wal .work/sdk
+"$py" -B -m tests.recovery.check_sql_catalog
+"$py" -B -m tests.server.check_sql_migrate "$v3" .work/sdk
+"$py" -B -m tests.concurrency.check_sql_tree .work/sdk
+"$py" -B -m tests.integration.check_articles
+"$py" -B -m tests.integration.check_article_api
+"$py" -B -m tests.server.check_server
+"$py" -B -m tests.regression.check_article_index
+"$py" -B -m tests.concurrency.check_transactions
+"$py" -B -m tests.recovery.check_tree_wal .work/sdk
+"$py" -B -m tests.server.check_sql_preview .work/sdk "$v5" "$v3"
+"$py" -B -m tests.recovery.check_article_background
+"$py" -B -m tests.regression.check_article_demand
+"$py" -B -m tests.regression.check_article_read
+"$py" -B -m tests.unit.check_sql_tokens
+"$py" -B -m tests.server.check_sql_access
+"$py" -B -m tests.server.check_sql_compat "$v2" "$v3" "$v4" "$v5" "$p2" "$p3"
+"$py" -B -m tests.recovery.check_sql_interrupt .work/sdk
+"$py" -B -m tests.recovery.check_sql_preview_interrupt .work/sdk
+```
+
+### 結果と未検証範囲
+
+2026年12月26日、Python 3.12.16、json-c 0.19、PostgreSQL 19.0 と固定 SDK で上記の2ビルド、既存29モジュールと追加5モジュールを直列実行し、全34モジュールが合格しました。追加した4本の実行試験は Debug・Release の両方で、字句の照合は一時 C プログラムで確認しました。通常版の両実行ファイルに試験用の待機点名が含まれないことも確認しました。
+
+- 分岐元が0・512・8,192行の各条件で、分岐開始時のノード読取と子の追記はどちらも0バイトでした。元の世代のメタデータ読取はそれぞれ124・220・732バイトです。
+- 通常の共通54検索、隔離実行前後の8検索は PostgreSQL と一致しました。順序を指定しない検索は NULL と重複数を含む多重集合で比較し、計画は通常実行の EXPLAIN と実際の走査先で照合しました。M29.9.6.3 で一度発生した模擬サーバーのタイムアウトは今回の全回帰では発生していません。原因は未特定です。
+- SQL 単独ビルド、既存の共有木・WAL、記事サーバーと記事の回帰も合格しました。プロセス停止試験の範囲は macOS arm64 です。Linux、電源断、実ディスクの使い切り、長期運転、操作別の性能は未検証です。DBMS-0001〜0003 は継続します。GPU の追加検証は実運用開始後、M29.5 の追加性能測定は休止中です。正式採用には操作別に PostgreSQL 同等以上を求めます。

@@ -29,3 +29,5 @@ naxus-dbms e442e96 の `src/sql/scanner.h` 2〜6 行は `SELECT_K=256` から列
 ## 対応履歴
 
 2026-12-26　初回アーキテクチャレビューで登録しました。
+
+2026-12-26　M29.9.7.1 で [文の振り分けの自動照合](../../../development/dbms/sql.md#m2997-権限中断復旧互換性)を追加しました。`tests.unit.check_sql_tokens` は App.execute の比較値と scanner.h の列挙値を照合し、ROLLBACK の直前に試験用の列挙子を挿入した場合のずれを検出しました。指定4本の回帰は Debug・Release とも合格しました。数値の二重管理は残ります。定義の一元化とその後の再検証は別工程とし、課題を継続します。
