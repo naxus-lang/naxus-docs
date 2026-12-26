@@ -41,7 +41,28 @@ M25.11 の照合では、両方の入口を `compiler/` からの相対パスで
 | `llvm` | ループ前の領域確保、分岐、実行時の境界検査、ネイティブ呼び出し、正常・異常終了時の解放。公式 `Files` のテキスト・バイト列の読み書きとディレクトリ操作を扱います。 |
 | `bootstrap` | `NativeBuild` が処理をまとめ、`SdkResolver` が SDK のパスを解決し、`LlvmBackend` が最適化レベルを検査してオブジェクトを生成します。`ClangLinker` がランタイム入力を選びます。`runtime/naxus_bootstrap.c` は指定された共有ライブラリの呼び出しと Apple clang の起動を担当します。 |
 
-文字列を含む構造体はローカルへの保存と List への追加・置換時に[値をコピー](../adr/compiler/0043-collection-value-copy.md)し、確保途中の失敗時とリスト破棄時に[所有する領域を解放](../adr/compiler/0032-lexical-ownership-and-cleanup.md)します。文字列を含む構造体をメソッドから返す際は、呼び出し元が用意した領域に文字列を複製してから呼び出し先のローカル変数を解放します。任意の借用期間を検証する機能は未実装です。
+リストを持たず文字列を含む構造体はローカルへの保存と List への追加・置換時に[値をコピー](../adr/compiler/0043-collection-value-copy.md)し、確保途中の失敗時とリスト破棄時に[所有する領域を解放](../adr/compiler/0032-lexical-ownership-and-cleanup.md)します。この構造体をメソッドから返す際は、呼び出し元が用意した領域に文字列を複製してから呼び出し先のローカル変数を解放します。任意の借用期間を検証する機能は未実装です。
+
+### List&lt;string&gt; フィールドを持つ構造体
+
+JS と Native は通常の具象 struct で必須の `List<string>` フィールドを扱えます。文字列とスカラー値を併記でき、複数のリストも持てます。次の宣言を別ファイルに置き、利用側で import します。
+
+~~~nx
+struct Names {
+  items: List<string>;
+}
+~~~
+
+~~~nx
+let result = new Names { items: new List<string> {} };
+result.items.add("日本語");
+console.log(result.items.length());
+console.log(result.items[0]);
+~~~
+
+所有値を返すメソッドの呼び出しを直接指定する `new Names { items: this.read() }` も使えます。名前付きリストや他の構造体のリストは指定できません。最上位の `let next = result;` は所有権を移し、以降の result への参照を拒否します。引数経由でリストに追加すると呼び出し側にも反映されます。借用引数から所有権を取り出したり、フィールド全体を置き換えたりすることはできません。
+
+早期返却と末尾の返却は[所有権の規則](../adr/compiler/0042-ownership-plan.md)に従います。リストを所有する構造体を List や Map の要素、任意フィールド、ジェネリックな外側の型、C レイアウトに使う機能は未対応です。新しい JS のデータ操作は DOM のマウントを必要としません。
 
 ### 参照・並行処理・アプリケーション
 
