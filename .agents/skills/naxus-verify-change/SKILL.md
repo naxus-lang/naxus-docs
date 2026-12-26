@@ -7,6 +7,8 @@ description: Naxus の変更や不具合に対する単体、仕様、CLI・SDK�
 
 [課題一覧と運用](../../../issues/README.md)を参照し、関連する解決条件と回帰試験を照合し、未検証の項目は active に残します。
 
+機能や境界を変更する時は[構造の確認項目](../../../architecture/checklist.md)と担当領域の回帰条件も参照します。
+
 差分と期待動作を確認します。調査だけの場合は実装の分岐、直接の試験の期待値、影響範囲を確認し、判断に必要な疑問が解消したら終了します。追加検索は未解決点に絞ります。実装・検証の依頼では必要な試験を続けます。compiler では `mise run structure -- <feature>` の implementation と tests を担当別に組み合わせます。候補がなければ[機能別索引](../../../compiler/features.md)と対象 README を確認します。
 
 | 影響 | 最初の確認 | 追加条件 |

@@ -6,6 +6,9 @@
 
 開始・再開時に[未解決課題](issues/README.md)を確認し、担当領域と関連工程の本文だけを読みます。通常検索では `issues/archive/` を除外します。終了時は解決条件を照合し、解決・対応不要・重複の課題に終了日と根拠を記録して、同じ変更で `python3 scripts/issues.py sync` により archive に移します。移動後の参照を直し、`python3 scripts/check-links.py` で索引と配置も検査します。未検証・保留は active に残します。
 
+機能や境界を変更する時は[領域別の入口](architecture/README.md)から担当領域の基準だけを確認し、完了時に[変更の確認項目](architecture/checklist.md)を照合します。旧評価は通常検索から除きます。
+
+- [アーキテクチャ・責務分離・構成比較](.agents/skills/naxus-architecture-review/SKILL.md)
 - [セキュリティレビュー・依存照合・配布判定](.agents/skills/naxus-security-review/SKILL.md)
 - [技術課題をレビューする](.agents/skills/naxus-review/SKILL.md)
 - [仕様・担当・実装を探す](.agents/skills/naxus-ecosystem/SKILL.md)

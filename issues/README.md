@@ -8,7 +8,6 @@
 | [COMMON-0001](active/common/0001-sdk-baseline.md) | Medium | Confirmed | 開発 SDK の健全性確認だけでは JS 試験の前提を判別できない | M25・M26・M31 |
 | [COMMON-0002](active/common/0002-runtime-suite.md) | Medium | Confirmed | ランタイムのリンク照合が JS 専用例で中断する | M25・M26・M27 |
 | [COMMON-0003](active/common/0003-distribution-inventory.md) | High | Open | 依存照合と配布物の対応を継続的に確認する | M25・M26・M29 |
-| [COMPILER-0001](active/compiler/0001-ui-checking.md) | High | Open | 共通 UI の検査経路が JS を前提とする | M26.5・M31.1.1 |
 | [COMPILER-0002](active/compiler/0002-ui-roles.md) | Low | Open | UI の役割を追加したときの処理漏れ | M26.5・M31.4 |
 | [COMPILER-0003](active/compiler/0003-native-callback.md) | High | Open | Native コールバック公開が試験用の IR 変更に依存する | M31.1・M31.1.1 |
 | [COMPILER-0004](active/compiler/0004-integer-bounds.md) | High | Confirmed | u64 上限超過の十進リテラルが 0 になる | M25・M26 |
@@ -16,18 +15,18 @@
 | [COMPILER-0006](active/compiler/0006-stream-link.md) | High | Confirmed | SSE 単独でも WebSocket 実装と libcrypto がリンク対象になる | M24・M25.6・M27 |
 | [COMPILER-0007](active/compiler/0007-array-value-codegen.md) | High | Confirmed | 4,096 バイトの固定長配列を含む戻り値で機械語が急増する | M14・M25.8・M27.2 |
 | [COMPILER-0008](active/compiler/0008-iconv-link.md) | Medium | Confirmed | 文字コード変換を使わないファイル操作にも libiconv がリンクされる | M14・M25.6 |
+| [COMPILER-0009](active/compiler/0009-layout-list.md) | Medium | Confirmed | `List<string>` を持つ構造体の layout が理由を表示せず失敗する | M25・M27.2 |
+| [COMPILER-0010](active/compiler/0010-js-output-deps.md) | Medium | Confirmed | JS のファイル出力から Native のコード生成に依存が及ぶ | M25.6・M26・M27 |
+| [COMPILER-0011](active/compiler/0011-editor-ssr.md) | Medium | Open | エディタの診断経路が SSR やデスクトップのコード生成まで実行する | M25.8・M26.2.9・M30・M31.1.1 |
 | [CONCURRENCY-0001](active/concurrency/0001-channel-close.md) | High | Confirmed | 自己ホスト版が Channel.close を拒否する | M21・M25 |
 | [CONCURRENCY-0002](active/concurrency/0002-nested-cancellation.md) | Medium | Open | 外側のキャンセルが内側のチャネル待機に届かない可能性 | M21 |
 | [CONCURRENCY-0003](active/concurrency/0003-reactive-boundary.md) | Medium | Open | Reactive の購読管理とストリームのあふれ処理の担当範囲を見直す | M23・M23.5・M24 |
 | [DBMS-0001](active/dbms/0001-article-latency.md) | High | Open | 記事取引の PostgreSQL 比較に未達条件が残る | M29.5・M29.7 |
 | [DBMS-0002](active/dbms/0002-restore-scope.md) | Medium | Open | 復元時間の測定範囲が限定されている | M29.7 |
 | [DBMS-0003](active/dbms/0003-idle-worker-reaping.md) | Medium | Open | 記事サーバーのアイドル時に終了した子の回収が遅れる可能性 | M29.6・M29.7 |
-| [DESKTOP-0001](active/desktop/0001-control-lifetime.md) | High | Open | ウィンドウ終了後に入力欄の弱参照が残る | M31.1 |
-| [DESKTOP-0002](active/desktop/0002-event-reentry.md) | High | Open | イベント配送中の再入方針が未確定 | M31.1・M31.5 |
-| [DESKTOP-0003](active/desktop/0003-event-count.md) | Medium | Confirmed | イベント試験で重複入力と表示前の完了を見逃す | M31.1 |
+| [DBMS-0004](active/dbms/0004-sql-token-contract.md) | High | Confirmed | SQL 文の振り分けが C 側の列挙順と Naxus 側の数値に依存する | M29.9 |
 | [IDE-0001](active/ide/0001-execution-identity.md) | Medium | Open | 作業コピーと実行結果の取り違えを防ぐ操作が未検証 | M30.1・M30.2 |
 | [LANGUAGE-0001](active/language/0001-string-api.md) | Medium | Confirmed | 仕様にある byteLength と charAt を自己ホスト版が拒否する | M13・M25・M26 |
-| [PACKAGES-0001](active/packages/0001-store-target.md) | High | Open | Store の提供先が JS に限られる | M26.5・M31.1.1 |
 | [PACKAGES-0002](active/packages/0002-http-segment.md) | Medium | Confirmed | HttpClient.segment のドット要素で URL の階層が変わる | M27 |
 | [PACKAGES-0003](active/packages/0003-http-json-int.md) | Medium | Confirmed | HTTP の整数判定前に小数が丸められる | M27 |
 | [PACKAGES-0004](active/packages/0004-public-api.md) | High | Confirmed | ライブラリの作者がパッケージ外に公開する API を制御できない | M25.10・M25.11・M26.1.1 |
@@ -43,6 +42,7 @@
 | [WEB-0001](active/web/0001-ime-reset.md) | Medium | Open | 変換中のリセット後に通常入力を無視し続ける経路 | M26.2.7・M27 |
 | [WEB-0002](active/web/0002-group-disable.md) | Medium | Confirmed | 無効なフォームで子だけを再び編集可能にできる | M26.2.7 |
 | [WEB-0003](active/web/0003-article-keys.md) | Medium | Open | 記事一覧の重複 slug が表示更新まで検出されない | M27 |
+| [WEB-0004](active/web/0004-ssr-route-stamp.md) | Medium | Confirmed | HTML と JS の生成順が共有ルートの書き換えに依存する | M26.2.9・M26.5・M27 |
 <!-- active:end -->
 
 ## 登録

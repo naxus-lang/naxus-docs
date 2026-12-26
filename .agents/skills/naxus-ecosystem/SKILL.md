@@ -5,7 +5,7 @@ description: Naxus の仕様調査、設計変更、実装担当と関連 ADR �
 
 # 担当を絞る
 
-[課題一覧と運用](../../../issues/README.md)を参照し、対象領域と関連工程の未解決課題を確認します。通常検索から archive を除きます。
+[課題一覧と運用](../../../issues/README.md)を参照し、対象領域と関連工程の未解決課題を確認します。通常検索から archive を除きます。機能や境界を変更する時は[領域別のレビュー基準](../../../architecture/README.md)から担当領域だけを開きます。
 
 1. compiler で `mise run structure -- <feature>`。整数 numeric、再開 async_flow、並列数 parse_jobs、生成物 artifact、オーバーロード overload。引数なしで一覧、未登録なら[索引](../../../compiler/features.md)。
 2. `--package` は naxus-syntax（構文・型・診断）、naxus-codegen-llvm（命令）、naxus（CLI）、naxus-self（Naxus 製コンパイラ）。必要なら `--implementation`、`--tests`、`--adr` で絞ります。表示・通信は LSP、公式パッケージは compiler の `packages/@naxus/` です。

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Naxus アーキテクチャレビュー"
+  short_description: "責務分離と実際の依存を調べ、比較と測定に基づいて改善課題を整理します"
+  default_prompt: "$naxus-architecture-review で対象領域の設計と実装を照合し、根拠と未検証事項を示してください。"
