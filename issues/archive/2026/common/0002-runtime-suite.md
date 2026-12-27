@@ -2,13 +2,13 @@
 
 | 項目 | 内容 |
 |---|---|
-| 状態 | Confirmed |
+| 状態 | Resolved |
 | 重要度 | Medium |
 | 分類 | 試験の対象選定 |
 | 関連工程 | M25・M26・M27 |
 | 関連リポジトリ | naxus |
-| 終了日 | |
-| 終了根拠 | |
+| 終了日 | 2026-12-27 |
+| 終了根拠 | Rust 版と 4 分割のリンク入力が 57 例で一致し、追加 JS 例の選別と不一致の検出を確認しました。 |
 
 ## 確認した事実と根拠
 
@@ -21,3 +21,7 @@ c1d1af2 の compiler で `python3 -B scripts/architecture/test-runtime.py` を�
 ## 解決条件と検証方法
 
 JS 専用例の追加後も対象一覧と除外理由を確認でき、Native 対象の比較が完走すること、意図的に不一致を含めた試験で検出できることを確認します。
+
+## 対応履歴
+
+2026-12-27　naxus 902bd45 を基点とする修正版（macOS arm64）で確認しました。中断を article-app で再現し、compiler/scripts/architecture/test-runtime.py で直近のマニフェストの target と対象理由を表示するようにしました。共通部分を持つ 3 例は Native 用の入力を維持します。JS 専用 7 例、Rust 版に Desktop 生成・文書 FFI がない 2 例、DI 負例を区別しました。JS 7 例と Desktop 2 例は自己ホスト SDK で Debug・Release のビルドを別途確認しました。追加の JS 専用例と Native 例を並べ、リンク入力を一つ増やした場合とコンパイル失敗をそれぞれ検出しました。

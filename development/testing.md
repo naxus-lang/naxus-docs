@@ -17,6 +17,19 @@ Rust 版との比較は `scripts/check-self-hosting.py` が担当します。単
 
 [試験の選択](../.agents/skills/naxus-verify-change/SKILL.md) · [探索精度の評価](discovery.md)
 
+## Web の試験前に SDK を識別する
+
+`naxus` 直下で、比較に使う各 SDK の絶対パスを `SDK` に指定します。以下のコマンドは空の一時ディレクトリを使います。
+
+```sh
+python3 -B compiler/scripts/bootstrap/test-js.py "$SDK" --preflight
+python3 -B compiler/scripts/bootstrap/test-hydration.py "$SDK" --build-only
+```
+
+CLI とコンパイラの版と SHA-256、packages・runtime の内容の SHA-256、doctor と Native・JS の Release 結果を記録します。最初のコマンドは Naxus が生成したモジュールを Node.js で実行し、出力を検査します。次のコマンドは Node.js や Chrome を使わず、SSR 用 Native ソースと JS の対応、描画例の実行を確認します。ブラウザでの操作はオプションを外した通常の試験で確認します。
+
+doctor が成功しても JS を生成できない世代があります。前提の確認に失敗した場合は比較不能と記録し、使用版と失敗した段階を照合します。同じ SDK・入力での回帰も調べ、前提の失敗を合格や試験の省略として扱いません。
+
 ## Naxus 単体での完了判定
 
 [共通の実装原則](../architecture/principles.md#naxus-で実装する原則)に沿って、機能ごとに次の順で確認します。

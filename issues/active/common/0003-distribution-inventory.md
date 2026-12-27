@@ -5,8 +5,8 @@
 | 状態 | Open |
 | 重要度 | High |
 | 分類 | 配布判定の根拠 |
-| 関連工程 | M25・M26・M29 |
-| 関連リポジトリ | naxus、naxus-lsp、naxus-benchmarks、naxus-dbms、naxus-website |
+| 関連工程 | M25・M26・M27.13・M27.23・M29 |
+| 関連リポジトリ | naxus、naxus-lsp、naxus-benchmarks、naxus-dbms、naxus-website、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |
 
@@ -21,3 +21,7 @@
 ## 解決条件と検証方法
 
 配布候補に含まれる依存とビルド用依存を分類し、対象外の根拠、必要な更新・再照合、回帰試験を担当者が確認できる状態にします。次回の配布判定でも同じ手順を再現できることを確認します。
+
+## RealWorld での確認範囲
+
+撤回済み M27.13 案には Python と Node.js が含まれました。新しい候補ごとに生成元、最終イメージ、動的リンク、同梱 JS、起動時と要求時の子プロセス、ライセンスを照合します。OS・暗号・libpq、コンパイラ生成物、ビルド専用、試験専用、アプリの処理を担う依存を区分し、TOOLING-0005 と WEB-0025 の実行記録に対応付けます。

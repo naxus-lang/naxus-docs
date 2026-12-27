@@ -2,13 +2,13 @@
 
 | 項目 | 内容 |
 |---|---|
-| 状態 | Confirmed |
+| 状態 | Resolved |
 | 重要度 | Medium |
 | 分類 | SSR と hydration のデータ受け渡し |
 | 関連工程 | M26.2.9・M26.5・M27 |
 | 関連リポジトリ | naxus |
-| 終了日 | |
-| 終了根拠 | |
+| 終了日 | 2026-12-27 |
+| 終了根拠 | ルート表の書き換えを撤去し、2 ルートの識別値、欠落検査、CSR と Hydration の回帰に合格しました。 |
 
 ## 確認した事実と根拠
 
@@ -29,3 +29,5 @@ HTML 生成結果にルート別の識別値を含めて JS 側へ明示的に�
 ## 対応履歴
 
 2026-12-26　初回アーキテクチャレビューで登録しました。
+
+2026-12-27　naxus 902bd45 を基点とする修正版（macOS arm64）で確認しました。compiler/src/driver/front-end.nx が生成ごとに空の識別値一覧を用意します。HtmlViews がルート順に書き出し、JsEmitter が SSR 分の欠落と空値を拒否して JsViews へ渡します。SourceGraph.stampRoute と RouteTarget.stamp を除去しました。js-emitter.test.nx と scripts/bootstrap/test-hydration.py で欠落、HTML と JS の識別値の一致、同じ入力での再生成、ホームだけの変更、記事の不変、CSR 単独を確認しました。test-routing.py と Store あり・なしの Chrome 試験も通りました。識別値を空にした検査用コンパイラでは、対象のルートファイルだけを診断し、直前の JS を保持しました。RealWorld の動的 SSR と初期データ復元は WEB-0011・0012 に残ります。

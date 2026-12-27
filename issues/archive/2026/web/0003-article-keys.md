@@ -2,13 +2,13 @@
 
 | 項目 | 内容 |
 |---|---|
-| 状態 | Open |
+| 状態 | Resolved |
 | 重要度 | Medium |
 | 分類 | 異常応答 |
 | 関連工程 | M27 |
 | 関連リポジトリ | naxus |
-| 終了日 | |
-| 終了根拠 | |
+| 終了日 | 2026-12-27 |
+| 終了根拠 | Chrome で正常、重複、正常、空一覧を順に試し、旧一覧の保持、エラー表示と復帰を確認しました。 |
 
 ## 確認した事実と根拠
 
@@ -25,3 +25,7 @@ c1d1af2 の compiler/examples/article-app/features/home/home-component.nx の re
 ## 解決条件と検証方法
 
 正常、同一 slug 2 件、正常の順で応答を差し替え、エラー表示と旧一覧の整合、次回の復帰を確かめます。
+
+## 対応履歴
+
+2026-12-27　naxus 902bd45 を基点とする修正版（macOS arm64）で確認しました。compiler/examples/article-app/features/home/home-component.nx が検査前に重複したモデルを公開していました。仮の一覧内で slug の重複を拒否してから置き換えます。compiler/scripts/bootstrap/test-article.py の --list-only で修正前の重複時に期待したエラー表示にならず、修正後は全遷移が通りました。Debug と Release の生成 JS は一致しました。試験は固定応答を使い、DB での重複発生を示すものではありません。

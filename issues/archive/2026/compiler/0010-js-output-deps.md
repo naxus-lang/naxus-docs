@@ -2,13 +2,13 @@
 
 | 項目 | 内容 |
 |---|---|
-| 状態 | Confirmed |
+| 状態 | Resolved |
 | 重要度 | Medium |
 | 分類 | 出力先をまたぐ依存 |
 | 関連工程 | M25.6・M26・M27 |
 | 関連リポジトリ | naxus |
-| 終了日 | |
-| 終了根拠 | |
+| 終了日 | 2026-12-27 |
+| 終了根拠 | JS の出力入口から LLVM 配下への到達が 36 件から 0 件になり、間接依存の検出と両出力の保護を確認しました。 |
 
 ## 確認した事実と根拠
 
@@ -29,3 +29,5 @@ naxus 9d86742 の `compiler/src/codegen/js/js-build.nx` が `driver/project-buil
 ## 対応履歴
 
 2026-12-26　初回アーキテクチャレビューで登録しました。
+
+2026-12-27　naxus 902bd45 を基点とする修正版（macOS arm64）で確認しました。compiler/src/project/build-output.nx に出力パス解決とディレクトリ検査を移し、JsBuild、ProjectBuild、ProjectCli が共有します。docs の scripts/architecture-metrics.py の dependencies で同じ相対 import をたどると、js-build.nx からの到達は 49 件中 LLVM 36 件から 5 件中 0 件になりました。scripts/architecture/check.py は共通処理経由で LLVM を参照させると拒否します。test-js.py と独立例で JS・Native の Debug、Release、clean、管理外出力への build・clean 拒否と内容保持を確認しました。自己ビルドの Stage 2・3 は両プロファイルで IR、オブジェクト、実行ファイルが一致しました。
