@@ -5,7 +5,7 @@
 | 状態 | Open |
 | 重要度 | High |
 | 分類 | 配布判定の根拠 |
-| 関連工程 | M25・M26・M27.13・M27.23・M29 |
+| 関連工程 | M32.8.2・M25・M26・M27.13・M29 |
 | 関連リポジトリ | naxus、naxus-lsp、naxus-benchmarks、naxus-dbms、naxus-website、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |

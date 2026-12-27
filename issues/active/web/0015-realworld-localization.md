@@ -5,7 +5,7 @@
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | 多言語化 |
-| 関連工程 | M27.10・M27.20 |
+| 関連工程 | M32.6.5・M27.10 |
 | 関連リポジトリ | naxus、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |

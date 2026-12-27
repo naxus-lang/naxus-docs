@@ -5,7 +5,7 @@
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | Hydration・状態復元 |
-| 関連工程 | M27.9・M27.19 |
+| 関連工程 | M32.2.1・M32.6.4・M27.9 |
 | 関連リポジトリ | naxus、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |

@@ -5,7 +5,7 @@
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 画像生成・可搬性 |
-| 関連工程 | M27.10・M27.21・M27.23 |
+| 関連工程 | M32.6.6・M32.8.2・M27.10 |
 | 関連リポジトリ | naxus、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |

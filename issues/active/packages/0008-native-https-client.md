@@ -5,7 +5,7 @@
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | 外向き通信 |
-| 関連工程 | M27.5・M27.9・M27.15 |
+| 関連工程 | M32.4.4・M27.5・M27.9 |
 | 関連リポジトリ | naxus、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |

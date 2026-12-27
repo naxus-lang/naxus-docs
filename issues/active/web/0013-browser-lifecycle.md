@@ -5,7 +5,7 @@
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | ブラウザ SDK |
-| 関連工程 | M27.7・M27.8・M27.19 |
+| 関連工程 | M32.6.4・M27.7・M27.8 |
 | 関連リポジトリ | naxus、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |

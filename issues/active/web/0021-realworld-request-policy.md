@@ -5,7 +5,7 @@
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | HTTP 運用・例外 |
-| 関連工程 | M27.6・M27.11・M27.17 |
+| 関連工程 | M32.5.2・M27.6・M27.11 |
 | 関連リポジトリ | naxus、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |

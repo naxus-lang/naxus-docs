@@ -5,7 +5,7 @@
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | プライバシー |
-| 関連工程 | M27.10・M27.21 |
+| 関連工程 | M32.6.6・M27.10 |
 | 関連リポジトリ | naxus、naxus-realworld-example-app |
 | 終了日 | |
 | 終了根拠 | |
