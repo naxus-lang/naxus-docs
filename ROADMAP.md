@@ -540,7 +540,7 @@ M26.5.2 の検査結果を使う [M31.1.1 の都市検索](#m311-から-m317-ま
 
 | 工程 | 完了条件 | 課題 |
 |---|---|---|
-| M32.2.1 部品の識別と寿命 | 共通 UI IR で部品の定義と実体の識別に必要な情報を分けます。左右に同じ検索部品を置き、入れ子・条件分岐・キー付き反復で配置を区別します。片方の再生成後に古い応答が届かず、並べ替えで残った行の選択・フォーカス・購読が維持される操作列を CSR で確かめ、同じ入力と期待値を共有します。 | | [DESKTOP-0004](issues/active/desktop/0004-component-instances.md)、[WEB-0011](issues/active/web/0011-realworld-native-ssr.md)、[WEB-0012](issues/active/web/0012-realworld-hydration.md) |
+| M32.2.1 部品の識別と寿命 | 共通 UI IR で部品の定義と実体の識別に必要な情報を分けます。左右に同じ検索部品を置き、入れ子・条件分岐・キー付き反復で配置を区別します。片方の再生成後に古い応答が届かず、並べ替えで残った行の選択・フォーカス・購読が維持される操作列を CSR で確かめ、同じ入力と期待値を共有します。 | [DESKTOP-0004](issues/active/desktop/0004-component-instances.md)、[WEB-0011](issues/active/web/0011-realworld-native-ssr.md)、[WEB-0012](issues/active/web/0012-realworld-hydration.md) |
 | M32.2.2 検査と出力の分離 | 要素の役割ごとに各生成器の対応を照合し、未対応なら元の HTML 位置で診断します。正常・不正の両方で CLI とエディターの診断を比較し、診断時の生成呼び出し数と応答時間を測ります。出力が必要な検査は理由と費用を記録します。 | [COMPILER-0002](issues/active/compiler/0002-ui-roles.md)・[COMPILER-0011](issues/active/compiler/0011-editor-ssr.md) |
 | M32.2.3 LSP の入口と診断の世代 | 複数ルートの登録順を反転し、入口のない文書に別のアプリの定義や補完が混入しないことを確かめます。診断の配信を遅らせ、編集・閉じる・再度開く操作後にも最新の本文と診断・消去が一致することを確認します。 | [TOOLING-0001](issues/active/tooling/0001-lsp-workspace.md)、[TOOLING-0002](issues/active/tooling/0002-lsp-diagnostic-version.md) |
 
