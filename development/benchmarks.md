@@ -15,6 +15,10 @@ mise run perf-compare -- 1991c10 --quick --runs 11 --strict
 
 [比較条件の選び方](../.agents/skills/naxus-benchmark/SKILL.md) · [判定方針](../adr/common/0007-performance-measurement.md)
 
+## 実行構成と測定結果の扱い
+
+測定区間ごとに、処理を担当したコード、処理系、起動したプロセスを記録します。他言語で対象機能を補った測定値は、その構成の結果として保存します。Naxus 単体の性能や回帰判定には使いません。[Naxus 単体での動作](testing.md#naxus-単体での完了判定)を確認した後、同じ機能・入力・資源・測定区間で比較をやり直します。
+
 ## フロントエンド共通試験
 
 M26.4.1 では [測定側の共通試験](https://github.com/naxus-lang/naxus-benchmarks/blob/main/benchmarks/frontend/README.md)に入力、操作列、期待値を置きます。NAXUS_SDK に展開済みの開発 SDK を指定します。Playwright CLI は測定側だけで使用します。
