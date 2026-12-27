@@ -31,6 +31,7 @@
 | [DESKTOP-0009](active/desktop/0009-frame-latency.md) | Medium | Open | メインスレッドでの描画と GPU 完了待ちが入力に与える影響が未測定 | M32.3.9・M31.12・M31.15・M31.20・M30 |
 | [DESKTOP-0010](active/desktop/0010-platform-boundary.md) | Medium | Open | UI の状態管理と編集処理に macOS 側の型が残り、移植範囲が未確定 | M32.3.2・M31.11・M31.13・M31.18・M31.20 |
 | [DESKTOP-0011](active/desktop/0011-html-css-scope.md) | Medium | Open | IDE の画面構成に必要な HTML・CSS の追加範囲と検証条件が未確定 | M32.3.3・M31.14・M31.20・M30 |
+| [DESKTOP-0012](active/desktop/0012-native-methods.md) | High | Confirmed | 共通 UI のイベント処理から通常の Native ファイル読込処理を呼ぶと生成に失敗する | M32.3.0・M32.3.4・M31.20 |
 | [IDE-0001](active/ide/0001-execution-identity.md) | Medium | Open | 作業コピーと実行結果の取り違えを防ぐ操作が未検証 | M30.1・M30.2 |
 | [LANGUAGE-0001](active/language/0001-string-api.md) | Medium | Confirmed | 仕様にある byteLength と charAt を自己ホスト版が拒否する | M32.7.1・M13・M25・M26 |
 | [PACKAGES-0002](active/packages/0002-http-segment.md) | Medium | Confirmed | HttpClient.segment のドット要素で URL の階層が変わる | M32.7.3・M27 |
