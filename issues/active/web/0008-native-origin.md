@@ -14,6 +14,8 @@
 
 アプリ 714e99f の `tools/tags_server.py` 32–45、64–225 行は待受ポートを差し替え、子プロセスと Web の入口を分けます。`apps/server/main.nx` 15–23 行は固定ポートです。本体 902bd45 の `compiler/src/semantic/application/application.nx` 340–365 行、`compiler/packages/@naxus/http/http-options.nx` 3–10 行、`http-response.nx` 1–5 行、`compiler/runtime/naxus_web.c` 582–639 行にポート、文字列応答、Cookie・転送先の制約があります。
 
+2026-12-27 に本体 `7f2e31c` と M32.2.1 の作業版で追加確認しました。`@Application` から登録した HTTP コントローラーの `@Get` で、固定の HTML を `HttpResponse.body` に入れるとビルドできます。同じコントローラーに `@naxus/io/files` の `Files` を注入し、本文を `this.files.readText("index.html")` に替えると、`check` と Release ビルドは `@naxus/io/files.nx` の1行1列で `unsupported provider statement text` を返します。M32.4.1 で通常のファイル読込を HTTP から呼ぶ経路を確認します。
+
 ## 影響範囲
 
 中継を外すと API 以外の HTML、静的資産、キャッシュ・言語ヘッダー、認証開始時の転送が揃いません。既存の層間の規則の集約は PACKAGES-0006 で追います。
