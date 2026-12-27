@@ -42,6 +42,9 @@
 | [WEB-0002](active/web/0002-group-disable.md) | Medium | Confirmed | 無効なフォームで子だけを再び編集可能にできる | M26.2.7 |
 | [WEB-0003](active/web/0003-article-keys.md) | Medium | Open | 記事一覧の重複 slug が表示更新まで検出されない | M27 |
 | [WEB-0004](active/web/0004-ssr-route-stamp.md) | Medium | Confirmed | HTML と JS の生成順が共有ルートの書き換えに依存する | M26.2.9・M26.5・M27 |
+| [WEB-0005](active/web/0005-realworld-ssr.md) | Medium | Confirmed | RealWorld の文書ごとの SSR 処理で一覧の初期描画が遅れる | M27.9・M27.12・M27.13 |
+| [WEB-0006](active/web/0006-realworld-api.md) | Medium | Confirmed | RealWorld の一覧取得とお気に入り変更で API の応答時間が長い | M27.6・M27.12 |
+| [WEB-0007](active/web/0007-realworld-favorite.md) | Medium | Confirmed | RealWorld のお気に入り登録で本人照会と記事再取得が画面反映までに直列に入る | M27.8・M27.11・M27.12 |
 <!-- active:end -->
 
 ## 登録
