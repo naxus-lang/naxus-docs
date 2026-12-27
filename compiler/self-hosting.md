@@ -110,6 +110,66 @@ Naxus 版で次の組み合わせを検証しています。言語機能ごと�
 
 `App.run()` から呼ぶジェネリックメソッドでは、型引数を明示するか、スカラー値や読み取り専用の `Slice<u8>`・`Slice<int>` から推論します。型引数は 1 つで、スカラーを返す式と、その前に置く早期 return の if 文 1 つを扱います。呼び出し元のローカル変数を隠して式を検査し、具体的な型でオーバーロードを解決します。ジェネリックメソッド本体から別のジェネリックメソッドを呼ぶ処理や、注入したサービスでのジェネリックメソッドには未対応です。
 
+## 構造体のフィールド展開とモジュール定数
+
+Native の通常の式では、[構造体の宣言](../adr/compiler/0068-record-fields.md)からフィールド数・名前・型名を読み取れます。`Fields.name` と `Fields.kind` の添字には `int` 変数を渡します。添字は 0 から始まり、範囲外では空文字列を返します。宣言順には nullable のフィールドも含みます。型引数を持つフィールドでは基底の型名を返すため、`List<string>` の場合は `List` です。
+
+```nx
+// row.nx で struct Row { id: int; label?: string; } を宣言
+import { Row } from './row.nx';
+
+class App {
+  make<T>(): T {
+    return Fields.map<T>(Field.value(
+      Field.nullable, Field.name, Field.index, 0.0, 0m, false
+    ));
+  }
+
+  run() {
+    for (let i = 0; i < Fields.count<Row>(); i = i + 1) {
+      console.log(Fields.name<Row>(i), Fields.kind<Row>(i));
+    }
+    let row = this.make<Row>();
+    if (row.label == null) { console.log(row.id); }
+    return 0.0;
+  }
+}
+```
+
+`Fields.map` は宣言順に式を展開し、`Field.index`、`Field.name`、`Field.kind`、`Field.nullable` を各フィールドの定数に置き換えます。`Field.value` の第1引数は nullable の欠損判定です。残る5引数は順に `string`、`int`、`double`、`decimal`、`boolean` 用で、対象型の式だけを検査します。必須値では欠損判定を評価しません。nullable では欠損が確定すると変換式を実行しません。上の例では `id` は 0、`label` は null です。
+
+- 展開は具体的な構造体、単一の型引数を具体化した対応済み構造体、`App.run()` から呼ぶ単一型引数のメソッドで確認しています。単一の return 式では文字列や構造体も返せます。早期 return を伴うジェネリックメソッドの戻り値は引き続きスカラーに限ります。
+- nullable の展開では `Field.value` を初期化式の最上位に置きます。専用の内部レイアウトで欠損フラグを保持し、`== null` と `!= null` で確認できます。通常の行や JSON の表現との相互変換、nullable 値の任意の演算、入れ子の map、リストを含む行の map は対象外です。
+- [namespace の定数](../adr/compiler/0037-namespace-constants.md)は宣言と型引数を検査してから、確定したスカラー値だけを通常の式で読み出せます。型やメソッドの名前に依存しません。[ORM の使用例](../packages/orm.md)も参照してください。
+- 検証には `naxus/compiler` で `python3 -B scripts/bootstrap/test-record-fields.py <開発SDKのディレクトリ>` を実行します。Debug・Release の実行結果、不正な入力での IR 未生成、文字列を含む行をリストへ追加する途中の確保失敗と解放を確認します。
+
+## Native の通常の式から C 関数を呼ぶ
+
+[外部関数の規約](../adr/compiler/0067-c-abi.md)に従い、`CInt`、`CUInt`、`CSize` の変換時に整数の範囲を検査します。`Ptr<T>` には型の一致するポインタまたは `null` を渡せます。ポインタの範囲と有効期間は呼び出し側で保証します。
+
+- `CStr` には実行時に組み立てた文字列を渡せます。内部に NUL があれば呼び出し前に失敗します。`cStrings` は式の数が固定で、要素を左から順に評価します。`@CountedBy` で指定した引数の値と要素数を照合します。配列全体が `null` の場合は 0 件です。`cStrings(null, "")` は 2 件です。
+- `CBytes` の入力は文字列、`Slice<u8>`、借用したバイト列です。`CStr` と `CBytes` の返却には `@BorrowedFrom` で借用元のハンドルを指定します。nullable の値はローカルで受けて NULL 判定を行います。借用中のハンドルをもう一度使う呼び出しは拒否します。
+- `cCopy` は NUL 終端文字列、`unsafe` 内の `cCopyBytes` は指定バイト数を UTF-8 として検査し、所有文字列を返します。`cByteAt` の位置、`cCopyBytes` の長さ、`cCopyOwned` の対象が NUL 終端文字列であることは呼び出し側の責任です。
+- ハンドルはスコープを抜けるときに取得の逆順で解放します。早期 return、throw、確保失敗でも、取得済みのハンドルだけを一度ずつ解放します。
+
+`naxus/compiler` から `python3 -B scripts/bootstrap/test-c-abi.py "$NAXUS_SDK"` を実行すると、C の試験用関数と生成 IR をリンクし、最適化の有無、確保失敗時の解放順、不正なプログラムでの IR 未生成を検査できます。[PostgreSQL での実行例](../packages/postgres.md#隔離試験)も参照してください。
+
+[Native のリンク設定](../tooling/package-manager.md#native-のリンク設定)は C 関数の宣言元のパスと照合します。型と副作用を検査した後、定数条件で実行されない分岐や、入口から呼ばれないメソッドを除いてコードとリンク対象を決めます。外部ライブラリを使う場合は IR を再利用できてもリンクをやり直します。`python3 -B scripts/bootstrap/test-native-links.py "$NAXUS_SDK"` で、依存設定だけを変更した場合の再リンク、失敗時の成果物保持、JS との分離を検査できます。
+
+## 外部資源の所有権を保管先へ移す
+
+[外部資源の保管](../adr/compiler/0067-c-abi.md#型を固定した外部資源の保管)では、NativeBindings が取得元の型を検査し、ForeignCall が同じ保管先から得たローカルだけを返却対象にします。BodyOperators は移動後の読み出しを拒否します。ForeignEmitter は返却時に自動解放用のポインタを空にし、終了処理との二重解放を防ぎます。個別のライブラリの名前や SQL は判定に使いません。
+
+`naxus/compiler` で `python3 -B scripts/bootstrap/test-native-store.py "$NAXUS_SDK"` を実行すると、文字列の外部資源を使い、移動の生成コードと不正なプログラムの拒否を確認できます。実行時の検証には [PostgreSQL の隔離試験](../packages/postgres.md#隔離試験)を使います。DB に依存しない要求処理も同時に検証します。
+
+## HTTP から通常メソッドを呼ぶ
+
+開発版では [HTTP の要求](../packages/http.md#通常メソッドの呼び出し)と通常メソッドで型付きの命令を分けて保持します。アプリケーションの入口が両者の境界を記録します。通常メソッドの解析、引数の型検査、所有権、C 関数の検査とコード生成は Native の処理を共用します。HTTP 側で引数を左から順に一度ずつ評価し、呼び出し時に各値を通常メソッドの型に変換します。
+
+戻り値の文字列は要求が終了するまで保持し、登録に失敗した場合も解放します。通常メソッド内で整数のゼロ除算や C 整数への変換時の範囲外を検出した場合はメソッドの後始末を経て要求を中止し、HTTP 500 を返します。単独で起動する通常プログラムの終了動作は従来どおりです。
+
+`python3 -B scripts/bootstrap/test-request-methods.py "$NAXUS_SDK"` は、未使用の依存、メソッドの共有、引数の型・個数、失敗時の出力保持を調べます。実行時の検証は [PostgreSQL の隔離試験](../packages/postgres.md#隔離試験)を参照してください。
+
 ## Kv と文字列の返却
 
 `Kv.set`、`Kv.get`、`Kv.del` を使う場合に `naxus_kv.c` をリンクします。`get` で受け取った文字列はその場で複製するため、同じキーの更新・削除後も取得時の値を参照できます。`App.run()` が文字列を返す場合は、解放前にその値を出力して終了コード 0 を返します。内部リンク関数に Kv 用の引数を追加したため、自己ビルドには同じ版の `runtime/naxus_bootstrap.c` を使います。

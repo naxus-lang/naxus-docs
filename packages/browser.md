@@ -121,6 +121,12 @@ this.ticket = this.http.write("POST", "/api/articles", body, this.loaded);
 - ブラウザが管理する Cookie と、読める XSRF-TOKEN の値を設定した x-xsrf-token を使います。Accept は application/json です。空文字は本文なしで Content-Type も省きます。空のオブジェクトを送るときは文字列 `"{}"` を指定します。本文があれば Content-Type は application/json です。
 - [構造体からの変換](../adr/compiler/0023-json-collections-and-db-updates.md)で本文を確定し、要求番号が正のときは request と同じ方法で完了・取消を処理します。通信失敗や取消から更新結果は確定できません。送信の自動再試行はありません。
 
+`HttpClient.writeHeaders(method, url, body, name, value, second, other, done)` は write と同じ条件で、追加ヘッダーを最大2組指定できます。使わない組は名前と値を両方とも空文字にします。名前は英字で始まる英数字とハイフン、値は空白を含まない表示可能な ASCII 文字列です。大文字と小文字を区別せず同名の指定を拒否します。Accept、Content-Type、X-Xsrf-Token、Authorization、Cookie、Host、Origin、Referer、Connection、Content-Length、Transfer-Encoding、Sec- と Proxy- で始まる名前も拒否します。検査に失敗すると要求番号は0です。実際に送信できるヘッダーはブラウザの制限も受けます。
+
+`HttpClient.randomUuid()` はブラウザの crypto.randomUUID が使えるときに UUID を返します。使えない場合は空文字です。
+
+`@naxus/browser/session-storage` の SessionStorage は同じタブの sessionStorage に文字列を保存します。write(key, value, lifetimeMs) はミリ秒単位の正の有効期間を受け取り、期限を表現できない場合や書き込み失敗時に false を返します。read(key) は期限を延ばさず、期限切れの記録を読み取り時に削除します。未登録・期限切れ・読み取り失敗は空文字です。remove(key) で明示的に削除できます。認証情報は格納しないでください。
+
 外枠のない JSON オブジェクトは、必須の string フィールドだけを持つ構造体から送信できます。例えば Registration は username だけを持ちます。
 
 ~~~nx

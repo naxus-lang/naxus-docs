@@ -36,6 +36,22 @@ let b = this.pg.from(users).select(users.id, users.name).many();
 - 初版の初期化式は既存のモジュール定数で評価できる範囲に限る。外部呼び出しや DI の実体に依存する式は拒否する。ローカルの `let users = Tables.users;` はブロック内だけの別名で、再代入や実行時の値としての取り出しは認めない。
 - [0031](0031-struct-field-expansion.md) の型推論と [0035](0035-expression-generic-object.md) の定数評価を維持する。定数や別名のための実行時ストレージは生成しない。
 
+## スカラー値の読み出し（2026-12-26 追記）
+
+Naxus 製コンパイラの Native 経路では、定数の初期化を検査した後、コンパイル時に値が確定するスカラーフィールドの参照を同じ型のリテラルに置き換える。定数の型を具体化する際に保持した名前、または `mapFields` が各フィールドに与えたキー・宣言順の添字・リテラルを利用できる。対象は既存の初期化式で扱う `string`、`int`、`double`、`boolean` とする。
+
+```nx
+let users = Tables.users;
+console.log(Tables.users.sqlIdentifier); // users
+console.log(users.sqlIdentifier);        // users
+```
+
+- 参照先の探索は使用ファイルの import から始める。初期化式の中の名前と型は宣言元ファイルの import で解決する。別名にも同じ規則を適用する。
+- 引数・戻り型・展開元・変換先を照合し、欠けたフィールドや重複、型の不一致、副作用を伴う初期化式を拒否する。たとえ読み出す値が一つでも、初期化式全体の検査を省かない。
+- 定数全体や変換で作った構造体を実行時の値として取り出すことはできない。`console.log(users)`、`console.log(users.id)`、別名の再代入はエラーになる。定数と別名のための実行時ストレージは不要である。
+
+この追記は Naxus 製コンパイラでの決定である。旧 Rust 版はスカラーの直接参照も拒否する。[実装範囲と試験](../../compiler/self-hosting.md#構造体のフィールド展開とモジュール定数)を参照。
+
 ## 移行と検証
 
 `examples/pg/schema/users.nx` を `schema/tables.nx` に移し、`examples/pg` と `examples/projection` の利用箇所を更新した。旧構文には namespace と const への書き換えを案内する。利用例は [dbms 0003](../dbms/0003-schema-catalog-query-builder.md) を参照。

@@ -4,6 +4,48 @@
 
 [ADR 0077](../adr/compiler/0077-mise-project-cli.md) · [ADR 0080](../adr/compiler/0080-hierarchical-manifest.md)
 
+## PostgreSQL の Migration CLI
+
+macOS arm64 の開発 SDK と libpq、PostgreSQL 19 の UTF8 データベースで検証しています。各コマンドはプロジェクト直下で実行します。アプリ起動時の自動移行はありません。配備はカタログ読取・データ検査・DDL に専用の接続を使います。[履歴と復旧の規則](../packages/postgres.md#移行履歴と復旧)も確認してください。
+
+### 接続と初期化
+
+libpq のサービスファイルをプロジェクトの外に用意し、必要に応じて環境変数 `PGSERVICEFILE` に絶対パスを指定します。サービス名は次の3つです。接続先、利用者、認証情報を版別 SQL、アプリ、コマンド引数に保存しないでください。
+
+|サービス名|接続先と権限|
+|---|---|
+|naxus_observe|対象 DB の読取専用ロールです。管理表には `naxus_observer` ロールの USAGE・SELECT を付与します。このロールを事前に作成してください。対象スキーマの USAGE と検査対象表の SELECT が必要です。新しい表にも権限を設定してください。|
+|naxus_migrate|同じ対象 DB で、名前が `naxus_migrate_` で始まる専用の移行ロールです。DB の CREATE が必要です。対象スキーマとその表等を所有します。アプリの読取・更新用に兼用しないでください。|
+|naxus_shadow|再生専用の別ロールと、名前が `naxus_shadow_` で始まる空の使い捨て DB です。[差分生成の条件](../packages/postgres.md#入力と接続)に従います。|
+
+どの接続にもスーパーユーザー、CREATEDB、CREATEROLE、REPLICATION、BYPASSRLS を使いません。1 DB に1つの管理対象スキーマを指定します。public、pg_ で始まる名前、information_schema、管理用の naxus_migration は対象外です。
+
+~~~sh
+naxus migrate init library
+naxus migrate status
+naxus migrate diff
+naxus migrate dev --create-only v1
+~~~
+
+`init` は DB を変更しません。`migrations/namespace` にスキーマ名、`schema.nx` に [PgSchema の宣言](../packages/orm.md#宣言と移行の共有)の例を作成します。宣言を編集してから比較してください。`diff`、`dev`、`db push` は信頼済みの単一ファイル `schema.nx` を SDK の一時ディレクトリでコンパイルし、define に列とキーのリストを渡します。配備・復旧・状態表示・取込は SDK の入口だけを使います。使うときに専用ツールを組み立てるため、通常の CLI や DB を使わないアプリに libpq は不要です。
+
+### レビューと適用
+
+1. `status` は適用記録・失敗・未適用・ドリフトを表示します。`diff` はさらに、全版の再生結果から宣言への候補を表示します。照合先は読取専用です。未適用版があれば、その版を先に確認してください。
+2. `dev --create-only v1` は `migrations/drafts/v1.sql` に新規出力します。要確認の操作は、確認した SQL 文をセミコロンまで1行ずつ `migrations/review` に記載して再試行します。データ検査で不適合なら生成できません。生成後は使用済みの承認文を取り除きます。
+3. レビュー後、承認したファイルを `migrations/versions/v1.sql` に置き、別管理の `migrations/approved` に1行を追加します。書式は `v1 - SHA256 transaction` です。先頭だけ親版を `-` とし、2版目以降は `v2 v1 SHA256 transaction` のように直前の版を指定します。SHA256 は BOM なし UTF-8・LF のファイル全体の小文字16進64桁です。版名は半角英数字と下線で1〜80文字です。生成時に表示した行は承認前の案です。手編集した場合は再度内容を確認し、ハッシュを取り直して `diff` と開発 DB で再検証します。配備時に一覧を自動生成しないでください。
+4. 破棄可能な開発 DB では `naxus migrate dev --confirm naxus_dev_demo` で宣言と承認済みの履歴の一致を確認して適用します。通常の配備ではサービスの接続先を配備環境に切り替え、`naxus migrate deploy` を実行します。どちらも未適用の承認済み版だけを使います。`deploy` は開発用 DB を拒否します。
+5. 再実行時は適用済みの版を飛ばします。新たな差がある場合は前進移行を追加します。適用済み SQL を編集しないでください。
+
+### 既存 DB と復旧
+
+- `naxus db pull` は実体から宣言案を `migrations/pulled.nx` に新規出力します。関連名は仮名です。未対応の定義があれば停止します。既存の宣言を残して内容を比較してください。
+- 取込後は、確認した宣言と空の開発 DB から初版案を作成できます。既存 DB への `naxus migrate baseline v1` は、履歴のない DB が承認済み初版の再生結果と一致する場合だけ、対象スキーマの DDL を再実行せずに初版を記録します。
+- 途中停止時は `status` で最後の版と試行を確認します。直前の適用済み版の実体に戻っていれば `naxus migrate resolve --rolled-back v2`、手動修復で失敗版の実体まで進んでいれば `naxus migrate resolve --applied v2` で記録します。どちらも一致確認を省略できません。復旧後に改めて配備します。
+- `naxus db push --no-history --confirm naxus_dev_demo` は管理表のない破棄可能な開発 DB だけで、履歴を残さず宣言に合わせます。`naxus migrate reset --confirm naxus_dev_demo` は対象スキーマのデータと移行履歴を削除し、承認済みの版を再適用します。いずれも実接続先の DB 名が `naxus_dev_` で始まり、確認名と一致する必要があります。reset は通常の dev から起動しません。再作成と各版は別々に確定します。
+
+終了値は通常の成功・変更なし・最終版の確定確認で0です。未適用、検査失敗、要復旧、確定不明は1、使い方やファイル操作の失敗は2です。ビルド失敗時は起動前に停止します。
+
 ## SSR 用のソース出力（M26.2.9 試作）
 
 JS アプリで `naxus check --ssr-source` を実行すると、[RenderMode.Server を指定したルート](../packages/router.md#初回描画と-platformm2629-試作)の検査済みテンプレートから Native 用の `ServerViews` を生成し、標準出力に Naxus ソースを出力します。対象ルートがない場合はエラーになります。Native 側のビルドと HTML の配信は別の処理です。
