@@ -1,3 +1,17 @@
 # 言語サーバー
 
-言語解析は naxus-syntax を共有します。診断の位置・順序は [CLI との整合](../compiler/diagnostics.md)を確認し、エディタ側の変換は [LSP の診断方針](../adr/lsp/0001-diagnostics-from-naxus-syntax.md)に従います。
+言語サーバーは [SDK の解析器](../adr/lsp/0003-sdk-and-vsix.md)を使います。診断の位置・順序は [CLI との整合](../compiler/diagnostics.md)を確認し、エディタ側の変換は [LSP の診断方針](../adr/lsp/0001-diagnostics-from-naxus-syntax.md)に従います。
+
+## M32 のパッケージの定義参照
+
+M32.1.1 で決定した設計です。現行 SDK のソースを参照する方式で発生する誤ジャンプは [TOOLING-0007](../issues/active/tooling/0007-lsp-package-definition.md) で追跡します。
+
+| 操作する場所 | 定義ジャンプの移動先 |
+|---|---|
+| パッケージ自身の実装 | その宣言の実装ソース |
+| 同じワークスペースの別パッケージ | ローカルの宣言から生成した読み取り専用の公開定義 |
+| 配布された依存パッケージを使うコード | インストールした版に同梱された読み取り専用の[公開定義](package-manager.md#m32-の公開定義ファイル) |
+
+利用側の補完とホバーにも公開定義を使います。例えば `@team-a/storage` と `@team-b/storage` のファイル名がどちらも `storage.nxi` でも、定義の表示にはスコープを含む完全なパッケージ名を添えます。メソッドの引数・戻り値、説明や利用条件を確認できます。実装本体や内部の依存は表示しません。
+
+`textDocument/definition` は、参照位置で解決した宣言に対応する URI と範囲を返します。import 順を入れ替えても結果は変わりません。[別名](../language/modules.md#m32-の-import-と別名)や再公開を経由しても同じ宣言をたどります。別の版や取得元へ切り替えた場合、以前の定義位置は再利用しません。

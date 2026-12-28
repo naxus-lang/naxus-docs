@@ -531,7 +531,7 @@ M32.1.1 では次の三点を設計します。新しい構文や公開 API は�
 | 工程 | 前提 | 担当と完了条件 | 課題 |
 |---|---|---|---|
 | M32.1.1 アプリの入口と移行設計 | M27.2 の記録 | 上記三点について、静的サイト・対話画面・API・Desktop と共有モジュールの最小例を比較し、未決定の仕様と移行診断を確定します。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md) |
-| M32.1.2 公開名と依存解決 | M32.1.1 | 公式・一般モジュールの公開名を同じ規則で解決します。内部ファイルの移動で利用側が壊れず、通常・開発用とも非公開名、直接参照、循環、アプリ間の import を拒否することをワークスペースと配布版で確認します。 | [PACKAGES-0004](issues/active/packages/0004-public-api.md)、[COMPILER-0005](issues/active/compiler/0005-package-exports.md) |
+| M32.1.2 公開名と依存解決 | M32.1.1 | 公式・一般モジュールの公開名を同じ規則で解決します。[公開定義](tooling/package-manager.md#m32-の公開定義ファイル)と実装を照合し、別パッケージの同名の型を import 順に依存せず宣言元で区別します。内部ファイルの移動で利用側が壊れず、通常・開発用とも非公開名、直接参照、循環、アプリ間の import を拒否することをワークスペースと配布版で確認します。 | [PACKAGES-0004](issues/active/packages/0004-public-api.md)、[COMPILER-0005](issues/active/compiler/0005-package-exports.md)、[TOOLING-0007](issues/active/tooling/0007-lsp-package-definition.md) |
 | M32.1.3 Native ビルドからの JS 生成 | M32.1.2 | 標準機能の実装を実行先ごとに検査し、同一アプリで Native とブラウザの依存・診断・増分を分け、画面の削除後に古い JS を残しません。旧設定の拒否、Native と JS の計算結果の一致、サーバー専用処理・秘密の混入防止、開発時更新、Debug での JS ソースマップ生成と Release での除外を確認します。引数が変わらないリンクの再照合を省き、引数変更と経路の競合を検査します。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md)、[WEB-0027](issues/active/web/0027-router-link-updates.md) |
 
 ### M32.2 共通 UI IR と開発環境
@@ -542,7 +542,7 @@ M26.5.2 の検査結果を使う [M31.1.1 の都市検索](#m311-から-m317-ま
 |---|---|---|
 | M32.2.1 部品の識別と寿命 | 共通 UI IR で部品の定義と実体の識別に必要な情報を分けます。配置ごとの入出力、分岐の対応、反復キー式を共通の検査結果から CSR 生成器へ渡します。左右に同じ検索部品を置き、入れ子・条件分岐・キー付き反復で配置を区別します。片方を再生成し、同じ要求先から新旧の応答が逆順に届いても、古い結果がどちらにも反映されないことを確認します。並べ替え後の選択・フォーカス・購読の維持も CSR で検証し、[操作列と期待値](adr/compiler/0088-common-ui-ir.md#m3221-の共通試験)を共有します。 | [DESKTOP-0004](issues/active/desktop/0004-component-instances.md)、[WEB-0011](issues/active/web/0011-realworld-native-ssr.md)、[WEB-0012](issues/active/web/0012-realworld-hydration.md) |
 | M32.2.2 検査と出力の分離 | 要素の役割ごとに各生成器の対応を照合し、未対応なら元の HTML 位置で診断します。正常・不正の両方で CLI とエディターの診断を比較し、診断時の生成呼び出し数と応答時間を測ります。出力が必要な検査は理由と費用を記録します。親子ルートの表示位置と DI を外枠ごとに検査します。 | [COMPILER-0002](issues/active/compiler/0002-ui-roles.md)・[COMPILER-0011](issues/active/compiler/0011-editor-ssr.md)、[WEB-0026](issues/active/web/0026-nested-outlets.md) |
-| M32.2.3 LSP の入口と診断の世代 | 複数ルートの登録順を反転し、入口のない文書に別のアプリの定義や補完が混入しないことを確かめます。診断の配信を遅らせ、編集・閉じる・再度開く操作後にも最新の本文と診断・消去が一致することを確認します。 | [TOOLING-0001](issues/active/tooling/0001-lsp-workspace.md)、[TOOLING-0002](issues/active/tooling/0002-lsp-diagnostic-version.md) |
+| M32.2.3 LSP の入口と診断の世代 | M32.1.2 の[型の定義ジャンプ](tooling/lsp.md#m32-のパッケージの定義参照)を LSP で検証し、import 順を反転しても正しい URI と範囲が返ることを確認します。複数ルートの登録順を反転し、入口のない文書に別のアプリの定義や補完が混入しないことを確かめます。診断の配信を遅らせ、編集・閉じる・再度開く操作後にも最新の本文と診断・消去が一致することを確認します。 | [TOOLING-0001](issues/active/tooling/0001-lsp-workspace.md)、[TOOLING-0002](issues/active/tooling/0002-lsp-diagnostic-version.md)、[TOOLING-0007](issues/active/tooling/0007-lsp-package-definition.md) |
 
 M32.2.1 の操作列を Desktop は M32.3.1、初期 HTML と Hydration は M32.6.1 と M32.6.4 で実行します。M32.2.2 の検査を各生成器の変更ごとに回し、共通部分は同じ版で Web と Desktop の Debug・Release を照合します。比較するのは表示内容、入力、通知順、破棄後の配送数です。DOM や OS の部品は各実行環境で管理します。Web の CSS はブラウザが処理し、静的配信と API は Desktop の完成を待ちません。
 
