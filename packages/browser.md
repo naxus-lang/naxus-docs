@@ -12,7 +12,6 @@ class App {
     this.browser.setText("result", this.browser.inputValue("query"));
   }
 
-  @Requires("runtime")
   run() {
     this.browser.onInput("query", this.display);
     this.display();
@@ -144,7 +143,7 @@ class App {
 
 `JsHandler` は SDK の登録用引数です。`this.display` のように、現在のクラスの引数なし・戻り値 `void` のメソッドを指定します。`this.display()` は呼び出し式なので登録には使えません。同じ要素の同じイベントに同じメソッドを重ねて登録しても、1イベントで実行されるのは1回です。
 
-[依存制約](../adr/compiler/0087-browser-rendering.md#依存制約の宣言)を明示する場合は、接続に使う Naxus ランタイムと、登録先の処理が必要とする依存を含めます。`@Requires("dom")` は NX2620 です。検索・集計を独立したサービスに置けば、同じソースを Native と JS で照合できます。
+ブラウザへの接続には Naxus ランタイムを使います。[`@Requires` の廃止方針](../adr/compiler/0087-browser-rendering.md#依存制約の宣言)に従い、利用側で依存を列挙する必要はありません。検索・集計を独立したサービスに置けば、同じソースを Native と JS で照合できます。
 
 [実装と試験の範囲](../adr/compiler/0087-browser-rendering.md#m2614-の実装範囲)
 

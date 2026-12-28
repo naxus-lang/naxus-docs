@@ -97,7 +97,7 @@ M26 では Naxus 製 SDK でブラウザ向けアプリを開発できるよう�
 
 | 番号 | 対象 | 完了条件 |
 |---|---|---|
-| M26.1.1 | ES Modules 出力（開発版で完了） | [パッケージの種別とターゲット](adr/compiler/0087-browser-rendering.md#パッケージの種別とターゲット)をマニフェストから判定し、全15公式モジュールの設定を SDK に同梱しました。非対応と未導入を区別し、[依存制約](adr/compiler/0087-browser-rendering.md#依存制約の宣言)を `@Requires()` に移行しました。Node.js と Native の出力を照合し、両方向のターゲット切り替え後にクリーンビルドとの一致を確認しました。 |
+| M26.1.1 | ES Modules 出力（開発版で完了） | [パッケージの種別とターゲット](adr/compiler/0087-browser-rendering.md#パッケージの種別とターゲット)をマニフェストから判定し、全15公式モジュールの設定を SDK に同梱しました。非対応と未導入を区別し、当時の依存制約を `@Requires()` に移行しました。後に[廃止を決定](adr/compiler/0087-browser-rendering.md#依存制約の宣言)しました。Node.js と Native の出力を照合し、両方向のターゲット切り替え後にクリーンビルドとの一致を確認しました。 |
 | M26.1.2 | 言語機能（開発版で完了） | [静的なメソッド呼び出しと多段 DI](adr/compiler/0087-browser-rendering.md#m2612-の実装範囲)で間接依存を検査し、整数の境界、Unicode スカラー値と UTF-8 バイト位置、評価順序、数値の戻り値を Native と照合しました。未対応の操作には NX2603 で位置と型を示します。 |
 | M26.1.3 | 複数ファイルと ES Modules（開発版で完了） | [単一の `main.mjs` を生成](adr/compiler/0087-browser-rendering.md#m2613-の実装範囲)し、ターゲット別実装の公開 API を共通の利用例で検証しました。選択外の実装への import を拒否し、間接依存の診断に経路を表示します。同名宣言の識別、共有数値フィールドの初期化、型エラー時の成果物保持を Native と JS で確認しました。 |
 | M26.1.4 | ブラウザ（開発版で完了） | [型付きブラウザ API](packages/browser.md) を追加しました。Chrome で単一の `main.mjs` を直接読み込み、入力・クリックと DOM 更新を確認しました。同じ検索・集計をブラウザから独立して Native と JS で照合しました。 |
@@ -531,7 +531,7 @@ M32.1.1 では次の三点を設計します。新しい構文や公開 API は�
 | 工程 | 前提 | 担当と完了条件 | 課題 |
 |---|---|---|---|
 | M32.1.1 アプリの入口と移行設計 | M27.2 の記録 | 上記三点について、静的サイト・対話画面・API・Desktop と共有モジュールの最小例を比較し、未決定の仕様と移行診断を確定します。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md) |
-| M32.1.2 公開名と依存解決 | M32.1.1 | 公式・一般モジュールの公開名を同じ規則で解決します。[公開定義](tooling/package-manager.md#m32-の公開定義ファイル)と実装を照合し、別パッケージの同名の型を import 順に依存せず宣言元で区別します。内部ファイルの移動で利用側が壊れず、通常・開発用とも非公開名、直接参照、循環、アプリ間の import を拒否することをワークスペースと配布版で確認します。 | [PACKAGES-0004](issues/active/packages/0004-public-api.md)、[COMPILER-0005](https://github.com/naxus-lang/naxus-docs/issues/90)、[TOOLING-0007](https://github.com/naxus-lang/naxus-docs/issues/98) |
+| M32.1.2 公開名と依存解決 | M32.1.1 | [`@Requires` の廃止に伴う移行](https://github.com/naxus-lang/naxus-docs/issues/13)で、実行先別の依存検査と `@Available` の制限を維持します。公式・一般モジュールの公開名を同じ規則で解決します。[公開定義](tooling/package-manager.md#m32-の公開定義ファイル)と実装を照合し、別パッケージの同名の型を import 順に依存せず宣言元で区別します。内部ファイルの移動で利用側が壊れず、通常・開発用とも非公開名、直接参照、循環、アプリ間の import を拒否することをワークスペースと配布版で確認します。 | [PACKAGES-0004](issues/active/packages/0004-public-api.md)、[COMPILER-0005](https://github.com/naxus-lang/naxus-docs/issues/90)、[TOOLING-0007](https://github.com/naxus-lang/naxus-docs/issues/98) |
 | M32.1.3 Native ビルドからの JS 生成 | M32.1.2 | 標準機能の実装を実行先ごとに検査し、同一アプリで Native とブラウザの依存・診断・増分を分け、画面の削除後に古い JS を残しません。旧設定の拒否、Native と JS の計算結果の一致、サーバー専用処理・秘密の混入防止、開発時更新、Debug での JS ソースマップ生成と Release での除外を確認します。引数が変わらないリンクの再照合を省き、引数変更と経路の競合を検査します。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md)、[WEB-0027](issues/active/web/0027-router-link-updates.md) |
 
 ### M32.2 共通 UI IR と開発環境
