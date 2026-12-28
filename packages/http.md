@@ -4,6 +4,34 @@
 
 [ADR 0076](../adr/compiler/0076-web-application.md)
 
+## M32 の API アプリの起動
+
+以下は [M32.1.1 の起動設計](../adr/compiler/0087-browser-rendering.md#m32-のアプリ種別と起動処理)です。現行 SDK の `@Application` には [`run()` 直下の `listen` に関する制限](../adr/compiler/0076-web-application.md#アプリケーション構成)が残っています。
+
+M32 では `App.run()` の中でログ出力、設定の読み込み、初期化、条件分岐、早期リターンを通常のメソッドと同じように記述できます。次の例では、アプリ側の `ConfigService` が設定を検査します。import は省略しています。
+
+```nx
+@ApiApplication()
+class App {
+  constructor(
+    private server: HttpServer,
+    private options: HttpOptions,
+    private config: ConfigService
+  ) {}
+
+  run() {
+    if (this.config.validate() == false) {
+      return 1.0;
+    }
+    console.log("Starting server");
+    this.options.bind("127.0.0.1");
+    return this.server.listen(8081);
+  }
+}
+```
+
+検査に失敗すると、待受を開始せずに `1.0` を返します。成功すると、通常の DI で受け取った `HttpOptions` に待受先を設定し、`listen()` の結果を返します。
+
 ## 通常メソッドの呼び出し
 
 開発版では、同期 HTTP と非同期 HTTP のハンドラーからコンストラクターで注入したクラスの通常メソッドを呼べます。例えば、次のクラスを別ファイルから import し、コントローラーで `constructor(private labels: Labels) {}` と宣言すると、`return Http.ok(this.labels.format(req.body));` のように呼べます。
