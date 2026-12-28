@@ -8,7 +8,8 @@ from issues import check_github, register
 class GitHubIssues(unittest.TestCase):
     def setUp(self):
         self.report = {
-            "title": "[WEB-0001] Check the boundary",
+            "number": 15,
+            "title": "[Web] Check the boundary",
             "state": "open",
             "labels": [{"name": name} for name in ("bug", "priority: high", "review: classification")],
             "body": ("Check a boundary.\n\n## 境界の検査\n\n| 種別 | バグ |\n| 重要度 | High |\n"
@@ -17,8 +18,9 @@ class GitHubIssues(unittest.TestCase):
         }
 
     def test_only_managed_issues(self):
-        rows = [self.report, {"pull_request": {}}, {"title": "External report"}]
-        self.assertEqual(check_github(rows), {"WEB-0001"})
+        external = {"number": 16, "title": "External report", "body": "Steps", "labels": [{"name": "bug"}]}
+        rows = [self.report, {"pull_request": {}}, external, dict(external, number=17, title="[Web] Test")]
+        self.assertEqual(check_github(rows), {15})
         with self.assertRaisesRegex(ValueError, "重複"):
             check_github([self.report, self.report])
 
@@ -29,7 +31,7 @@ class GitHubIssues(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "本人レビュー"):
             check_github([dict(self.report, body=body)])
         with self.assertRaisesRegex(ValueError, "本人レビュー"):
-            check_github([], {"WEB-0001"})
+            check_github([], {15})
 
     def test_labels(self):
         self.report["labels"].pop()
@@ -37,12 +39,27 @@ class GitHubIssues(unittest.TestCase):
             check_github([self.report])
 
     def test_migrated_number(self):
-        issue = dict(self.report, number=15)
-        self.assertEqual(check_github([issue], migrated={"WEB-0001": 15}), {"WEB-0001"})
-        with self.assertRaisesRegex(ValueError, "移行先"):
-            check_github([issue], migrated={"WEB-0001": 16})
+        issue = dict(self.report, body=self.report["body"].replace("| 種別", "| 旧ID | WEB-0001 |\n| 種別"))
+        self.assertEqual(check_github([issue], migrated={15: "WEB-0001"}), {15})
+        with self.assertRaisesRegex(ValueError, "旧ID"):
+            check_github([issue], migrated={15: "WEB-0002"})
+        with self.assertRaisesRegex(ValueError, "旧ID"):
+            check_github([self.report], migrated={15: "WEB-0001"})
+        with self.assertRaisesRegex(ValueError, "旧ID"):
+            check_github([issue])
         with self.assertRaisesRegex(ValueError, "移行済み"):
-            check_github([], migrated={"WEB-0001": 15})
+            check_github([], migrated={15: "WEB-0001"})
+
+    def test_title_is_not_an_identifier(self):
+        other = dict(self.report, number=120)
+        self.assertEqual(check_github([self.report, other]), {15, 120})
+        for area in ("DBMS", "IDE", "Compiler", "Web"):
+            self.assertEqual(check_github([dict(other, title=f"[{area}] Example")]), {120})
+
+    def test_managed_title_requires_area_without_serial(self):
+        for title in ("[WEB-0001] Test", "[WEB] Test", "[Dbms] Test", "[Other] Test", "Test", "[Web] "):
+            with self.subTest(title=title), self.assertRaisesRegex(ValueError, "領域名"):
+                check_github([dict(self.report, title=title)])
 
     def test_closure(self):
         self.report["body"] = self.report["body"].replace("Confirmed", "Resolved").replace(
@@ -53,7 +70,7 @@ class GitHubIssues(unittest.TestCase):
             check_github([self.report])
         self.report["body"] = self.report["body"].replace(
             "## 詳細", "| 終了日 | 2026-12-28 |\n| 終了根拠 | 回帰試験 |\n\n## 詳細")
-        self.assertEqual(check_github([self.report]), {"WEB-0001"})
+        self.assertEqual(check_github([self.report]), {15})
 
 
 class Issues(unittest.TestCase):

@@ -1,4 +1,4 @@
-# [AREA-0001] Short English title
+# [Compiler] Short English title
 
 Summarize the observed problem and its impact in English.
 
@@ -21,7 +21,8 @@ Summarize the observed problem and its impact in English.
 | 終了日 | |
 | 終了根拠 | |
 
-<!-- 種別はアーキテクチャ、バグ、性能、機能・移行、調査・検証のいずれか。関連課題は ID を半角空白で区切ります。 -->
+<!-- 件名の Compiler を担当領域名に替えます。番号は GitHub が付けます。 -->
+<!-- 種別はアーキテクチャ、バグ、性能、機能・移行、調査・検証のいずれか。関連課題は #4 #36 のように Issue 番号を半角空白で区切ります。 -->
 <!-- バグだけ原因区分から設計検証までの5欄を使います。原因区分は実装由来・アーキテクチャ由来・未判定。未判定は判定根拠に論点、本人レビューに「待ち」を記入します。回答後は YYYY-MM-DD 結論 回答要旨 を残します。 -->
 <!-- 本人レビューで分類を決めたら「解決方法」に「待ち 未決事項」または「YYYY-MM-DD 決定 採用案」を記録します。本文に変更箇所・内容・検証方法を残し、決定前に次へ進みません。 -->
 

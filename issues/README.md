@@ -1,6 +1,6 @@
 # 技術課題
 
-全リポジトリの課題を [naxus-docs の GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) に集約します。着手・再開時は [アーキテクチャ](https://github.com/naxus-lang/naxus-docs/issues?q=is%3Aissue%20is%3Aopen%20label%3Aarchitecture)、[バグ](https://github.com/naxus-lang/naxus-docs/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug)、[本人レビュー待ち](https://github.com/orgs/naxus-lang/projects/1/views/2) から対象の ID、工程、領域を確認します。終了した課題は再発・重複や判断の経緯を調べる場合に参照します。
+全リポジトリの課題を [naxus-docs の GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) に集約します。着手・再開時は [アーキテクチャ](https://github.com/naxus-lang/naxus-docs/issues?q=is%3Aissue%20is%3Aopen%20label%3Aarchitecture)、[バグ](https://github.com/naxus-lang/naxus-docs/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug)、[本人レビュー待ち](https://github.com/orgs/naxus-lang/projects/1/views/2) から対象の Issue 番号、工程、領域を確認します。終了した課題は再発・重複や判断の経緯を調べる場合に参照します。
 
 ## 工程と担当
 
@@ -10,7 +10,7 @@
 
 | Project の欄 | 設定 |
 |---|---|
-| Area / Phase | ID の接頭辞と主担当の工程 |
+| Area / Phase | 件名の領域名に対応する選択肢（例は Compiler → COMPILER）と主担当の工程 |
 | Kind / Priority | 種別と重要度。Issue の英語ラベルにも反映 |
 | Cause | バグだけに Implementation、Architecture、Undetermined のいずれかを設定 |
 | Review | 分類待ちは Classification、方法待ちは Solution、本人の決定後は Agreed、照会なしは Not required |
@@ -18,7 +18,7 @@
 
 ## 種別と管理単位
 
-「種別」は何を確認して閉じるかを表します。「分類」には意味解析や依存解決などの論点を記入します。領域ごとの ID は全種別で共有し、種別を変更してもID と Issue 番号を変えません。
+「種別」は何を確認して閉じるかを表します。「分類」には意味解析や依存解決などの論点を記入します。課題の識別には GitHub の Issue 番号を使います。担当領域や種別が変わっても同じ Issue を更新します。
 
 | 種別 | 対象 | 解決を示す記録 |
 |---|---|---|
@@ -28,11 +28,11 @@
 | 機能・移行 | 新機能、実装範囲の拡張、既存実装の移植 | 対応範囲と利用側からの実行結果 |
 | 調査・検証 | 仕様の適用範囲が不明な事象、測定不足、運用の成立確認 | 調査条件、判定根拠と未確認の範囲 |
 
-同じ設計違反が別経路に残っていれば、元の設計課題に追記し、終了済みなら再開します。独立して修正と確認ができる不具合はバグとして別 ID にします。構造検証の成功で関連バグを閉じたり、バグの回帰試験だけで設計課題を閉じたりしません。仕様が未確定なら調査・検証に置き、確認後に同じ ID の種別を見直します。
+同じ設計違反が別経路に残っていれば、元の設計課題に追記し、終了済みなら再開します。独立して修正と確認ができる不具合はバグとして別の Issue にします。構造検証の成功で関連バグを閉じたり、バグの回帰試験だけで設計課題を閉じたりしません。仕様が未確定なら調査・検証に置き、確認後に同じ Issue の種別を見直します。
 
 ### バグの受付
 
-全リポジトリ共通の[報告窓口](https://github.com/naxus-lang/naxus-docs/issues/new/choose)から受け付けます。外部の報告に ID は不要です。担当者は既存の再現条件と照合し、重複は元の Issue に関連付けます。新しい事象は報告を引き継いで管理し、同じ内容の Issue を二重に作りません。秘密情報、個人用パス、未公表のセキュリティ情報は掲載せず、[記録先](../security/README.md#記録先)に従います。
+全リポジトリ共通の[報告窓口](https://github.com/naxus-lang/naxus-docs/issues/new/choose)から受け付けます。外部の報告には接頭辞を求めません。受付後に担当者または AI が領域と内容を確認し、件名と本文を整えます。担当者は既存の再現条件と照合し、重複は元の Issue に関連付けます。新しい事象は報告を引き継いで管理し、同じ内容の Issue を二重に作りません。秘密情報、個人用パス、未公表のセキュリティ情報は掲載せず、[記録先](../security/README.md#記録先)に従います。
 
 ### バグの原因判定
 
@@ -44,7 +44,7 @@
 | アーキテクチャ由来 | 責務の重複、依存方向、失われる情報などが事象を引き起こす経路 | 修正前に設計を再評価。構造検証と回帰試験を別々に記録 |
 | 未判定 | 証拠不足、競合する原因や両者の混在など、本人に判断を求める具体的な論点 | 「本人レビュー」に「待ち」を記入。再現と調査に限る |
 
-**本人レビュー**　未判定は例外なく[本人レビュー待ち](https://github.com/orgs/naxus-lang/projects/1/views/2)に載せます。担当時に ID、観測事実、両方の解釈、推奨と影響を本人に提示します。本人の明示回答まで分類の確定、修正着手、終了を保留します。他の AI の判断、一括の作業依頼、返答がないことを承認と扱いません。種別変更や別課題で迂回しません。
+**本人レビュー**　未判定は例外なく[本人レビュー待ち](https://github.com/orgs/naxus-lang/projects/1/views/2)に載せます。担当時に Issue 番号、観測事実、両方の解釈、推奨と影響を本人に提示します。本人の明示回答まで分類の確定、修正着手、終了を保留します。他の AI の判断、一括の作業依頼、返答がないことを承認と扱いません。種別変更や別課題で迂回しません。
 
 回答後は「本人レビュー」に `YYYY-MM-DD 結論 回答要旨` を残し、原因区分と判定根拠を更新します。結論は「実装由来」「アーキテクチャ由来」のいずれかです。本人が対応不要・重複と判断したときは未判定のまま結論を「対応不要」または「重複」として Rejected・Duplicate にできます。追加調査の指示なら「待ち」を維持します。再度判断が必要になったら前の記録を対応履歴に移します。初めから原因が明確で本人への照会がない場合は本人レビュー欄を空にします。
 
@@ -54,8 +54,12 @@
 
 ## 登録
 
-1. [GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) の Open と Closed の両方で重複と領域別の最大番号を確認します。管理対象には領域名と連番の ID を割り当てます。例は `[COMPILER-0018] Short English title` です。GitHub の Issue 番号と併用し、ID は再利用しません。登録直前にも並行作業による重複を確認します。
-2. [管理用テンプレート](TEMPLATE.md) の先頭行を件名、残りを本文に使います。英語の件名と短い英語要約に続けて、詳細を日本語で記入します。観測事実、仮説、影響、未検証の条件、解決条件と検証方法を区別します。「関連課題」に既存 ID を空白区切りで記入し、相手の Issue にリンクします。実際の依存だけを Blocked by に設定します。
+管理する課題の件名は `[Compiler] Reject decimal integer literals above the u64 limit` のように、領域名と英語の件名を半角空白で区切ります。領域は `[Common]`、`[Compiler]`、`[Language]`、`[Runtime]`、`[Concurrency]`、`[Packages]`、`[Web]`、`[Desktop]`、`[DBMS]`、`[Tooling]`、`[IDE]` のいずれかです。種別はラベルで示します。
+
+番号は GitHub が発行します。独自の連番は付けません。移行した 99 件だけ、旧資料との照合用に本文の管理表に「旧ID」を残します。例として [#4](https://github.com/naxus-lang/naxus-docs/issues/4) の旧ID は `COMPILER-0004` です。
+
+1. [GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) の Open と Closed の両方で重複を確認し、同じ事象なら元の Issue を使います。
+2. [管理用テンプレート](TEMPLATE.md) の先頭行を件名、残りを本文に使います。英語の件名と短い英語要約に続けて、詳細を日本語で記入します。観測事実、仮説、影響、未検証の条件、解決条件と検証方法を区別します。「関連課題」に `#4 #36` のように Issue 番号を空白区切りで記入します。実際の依存だけを Blocked by に設定します。
 3. 種別に応じて `architecture`、`bug`、`performance`、`feature`、`investigation` の一つを選びます。重要度は `priority: critical`（正しさや開発継続に重大な影響）、`priority: high`（手戻り大）、`priority: medium`（品質・性能）、`priority: low`（局所的）から選びます。
 4. 本人への照会がある場合、`review: classification` → `review: solution` → `review: agreed` と更新します。分類と方法を同時に決めた場合は直接 agreed に進めます。該当する Milestone と Project に追加し、上表に沿って各欄を設定します。
 
@@ -64,7 +68,7 @@
 - [並行作業](../development/parallel.md)では編集直前に最新の Issue とコメントを読み直し、他の担当者の記録を保持します。実装からは `Refs naxus-lang/naxus-docs#番号` で参照し、マージによる自動終了は使いません。
 - Open、Investigating、Confirmed、In Progress、Verifying、Deferred は未解決です。保留時は再開条件を記入します。状態を変えるときは本文、ラベルと Project を照合します。
 - 解決条件を満たしたら Resolved とし、終了日（YYYY-MM-DD）、終了根拠、検証結果、該当する修正コミットを記録して個別に Close します。Rejected は判断理由、Duplicate は統合先を記録します。再発時は同じ Issue を Reopen し、終了記録を対応履歴へ移して終了欄を空にします。
-- 更新後は docs 直下で `python3 -B scripts/issues.py github-check` を実行します。GitHub CLI で ID 付きの課題を読み、重複、本文、ラベル、本人レビューと終了状態を検査します。本人の回答内容と Project の照合は担当者が行います。検査は読み取り専用で、GitHub の編集操作自体を制限しません。
+- 更新後は docs 直下で `python3 -B scripts/issues.py github-check` を実行します。GitHub CLI で管理対象の課題を読み、件名の領域名、移行した旧ID と Issue 番号の対応、本文、ラベル、本人レビューと終了状態を検査します。本人の回答内容と Project の照合は担当者が行います。検査は読み取り専用で、GitHub の編集操作自体を制限しません。
 
 ## 移行時の記録
 

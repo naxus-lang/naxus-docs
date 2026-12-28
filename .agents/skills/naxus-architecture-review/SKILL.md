@@ -13,5 +13,5 @@ description: Naxus のアーキテクチャ、VSA の責務分離、依存方向
 2. [原則](../../../architecture/principles.md)に従い、対象版、実装段階、公開契約と一つの具体的な変更を固定します。仕様・ADR、入口から出力への実装経路、試験の期待値を照合します。業務機能、処理系、OS 境界で評価単位を変えます。
 3. [測定](../../../architecture/metrics.md)と [確認項目](../../../architecture/checklist.md)を使い、直接・推移的な依存と実行時の影響を分けます。比較では同じ責務を持つ製品の一次資料を参照し、現状の利点、差、移行コスト、再測定条件を示します。設計だけの対象や欠測をゼロにしません。
 4. 重要度、版とパス、確認した事実、仮説、未実行の検証、改善候補、解決条件を報告します。関連する防御上の確認は [専用スキル](../naxus-security-review/SKILL.md) に渡します。実装・資料更新・コミットは依頼範囲を守ります。
-5. [並行作業](../../../development/parallel.md)と[課題運用](../../../issues/README.md)に従い、[GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) で同じ設計違反は元の ID を再開します。バグは別 ID で関連付け、構造検証と回帰試験を独立に判定します。各 Issue に終了日と検証結果を記録します。全体評価は旧版を退避して最新版を一つに保ちます。
+5. [並行作業](../../../development/parallel.md)と[課題運用](../../../issues/README.md)に従い、[GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) で同じ設計違反は元の Issue を再開します。バグは別の Issue として関連付け、構造検証と回帰試験を独立に判定します。各 Issue に終了日と検証結果を記録します。全体評価は旧版を退避して最新版を一つに保ちます。
 6. docs 直下で `python3 -B scripts/check-links.py` と `git diff --check` を実行します。測定処理を変更した場合は `python3 -B scripts/test-architecture-metrics.py` と固定版での再測定も行います。

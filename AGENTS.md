@@ -8,7 +8,7 @@
 
 並行作業の開始時・再開時は、書き込み前に[並行作業の手順](development/parallel.md)を読みます。他のセッションの差分や所有者が不明な変更は保持します。
 
-開始・再開時は [共通の GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) で既存 ID・対象領域・工程を確認します。[運用手順](https://github.com/naxus-lang/naxus-docs/blob/main/issues/README.md) と [Naxus Development](https://github.com/orgs/naxus-lang/projects/1) を参照します。新規課題は naxus-docs に集約し、英語の件名と短い英語要約、日本語の詳細、英語のラベルを使います。公開できない内容を転記しません。
+開始・再開時は [共通の GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) で既存の Issue 番号・対象領域・工程を確認します。[運用手順](https://github.com/naxus-lang/naxus-docs/blob/main/issues/README.md) と [Naxus Development](https://github.com/orgs/naxus-lang/projects/1) を参照します。新規課題は naxus-docs に集約し、管理する課題には `[Compiler] Short English title` のように領域名を付け、英語の要約、日本語の詳細、英語のラベルを使います。番号は GitHub が付けます。外部報告の領域名は受付後に補い、移行済みの旧 ID は本文に残します。公開できない内容を転記しません。
 
 [課題運用](issues/README.md)を正本に、GitHub Issue に解決条件と検証結果を記録します。Project は Milestone と Phase を分け、分類・解決方法の合意と実装状態を区別します。ローカルの旧台帳を手で更新しません。設計課題とバグは独立に検証し、同じ設計違反の再発では元の Issue を再開します。
 

@@ -23,4 +23,4 @@
 
 - 差分確認では[原則](principles.md)と担当領域に絞ります。構造変更、工程の節目、横断依頼では[専用スキル](../.agents/skills/naxus-architecture-review/SKILL.md)と[測定手順](metrics.md)を使います。全体評価は 11 領域を一巡した時に更新します。
 - 全体評価を更新する時は従来の `reviews/latest.md` を `reviews/archive/YYYY-MM-DD.md`（旧評価日、同日なら連番付き）へ移し、移動後の相対リンクを直して新しい最新版と一緒に検証します。通常は過去版を検索せず、傾向調査時だけ対象版を指定します。
-- 同じ設計違反は既存の設計課題で扱います。[動作上の不具合](https://github.com/naxus-lang/naxus-docs/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug)は別 ID で関連付け、設計条件と動作を独立して検証します。解決条件を満たしたら終了日と検証根拠を記録し、[課題の更新と終了](../issues/README.md)に従い個別に Close します。比較で得た提案は採用時に仕様と ADR に反映します。
+- 同じ設計違反は既存の設計課題で扱います。[動作上の不具合](https://github.com/naxus-lang/naxus-docs/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug)は別の Issue として関連付け、設計条件と動作を独立して検証します。解決条件を満たしたら終了日と検証根拠を記録し、[課題の更新と終了](../issues/README.md)に従い個別に Close します。比較で得た提案は採用時に仕様と ADR に反映します。

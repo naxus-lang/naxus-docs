@@ -18,7 +18,7 @@ description: Naxus の実装・設計・試験をレビューし、領域横断�
 
 ## 調査と記録
 
-1. [GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) と [Project](https://github.com/orgs/naxus-lang/projects/1) の Phase、Area で既存 ID と重複を確認します。履歴調査では Closed も検索します。
+1. [GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) と [Project](https://github.com/orgs/naxus-lang/projects/1) の Phase、Area で既存の Issue 番号と重複を確認します。履歴調査では Closed も検索します。
 2. [担当の特定](../naxus-ecosystem/SKILL.md)に従い、現行実装、試験、仕様、採用条件を照合します。観測結果、仮説、未検証の条件を分けます。
-3. [並行作業の手順](../../../development/parallel.md)を守り、[登録方法](../../../issues/README.md#登録)に沿って既存 Issue に追記します。新規の場合は公開可能な内容に限定し、英語の件名・短い英語要約と日本語の詳細を記録します。設計違反と不具合は別 ID で相互参照し、実際に作業を妨げる関係だけを Blocked by に設定します。
+3. [並行作業の手順](../../../development/parallel.md)を守り、[登録方法](../../../issues/README.md#登録)に沿って既存 Issue に追記します。新規の場合は公開可能な内容に限定し、件名を `[Compiler] Short English title` の形式にし、英語の要約と日本語の詳細を記録します。外部報告に領域名がなければ受付後に補います。GitHub の番号で参照し、独自採番はしません。移行分の「旧ID」は維持します。設計違反と不具合は別の Issue として相互参照し、実際に作業を妨げる関係だけを Blocked by に設定します。
 4. [検証](../naxus-verify-change/SKILL.md)後に[正式資料の更新](../naxus-update-docs/SKILL.md)を行います。終了日と根拠を記録して Issue を Close し、関連する未解決の Issue は開いたままにします。
