@@ -1,5 +1,7 @@
 # Naxus の開発
 
+未公表の脆弱性が疑われる場合は[非公開の窓口](SECURITY.md)と[Security Advisory の運用](security/README.md#記録先)を優先します。公開の Issue、Project、コミット、CI ログには詳細を残しません。
+
 対象リポジトリの AGENTS.md を確認し、依頼に合うスキルだけを直接開きます。
 
 **Naxus 全体の実装方針**　すべてのリポジトリ・工程で[共通原則](architecture/principles.md#naxus-で実装する原則)を適用します。Naxus の不足機能は判明した時点で利用者に報告します。Python、Node.js、手書き JavaScript などによる代替には、利用者の明示的な事前承認が必要です。新しい言語仕様が必要な場合は、必要性・選択肢・現行仕様で可能な範囲を実装前に説明し、利用者の回答を待ちます。完了報告の前に[実装と実行の確認](development/testing.md#naxus-単体での完了判定)を行います。

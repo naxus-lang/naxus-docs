@@ -5,6 +5,8 @@ description: Naxus の実装・設計・試験をレビューし、領域横断�
 
 # 技術課題のレビュー
 
+未公表の脆弱性が疑われる場合は、公開 Issue に起票・追記する前に[非公開の報告手順](../../../security/README.md#記録先)へ切り替えます。原因判定と本人レビューの内容も同じ非公開範囲に保ちます。
+
 バグは修正前に[原因を判定](../../../issues/README.md#バグの原因判定)します。判断に迷えば [Owner Review](https://github.com/orgs/naxus-lang/projects/1/views/2) の Classification に置き、分類に合意後は Solution にします。両方が決まるまで調査に限ります。再開時は Issue 本文と回答記録を確認します。
 
 責務分離・依存方向・他製品との構成比較は[アーキテクチャレビュー](../naxus-architecture-review/SKILL.md)、防御設計・依存の照合は[セキュリティレビュー](../naxus-security-review/SKILL.md)で確認します。
