@@ -162,7 +162,7 @@ onInit(): void {
 
 ## M32 のルート設計
 
-以下は [M32.1.1](../ROADMAP.md#m321-アプリとモジュール) の設計です。上記の開発 SDK では未実装です。例は記法案で、ファイルごとの import は省略しています。
+以下は [M32.1.1](../ROADMAP.md#m321-アプリとモジュール) で決定した設計です。上記の開発 SDK では未実装です。例ではファイルごとの import を省略しています。
 
 ### 画面の登録と分割
 
@@ -195,7 +195,8 @@ class AppRoutes {}
 @Routes({
     pages: [
         { path: "", component: ArticleListComponent, lazy: false },
-        { path: "latest", component: LatestComponent, revalidate: 0 },
+        { path: "latest", component: LatestComponent, render: RenderMode.Server },
+        { path: "ranking", component: RankingComponent, render: RenderMode.Server, revalidate: 300 },
         { path: "drafts", component: DraftsComponent, render: RenderMode.Client, lazy: true },
         { path: ":slug", component: ArticleComponent, params: SlugParams }
     ]
@@ -225,6 +226,33 @@ class AccountRoutes {}
 - `AppComponent` と子を表示する `SettingsLayout` はそれぞれ固定位置に空の `<router-outlet></router-outlet>` を一つ置きます。`component` のない親は外枠を作りません。`/settings` から `/settings/security` へ移るときは設定メニューを残して本文だけを切り替えます。名前付きの表示先は保留です。
 - リンクとプログラムからの遷移は合成後のパターンで検査します。例えば `SlugParams` が `slug: string` を持つ場合、`this.router.navigate("/articles/:slug", { slug: "intro" })` は `/articles/intro` に移動します。機能ごとにファイルを分けても呼び出しは同じです。
 - Guard はルートに登録します。`canMatch` は候補の選択、`canActivate` は入場、`canActivateChild` は子への入場、`canDeactivate` は離脱を判定します。`canMatch` が false なら次の候補を探します。遷移を取り消した場合は表示中の画面と確定済みの URL を維持します。
+
+### 同一パスの候補と canMatch
+
+同じ URL で利用者ごとに画面を切り替える例です。描画方式の指定がないため、この例は CSR です。本人の情報による判定を共有の初期 HTML の選択には使いません。
+
+```typescript
+@Routes({
+    pages: [
+        { path: "/dashboard", component: AdminDashboard, canMatch: [AdminGuard] },
+        { path: "/dashboard", component: BusinessDashboard, canMatch: [BusinessGuard] },
+        { path: "/dashboard", component: PersonalDashboard }
+    ]
+})
+class DashboardRoutes {}
+```
+
+固定区間を引数より優先します。例えば `/articles/latest` は `/articles/:slug` より先に照合します。同じパターンの候補は `pages` の定義順に調べ、最初に条件を満たした画面を使います。選択後に `canActivate` が拒否した場合は次の候補に切り替えません。
+
+| `AdminGuard` | `BusinessGuard` | 選択する画面 |
+|---|---|---|
+| true | 判定しない | `AdminDashboard` |
+| false | true | `BusinessDashboard` |
+| false | false | `PersonalDashboard` |
+
+- 同じパターンの候補は同じ `pages` にまとめます。親のパスと引数を含め、パラメーター名と `params`・`query` の型をそろえます。リンク先の型を検査するために Guard を実行する必要はありません。
+- `canMatch` のない候補は末尾に最大一つです。全候補に `canMatch` を付けても構いません。すべてが拒否し、ほかに一致する経路もなければ通常の未一致です。
+- 別の表にまたがる同一パス、変数名だけが異なる同形のパス、引数やクエリの型の不一致、無条件の候補より後の同一パスはコンパイルエラーです。競合する両方の宣言位置を示します。[公開ファイルとの競合](browser.md#m32-の静的ファイル配信)は `canMatch` では解消できません。
 
 ### M32 の言語別 URL
 
@@ -259,17 +287,29 @@ class AppRoutes {}
 
 例の `ArticleListComponent` は `lazy: false` なので、親ルート `/articles` と一緒に読み込みます。親は既定の `true` なので、ホームを開いただけでは一覧を読み込みません。逆に親を `false` にしても、子の指定を省略した場合は `true` です。ファイルの分割数は固定しません。操作のない静的ページに JS は不要です。
 
-初期 HTML の作り方は、対象ルートから親を順にたどり、最も近い `render` で決めます。指定がなければ `RenderMode.Client`（CSR）です。外枠を含む一つの URL に対して決まり、子画面には例外だけを指定します。
+#### 描画設定の継承
 
-| 上の例の URL | 初期描画 | 適用した指定 |
+**`render` と `revalidate` は一組です。** 両方を省略した子は親の描画設定をそのまま継承します。祖先にも指定がなければ `RenderMode.Client`（CSR）です。子が `render` を明示すると、親と同じ値でも描画設定全体を置き換えます。ファイルを分けても規則は同じです。初期 HTML の描画方式は外枠を含む一つの URL に対して決まります。
+
+| [登録例](#画面の登録と分割)の URL | 初期描画 | 適用した指定 |
 |---|---|---|
 | `/` | SSG | `RenderMode.Static` でビルド時に生成 |
 | `/articles`、`/articles/intro` | ISR | 親の `RenderMode.Server` と `revalidate: 60` を継承 |
-| `/articles/latest` | 要求ごとの SSR | 親の Server を継承し、`revalidate: 0` で再生成間隔を解除 |
+| `/articles/latest` | 要求ごとの SSR | 子で `RenderMode.Server` だけを指定。親の 60 秒は引き継がない |
+| `/articles/ranking` | ISR | 子で `RenderMode.Server` と `revalidate: 300` を指定 |
 | `/articles/drafts` | CSR | 子の `RenderMode.Client` を優先 |
 | `/login`、`/settings`、`/settings/security` | CSR | 親にも子にも指定なし |
 
-Server で有効な `revalidate` が正の秒数なら公開ページを再生成します。継承値も指定もない場合と明示した 0 は要求ごとの SSR です。Client または Static に切り替えた経路には親の再生成間隔を適用しません。`lazy` は描画方式や API 呼び出しの時期を決めません。
+親の間隔を 60 秒から 120 秒に変えると、一覧と記事詳細だけが 120 秒に変わります。`latest` は要求ごとの SSR、`ranking` は 300 秒の ISR のままです。`lazy` は描画設定の継承や API 呼び出しの時期に影響しません。
+
+`revalidate` を指定できるのは、**同じルートに `render: RenderMode.Server` を明示した場合だけです。** 値は再生成間隔を表す正の整数で、単位は秒です。次の指定はコンパイルエラーです。
+
+| 誤った指定 | 修正方法 |
+|---|---|
+| `revalidate: 300` だけを指定。親が Server の場合も同じ | 子にも `render: RenderMode.Server` を書く。親と同じ条件なら両方を省略する |
+| `RenderMode.Client` または `RenderMode.Static` に `revalidate` を併記 | `revalidate` を削除する |
+| `RenderMode.Server` に `revalidate: 0` を併記 | 毎回 SSR にするには `render: RenderMode.Server` だけを残す |
+| `revalidate` が負数、小数、文字列 | 再生成間隔を正の整数で指定する |
 
 ### 公開データと本人用データ
 
@@ -277,6 +317,6 @@ Server で有効な `revalidate` が正の秒数なら公開ページを再生�
 
 1. Web サーバーは許可された公開 GET で記事本文を取得します。API へ閲覧者の Cookie や認証ヘッダーを転送しません。初期 HTML、復元データ、共有キャッシュには公開情報だけを含めます。
 2. ブラウザは Hydration で本文と取得済みデータを再利用します。セッションを確認して API から本人のお気に入り状態を取得し、該当箇所を更新します。
-3. 本人の下書きなど、表示に認証が必要な画面は親または個別ルートで Client を指定します。`revalidate: 0` でも SSR は公開 GET に限ります。認可は API が行います。
+3. 本人の下書きなど、表示に認証が必要な画面は親または個別ルートで Client を指定します。要求ごとの SSR でもサーバーが取得できるのは公開 GET に限ります。認可は API が行います。
 
 同じコンポーネント内で初期描画用の取得とブラウザ再開後の取得をどう区別するかは[実装前の検討事項](../adr/compiler/0087-browser-rendering.md#m32-の初期描画と再開)です。

@@ -24,6 +24,21 @@ Web・API・Desktop・CLI の開発開始コマンドを `naxus debug` に統一
 
 現行の `naxus debug` は専用の Chrome と標準入出力を使います。統一後の専用ブラウザの起動方法と既存のツールとの接続手順は未決定です。
 
+## M32 の開発ツールの表示言語
+
+M32.1.1 で決定した設計です。現行 SDK には未実装です。英語を基準に日本語も標準で提供し、診断の原因と修正方法、操作結果、ヘルプを同じ言語で表示します。アプリの[多言語化](../packages/router.md#m32-の言語別-url)とは独立しており、`naxus.toml` の設定は不要です。
+
+1. `NAXUS_LANG=en` または `NAXUS_LANG=ja` があれば優先します。
+2. 未指定なら CLI・コンパイラ・パッケージマネージャーは端末の言語、[LSP](lsp.md) はエディタの言語を使います。
+3. 対応していない言語では英語を使います。CI では英語を推奨します。
+
+```sh
+NAXUS_LANG=ja naxus check
+NAXUS_LANG=en naxus check
+```
+
+どちらも同じ違反には[同じ診断コード](../compiler/diagnostics.md#m32-の診断コードと表示言語)を返します。
+
 ## M32 の Tailwind CSS の導入
 
 M32.1.1 で決定した [M32.4.1.1 の設計](../ROADMAP.md#m324-web-配信と通信)です。現行 SDK には未実装です。Tailwind CSS v4 は Web アプリ単位で任意に導入できます。新規・既存ともに対象アプリのディレクトリで次の操作を一度行います。
@@ -76,9 +91,9 @@ Naxus CLI が[公式ビルドツールの登録と取得](package-manager.md#m32
 
 | 操作 | 変更区分 |
 |---|---|
-| `naxus publish` | [公開定義から自動判定](package-manager.md#m32-のバージョン自動判定) |
+| `naxus publish` | [初回は作者の指定版](package-manager.md#m32-の公開履歴と保守系列)。以後は[公開定義から自動判定](package-manager.md#m32-のバージョン自動判定) |
 | `naxus publish --minor` | MINOR を指定。MAJOR が必要な場合は公開を拒否 |
-| `naxus publish --major` | MAJOR を指定。型から判別できない非互換変更にも使用 |
+| `naxus publish --major` | MAJOR を指定。`0.x` では `1.0.0` に移行。[対応環境の削減](package-manager.md#対応環境を減らす場合)には明示が必要 |
 
 作者は自動判定と同じ区分か、より大きい区分を指定できます。例えば `1.2.3` で公開していたメソッドを削除すると、次の版には `2.0.0` への引き上げが必要です。`--minor` を指定すると、公開前に次のように診断します。
 
@@ -88,6 +103,10 @@ $ naxus publish --minor
 指定した区分  MINOR (1.3.0)
 必要な区分    MAJOR (2.0.0)
 ```
+
+[公開先の履歴と比較元](package-manager.md#m32-の公開履歴と保守系列)を確認できない場合、区分を明示しても公開できません。公開に失敗した場合は作者のファイルを変更しません。
+
+公開成功を確認した後、作者の `naxus.toml` の `version` だけを確定版に書き戻します。例えば [`0.x` の互換性のある機能追加](package-manager.md#0x-の採番)なら `0.2.3` が `0.2.4` になります。公開中にファイルが変更された場合や書き込みに失敗した場合は上書きせず、公開済みの版と書き戻しが未完了であることを報告します。再公開はしません。利用側の依存指定、`naxus.lock`、Git のコミットやタグは変更しません。
 
 ## PostgreSQL の Migration CLI
 

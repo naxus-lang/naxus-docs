@@ -2,6 +2,8 @@
 
 言語サーバーは [SDK の解析器](../adr/lsp/0003-sdk-and-vsix.md)を使います。診断の位置・順序は [CLI との整合](../compiler/diagnostics.md)を確認し、エディタ側の変換は [LSP の診断方針](../adr/lsp/0001-diagnostics-from-naxus-syntax.md)に従います。
 
+[M32 の表示言語](cli.md#m32-の開発ツールの表示言語)では、`NAXUS_LANG` を優先し、未指定ならエディタが初期化時に渡す `InitializeParams.locale` に従います。対応外の言語では英語を使います。`Diagnostic.code` に [CLI と共通の診断コード](../compiler/diagnostics.md#m32-の診断コードと表示言語)を設定し、表示言語を変えても同じ違反を識別できるようにします。現行 SDK には未実装です。
+
 ## M32 のパッケージの定義参照
 
 M32.1.1 で決定した設計です。現行 SDK のソースを参照する方式で発生する誤ジャンプは [TOOLING-0007](../issues/active/tooling/0007-lsp-package-definition.md) で追跡します。
