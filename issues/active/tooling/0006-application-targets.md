@@ -22,6 +22,18 @@
 - `styleUrl` を省いた場合、存在しない `./app.css` を指定した場合、同ファイルを置いた場合のいずれも成功し、生成 JS は同一です。`compiler/src/template/templates.nx` は Desktop の場合に CSS ファイルを解決します。
 - 外部 HTML の `class` に `md:gap-6` や `hover:bg-blue-700` を書くと生成 JS に名前が残ります。入口 HTML から参照した CSS に `@import "tailwindcss";` を書いても、出力先に CSS は生成されません。
 
+同じ開発 SDK の Native 用の最小例で、`struct SizeOptions { width: int; minWidth?: int; }` を明示的に初期化して検査・ビルドした結果です。
+
+| 操作 | 現行の結果 |
+|---|---|
+| `width` だけを指定し、`width` を読む | 成功。`minWidth` に `null` が入ることは確認できない |
+| `minWidth` に `800` または `null` を指定する | `missing or extra fields` |
+| 省略した `minWidth` を読む、または `null` と比較する | `unknown field` |
+
+本体 `60fd9b3` の `compiler/src/semantic/body/layouts.nx` 269–278 行では `Optional` を検出しますが、通常のフィールドを扱う分岐の対象は `Property` と `Variant` です。[ウィンドウ設定](../../../packages/desktop.md#windowoptions)にも使うため、通常の構造体で省略・指定・読み取りを一貫して扱える必要があります。
+
+同版の `compiler/examples/store-desktop/main.nx` は `mount<SearchComponent>()` の後に `0.0` を返します。`compiler/src/codegen/desktop/desktop-emitter.nx` 147–149 行は起動処理をこの並びに制限しています。
+
 ## 影響範囲
 
 現在の `apps/client/main.nx` 1–11 行はブラウザで画面をマウントします。`target = "js"` の行だけを消しても、Native の Web サーバーを起動し、同じアプリ内の画面から JS を生成する経路はできません。[SSR の試作](../../../packages/router.md)も JS アプリの検査結果を Native に渡す手順です。既存の JS 単独の例（`compiler/examples/js-calculation/naxus.toml` 4 行）とモジュール選択試験（`compiler/scripts/bootstrap/test-js.py` 40–92 行）にも移行の影響があります。
@@ -34,6 +46,8 @@
 
 ## 解決条件と検証方法
 
+- [構造体の初期化](../../../language/syntax.md#m32-の構造体の初期化)で型名を明示する場合と省略する場合を比較します。Native と JS で省略、明示した `null`、値の指定と読み取りを照合し、`0`、`false`、空文字が失われないことを確認します。期待型がない場合、必須項目の不足、未知・重複項目、型違いは CLI と LSP の診断位置を比較します。
+- [Desktop の起動例](../../../packages/desktop.md#最初のウィンドウを開く)で事前処理、早期終了、引数なしの起動、個別設定を検証します。`DesktopHost` をほかの種別から直接または間接に使うとコンパイルエラーになることも確認します。
 - [Web の描画先](../../../packages/browser.md#m32-の-web-画面の配置)を一か所と二か所で検証します。インスタンスの状態は独立し、URL とアプリ共有の Store は一致すること、初期 HTML の再開時に二重に生成しないことを確認します。外枠の `selector` 欠落と入口 HTML の一致なしをそれぞれ検査し、静的配信だけなら配置を求めません。
 - [専用 CSS の例](../../../language/templates.md#m32-の-web-コンポーネントの-css)で、同じ CSS を一度だけ読み込み、二か所の余白が異なること、子の内部の同名クラスには直接適用されないことを確認します。ファイル欠落時は検査・ビルドともに失敗し、遅延画面では表示前に必要な CSS がそろうことを検証します。
 - 関連する [M32.4.1.1](../../../ROADMAP.md#m324-web-配信と通信) で [Tailwind の導入](../../../tooling/cli.md#m32-の-tailwind-css-の導入)を新規・既存サイトで確認します。再実行時の重複、既存ページの余白、別環境での固定版の復元、未登録ツールとチェックサム不一致の拒否を検証します。静的配信と CSR の遷移後の両方でスタイルが適用されること、クラス削除後に増分とクリーンな Release で CSS が一致すること、非利用時にツールを取得・起動しないことを確認します。

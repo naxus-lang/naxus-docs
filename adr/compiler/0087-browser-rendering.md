@@ -6,7 +6,7 @@ Status: Proposed
 
 ## M32 のアプリと画面の移行方針
 
-以下は [M32.1](../../ROADMAP.md#m321-アプリとモジュール)と [M32.6](../../ROADMAP.md#m326-web-の画面と公開情報)の計画です。M26 の開発 SDK の設定と試験結果は後述のとおりです。
+以下は [M32.1 のアプリとモジュール](../../ROADMAP.md#m321-アプリとモジュール)、[M32.3 の Desktop](../../ROADMAP.md#m323-デスクトップの統一)、[M32.4 の Web 配信](../../ROADMAP.md#m324-web-配信と通信)、[M32.6 の画面と公開情報](../../ROADMAP.md#m326-web-の画面と公開情報)の計画です。M26 の開発 SDK の設定と試験結果は後述のとおりです。
 
 - パッケージの種別は `application` と `module` の区別を維持し、[入口の宣言](../../tooling/package-manager.md#m32-のモジュール移行方針未実装)から判定します。`naxus.toml` の `type` と `entry` は廃止します。
 - アプリは Native とし、アプリの `target` は旧値を含めて廃止します。画面登録からブラウザ側の依存を検査し、必要な JS だけを Web のビルドで生成します。
@@ -24,7 +24,7 @@ M32.1.1 で決定した設計です。現行 SDK には未実装です。[入口
 |---|---|
 | Web 配信用の `WebServer` | `@Available(ApplicationKind.Web)` |
 | API の Controller を起動する `HttpServer` | `@Available(ApplicationKind.Api)` |
-| Desktop のウィンドウ起動用の型（名称は未決定） | `@Available(ApplicationKind.Desktop)` |
+| Desktop のウィンドウを開く `DesktopHost` | `@Available(ApplicationKind.Desktop)` |
 
 例えば CLI で `WebServer` を使うと、直接注入でもサービスを経由した注入でもコンパイルエラーになります。該当箇所と依存経路、必要な `@WebApplication` を示します。起動用の型の制約を共通の通信処理には広げません。CLI でも低水準の `Http.serve()` を使えます。
 
@@ -39,6 +39,18 @@ M32.1.1 で決定した設計です。現行 SDK には未実装です。[Web �
 3. Web の生成処理が[専用 CSS の適用範囲](../../language/templates.md#m32-の-web-コンポーネントの-css)を決めます。CSS の共有単位はコンポーネントの型です。インスタンスごとに状態を分けても、同じ CSS を重複して読み込みません。
 
 [Web 配信の M32.4.1.1](../../ROADMAP.md#m324-web-配信と通信) では、[Tailwind CSS を導入したアプリ](../../tooling/cli.md#m32-の-tailwind-css-の導入)に限り、コンパイラが静的 HTML、外部テンプレート、画面用の `.nx` と共有部品を特定し、ビルド時に [Tailwind 公式の単体実行ファイル](../../tooling/package-manager.md#m32-の公式ビルドツール)で CSS を生成します。遅延ルートの画面も含め、生成後の JS を再解析しません。生成した CSS は通常の Web 資産として扱います。[共通 UI IR](0088-common-ui-ir.md) に Tailwind 専用の処理は加えません。Desktop で使える CSS の範囲は [M32.3.3](../../ROADMAP.md#m323-デスクトップの統一) で別に検証します。
+
+### M32 の Web 配信と多言語化
+
+Web アプリのパッケージ直下にある [`public/`](../../packages/browser.md#m32-の静的ファイル配信) を自動配信します。静的ファイルのための起動 API や manifest の設定は追加しません。生成する CSS・JS と翻訳辞書はコンパイラと標準ライブラリが管理します。
+
+多言語化した画面の[言語別 URL](../../packages/router.md#m32-の言語別-url) はルーターが一つの画面登録から扱います。静的ファイルと API の URL は言語に応じて書き換えません。言語を明示した URL を優先し、SSR・ISR のキャッシュは言語ごとに分けます。
+
+### M32 の Desktop の起動
+
+`@DesktopApplication({ root: AppComponent })` で最初の画面を登録します。アプリが一つのイベントループを所有し、`App.run()` から [`DesktopHost.open()`](../../packages/desktop.md) でウィンドウを開きます。Web の入口 HTML は不要です。
+
+[構造体の初期化規則](../../language/syntax.md#m32-の構造体の初期化)により `WindowOptions` の各項目を省略できます。既定値の適用と寸法の整合性検査は `DesktopHost` が担当します。ウィンドウの設定は OS との接続層に渡します。画面の配置と寿命には[共通 UI IR](0088-common-ui-ir.md) を使い、[文書編集部品](../../issues/active/desktop/0005-document-composition.md)もアプリのイベントループに接続します。
 
 ### M32 の旧記法と診断
 

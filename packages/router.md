@@ -226,6 +226,28 @@ class AccountRoutes {}
 - リンクとプログラムからの遷移は合成後のパターンで検査します。例えば `SlugParams` が `slug: string` を持つ場合、`this.router.navigate("/articles/:slug", { slug: "intro" })` は `/articles/intro` に移動します。機能ごとにファイルを分けても呼び出しは同じです。
 - Guard はルートに登録します。`canMatch` は候補の選択、`canActivate` は入場、`canActivateChild` は子への入場、`canDeactivate` は離脱を判定します。`canMatch` が false なら次の候補を探します。遷移を取り消した場合は表示中の画面と確定済みの URL を維持します。
 
+### M32 の言語別 URL
+
+多言語化を有効にした Web アプリでは、言語の接頭辞をルーターが扱います。例えば次の画面を一度だけ登録します。
+
+```typescript
+@Routes({
+    pages: [{ path: "/articles", component: ArticlesComponent }]
+})
+class AppRoutes {}
+```
+
+| 要求 URL | 処理 |
+|---|---|
+| `/ja/articles`、`/en/articles` | URL で指定した言語を優先して同じ画面を表示する |
+| `/articles` | 表示言語を自動判定する |
+| `/logo.svg`、`/favicon.ico` | [公開ファイル](browser.md#m32-の静的ファイル配信)を全言語で共用する |
+| `/api/articles` | 画面の言語を URL に加えず API に送る |
+
+言語ごとに画像を変える場合は、通常の公開ファイルとして別のパスに置きます。`i18n/ja.json` や `i18n/en.json` は翻訳辞書の配置例です。辞書はビルド入力として扱い、ディレクトリ全体を公開しません。
+
+コンパイラと標準ライブラリは CSR・SSR・SSG・ISR で同じ版の辞書を使い、初期 HTML、Hydration、画面遷移後の言語を一致させます。SSR・ISR のキャッシュは言語別に分けます。多言語化の記法、辞書の指定・分割・取得方法は [M32.6.5](../issues/active/web/0015-realworld-localization.md) で決めます。
+
 ### 遅延読み込みと初期描画
 
 `lazy`、`render`、`revalidate` は親または子のルートに置きます。`@WebApplication`、`@Routes` の直下や個々のコンポーネントには指定しません。コンパイラが `component` と `children` の参照から読み込みに必要なコードを生成するため、利用者が `loadComponent` や `loadChildren` を別途定義する必要はありません。

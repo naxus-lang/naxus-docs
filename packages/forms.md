@@ -54,6 +54,48 @@ submit はブラウザの既定送信を止めます。変換中とグループ�
 - `valid`、`invalid`、`dirty`、`touched`、`disabled` が参照できます。ユーザーが変更した時に dirty、フォーカスを離れた時に touched になります。同期中の値の反映で dirty は立ちません。
 - `setValue(value)`、`reset()`、`disable()`、`enable()` を使えます。reset は宣言時の値に戻して dirty と touched を解除します。無効化した項目は検証対象から外れます。一つのコントロールには同時に一つの要素を接続します。各行で個別状態が必要な場合は行の子コンポーネントに宣言します。
 
+## M32 のフォーム検証とメッセージ
+
+入力中の検証と項目別のエラーは `FormControl` が管理します。コンポーネント側で標準メッセージを使うか、特定の違反に独自の文言を表示するかを選びます。以下は **暫定の記法** で、現行 SDK には未実装です。
+
+```typescript
+// registration-form.nx
+struct RegistrationForm {
+    @Min(3)
+    username: string;
+
+    @Email()
+    email: string;
+}
+
+// register-component.nx
+@Component({ selector: "app-register", templateUrl: "./register.html" })
+class RegisterComponent {
+    form: FormGroup<RegistrationForm> = new FormGroup<RegistrationForm>({
+        username: {
+            label: "ユーザー名",
+            messages: { min: "公開する名前は{min}文字以上で入力してください。" }
+        },
+        email: { label: "メールアドレス" }
+    });
+}
+```
+
+`[formGroup]="form"` を指定したフォームの中では、表示位置だけを指定します。
+
+```html
+<input formControlName="username" required>
+<small>{{ form.controls.username.errorMessage }}</small>
+<input formControlName="email" required>
+<small>{{ form.controls.email.errorMessage }}</small>
+```
+
+- `FormGroup` は入力型の `@Min`、`@Max`、`@Pattern`、`@Email` を各コントロールに適用します。HTML に同じ条件を重ねて書く必要はありません。フォームの `required` は空欄や未チェックを検査し、HTTP 入力の [`@Required()`](../language/syntax.md#m32-の構造体の初期化) はキーの有無を検査します。
+- `label` だけを指定したメール欄では表示言語の標準メッセージを使います。ユーザー名は文字数不足のときだけ `messages.min` を使い、`{min}` に `3` を入れます。既存の `error` が返す `minLength` もこの設定に対応します。
+- フォーカスを離れた後か送信操作の後に最初の違反を表示します。空欄では `required` が優先です。修正のたびに再評価し、表示する違反がなければ `errorMessage` は空文字です。
+
+フォームが有効な場合だけ保存処理を呼びます。HTTP クライアントでは送信時に API の値検証を繰り返しません。API は受け取った入力を独立して検証します。
+
 ## Store との接続
 
 コンポーネントで `Store<ProfileState>` を注入し、form に `[storeForm]="ProfileState.editForm"` を加えます。[State の実例](https://github.com/naxus-lang/naxus/blob/main/compiler/examples/forms/features/profile/profile-state.nx) では `@Selector() editForm(): Profile` と `@Action(Profile) edit(value: Profile): void` を対にします。名前の文字列パスや App への登録は不要です。

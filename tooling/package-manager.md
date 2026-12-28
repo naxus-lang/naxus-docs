@@ -109,6 +109,8 @@ src = "."
 
 アプリの `target` は `native` と `js` の両方を廃止します。Web の画面に必要な JS は[通常のビルド](cli.md#m32-の開発とビルド)で生成します。画面のない計算例の JS 生成はコンパイラの内部試験で検証します。
 
+Web の[静的ファイル](../packages/browser.md#m32-の静的ファイル配信)は、入口が `src/main.nx` でもアプリのパッケージ直下の `public/` に置きます。例えばワークスペースの `apps/client` なら `apps/client/public/` です。配信ディレクトリを登録する `[web]` 設定は設けません。Desktop の[ウィンドウ設定](../packages/desktop.md#windowoptions)は `App.run()` から `DesktopHost.open()` に渡します。
+
 ### M32 の公開範囲と import
 
 公式・一般のモジュールに同じ規則を適用します。`@Module` の設定は `path` と `exports` に限ります。公開範囲は `exports` を書く場所で決まります。

@@ -31,6 +31,32 @@ HTML に対応する ID を置き、ブラウザから生成物を直接読み�
 
 [外部テンプレート](../language/templates.md)のイベント式は、引数を含めてコンパイル時に検査します。
 
+## M32 の静的ファイル配信
+
+[M32.1.1 で決定した設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-配信と多言語化)です。現行 SDK には未実装です。既存の HTML と CSS を配信するだけなら、`main.nx` で Web アプリを宣言して待受を開始します。import は省略しています。
+
+```typescript
+@WebApplication()
+class App {
+    constructor(private web: WebServer) {}
+
+    run() { return this.web.listen(8080); }
+}
+```
+
+`WebServer` はアプリのパッケージ直下に `public/` があるとき、その中のファイルを相対パスに対応する URL で配信します。`main.nx` でのディレクトリ登録や `naxus.toml` の `[web]` 設定は不要です。静的配信だけなら画面を登録せず、ブラウザ用 JS の生成、SSR、API、DB も不要です。
+
+| パッケージ内のファイル | 公開 URL |
+|---|---|
+| `public/index.html` | `/` |
+| `public/css/site.css` | `/css/site.css` |
+| `public/logo.svg` | `/logo.svg` |
+| `public/images/ja/banner.png` | `/images/ja/banner.png` |
+
+[コンポーネントを表示する Web アプリ](#m32-の-web-画面の配置)でも同じ仕組みで画像などを配信できます。パッケージ直下の `index.html` は外枠を配置するための入力です。`public/index.html` はそのまま配信するファイルです。生成した CSS と JS はコンパイラが管理するので、`public/` へコピーする必要はありません。
+
+[言語別の画面](router.md#m32-の言語別-url)、公開ファイル、生成物が使う URL の競合はコンパイラと標準ライブラリが検査します。競合時の優先規則は未決定です。
+
 ## M32 の Web 画面の配置
 
 [M32.1.1 で決定した設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-画面の配置と-css)です。現行 SDK では未実装です。[ルートの登録例](router.md#画面の登録と分割)の外枠を入口 HTML の二か所に配置します。import は省略しています。
