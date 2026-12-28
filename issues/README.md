@@ -74,6 +74,8 @@
 | [WEB-0023](active/web/0023-realworld-maintenance.md) | High | Confirmed | 冪等性記録と期限切れセッションの定期処理が Python 起動に依存する | M32.5.2・M27.4・M27.13 |
 | [WEB-0024](active/web/0024-realworld-parity.md) | High | Confirmed | 統合試験の対象に認証・配信の代替処理が含まれている | M32.8.3・M27.11・M27.12 |
 | [WEB-0025](active/web/0025-realworld-operations.md) | High | Deferred | 配備・起動監視・切り戻しを Naxus の成果物で再現できていない | M32.8.5・M27.13 |
+| [WEB-0026](active/web/0026-nested-outlets.md) | High | Confirmed | 親画面を維持したまま子ルートを切り替えられない | M32.2.2・M32.4.2・M32.6.1・M32.6.4 |
+| [WEB-0027](active/web/0027-router-link-updates.md) | Medium | Confirmed | 引数付きリンクが変わらない更新でも全ルートを再照合する | M32.1.3・M32.8.1・M32.8.4 |
 <!-- active:end -->
 
 ## 登録

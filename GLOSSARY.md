@@ -395,9 +395,25 @@ Store に保持した状態から画面などで使う値を導出する処理�
 
 [デスクトップの設計](adr/compiler/0088-common-ui-ir.md#phase-5-os-別の接続を分離して複数-os-へ展開する)で、ウィンドウ、入力・IME、フォント、描画面などの OS 固有の処理を引き受ける部分です。共通の UI 処理と OS の間でイベントや位置情報を変換し、取得した OS 資源を管理します。
 
+## CSR（Client-Side Rendering）
+
+ブラウザで画面を生成する方式です。[M32 のルート設計](packages/router.md#m32-のルート設計)で初期描画の既定とします。
+
 ## SSR（Server-Side Rendering）
 
 サーバー側で画面の HTML を生成してブラウザに送る方式です。
+
+## SSG（Static Site Generation）
+
+ビルド時に公開 URL ごとの HTML を生成しておき、要求時に配信する方式です。
+
+## ISR（Incremental Static Regeneration）
+
+生成済みの公開ページを配信しながら、期限や失効条件に応じてページ単位で再生成する方式です。
+
+## 遅延読み込み（lazy）
+
+必要になった時点でコードを読み込むことです。[M32 のルート設定](packages/router.md#遅延読み込みと初期描画)では、ブラウザ用 JS の読み込み時期を初期 HTML の生成方式と分けて扱います。
 
 ## Hydration（ハイドレーション）
 

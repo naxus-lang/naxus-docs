@@ -1,5 +1,7 @@
 # ブラウザのルーティング
 
+現行 SDK の使い方を先に示します。`children`、`lazy`、描画方式の継承については、後半の [M32 のルート設計](#m32-のルート設計)を参照してください。
+
 M26.2.8 の Naxus 製開発 SDK で `target = "js"` のアプリに使えます。[動作例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/browser-routing)で `naxus dev` を実行し、表示された URL に `articles/45?from=home` を加えて開くと記事番号と参照元が表示されます。
 
 ## ルートと画面
@@ -157,3 +159,102 @@ onInit(): void {
 [スコープ指定のない State](store.md) はアプリで共有し、[画面スコープ](../compiler/dependency-injection.md#ブラウザの画面スコープ)は再生成します。[フォーム](forms.md)の保存は Store の有無で同じ `(submit)="save($event)"` を使えます。離脱時に保存や dispatch を追加しません。再接続時に残るのは存続する State の確定値です。dirty、touched、IME 変換中の文字列は引き継ぎません。ページ全体の再読み込みではアプリのメモリ上の状態も初期化されます。
 
 [開発サーバー](../tooling/cli.md#ブラウザ開発サーバー)では `index.html` のスクリプトを `src="/out/debug/main.mjs"` と指定します。`/out` と `/__naxus` は配信用に予約されています。別の HTTP サーバーに配置する場合も、深い URL への画面要求に入口の HTML を返す設定が必要です。
+
+## M32 のルート設計
+
+以下は [M32.1.1](../ROADMAP.md#m321-アプリとモジュール) の設計です。上記の開発 SDK では未実装です。例は記法案で、ファイルごとの import は省略しています。
+
+### 画面の登録と分割
+
+`main.nx` の `@WebApplication` で `root` と `routes` を一度だけ登録します。単画面なら `root` だけでも使えます。既存の静的ファイルを配信するだけなら、どちらも不要です。
+
+```typescript
+// main.nx
+@WebApplication({ root: AppComponent, routes: AppRoutes })
+class App {
+    constructor(private web: WebServer) {}
+    run() { return this.web.listen(8080); }
+}
+
+// app-routes.nx
+@Routes({
+    pages: [
+        { path: "/", component: HomeComponent, render: RenderMode.Static },
+        {
+            path: "/articles",
+            render: RenderMode.Server,
+            revalidate: 60,
+            children: ArticleRoutes
+        },
+        { path: "", children: AccountRoutes }
+    ]
+})
+class AppRoutes {}
+
+// article-routes.nx
+@Routes({
+    pages: [
+        { path: "", component: ArticleListComponent, lazy: false },
+        { path: "latest", component: LatestComponent, revalidate: 0 },
+        { path: "drafts", component: DraftsComponent, render: RenderMode.Client, lazy: true },
+        { path: ":slug", component: ArticleComponent, params: SlugParams }
+    ]
+})
+class ArticleRoutes {}
+
+// account-routes.nx
+@Routes({
+    pages: [
+        { path: "login", component: LoginComponent },
+        {
+            path: "settings",
+            component: SettingsLayout,
+            canActivateChild: [SettingsGuard],
+            children: [
+                { path: "", component: ProfileComponent },
+                { path: "security", component: SecurityComponent }
+            ]
+        }
+    ]
+})
+class AccountRoutes {}
+```
+
+- `pages` にパスと画面を直接記述します。画面ごとのキーや `@Route` クラス、未一致・権限エラー専用の画面登録は不要です。
+- `children` には配列または別ファイルのルート表を指定します。分割用の `groups` は設けません。子は親からの相対パスです。`path: ""` は URL の区間を増やしません。例のログインは `/login`、記事一覧は `/articles` です。
+- `AppComponent` と子を表示する `SettingsLayout` はそれぞれ固定位置に空の `<router-outlet></router-outlet>` を一つ置きます。`component` のない親は外枠を作りません。`/settings` から `/settings/security` へ移るときは設定メニューを残して本文だけを切り替えます。名前付きの表示先は保留です。
+- リンクとプログラムからの遷移は合成後のパターンで検査します。例えば `SlugParams` が `slug: string` を持つ場合、`this.router.navigate("/articles/:slug", { slug: "intro" })` は `/articles/intro` に移動します。機能ごとにファイルを分けても呼び出しは同じです。
+- Guard はルートに登録します。`canMatch` は候補の選択、`canActivate` は入場、`canActivateChild` は子への入場、`canDeactivate` は離脱を判定します。`canMatch` が false なら次の候補を探します。遷移を取り消した場合は表示中の画面と確定済みの URL を維持します。
+
+### 遅延読み込みと初期描画
+
+`lazy`、`render`、`revalidate` は親または子のルートに置きます。`@WebApplication`、`@Routes` の直下や個々のコンポーネントには指定しません。コンパイラが `component` と `children` の参照から読み込みに必要なコードを生成するため、利用者が `loadComponent` や `loadChildren` を別途定義する必要はありません。
+
+| ルートの指定 | ブラウザ用 JS を読み込む時期 |
+|---|---|
+| 省略または `lazy: true`（既定） | そのルートが必要になったとき。深い URL を直接開いた場合は初回に必要な親と子を読み込みます。 |
+| `lazy: false` | 親と一緒に読み込みます。最上位の場合はアプリの初回読み込みに含めます。 |
+
+例の `ArticleListComponent` は `lazy: false` なので、親ルート `/articles` と一緒に読み込みます。親は既定の `true` なので、ホームを開いただけでは一覧を読み込みません。逆に親を `false` にしても、子の指定を省略した場合は `true` です。ファイルの分割数は固定しません。操作のない静的ページに JS は不要です。
+
+初期 HTML の作り方は、対象ルートから親を順にたどり、最も近い `render` で決めます。指定がなければ `RenderMode.Client`（CSR）です。外枠を含む一つの URL に対して決まり、子画面には例外だけを指定します。
+
+| 上の例の URL | 初期描画 | 適用した指定 |
+|---|---|---|
+| `/` | SSG | `RenderMode.Static` でビルド時に生成 |
+| `/articles`、`/articles/intro` | ISR | 親の `RenderMode.Server` と `revalidate: 60` を継承 |
+| `/articles/latest` | 要求ごとの SSR | 親の Server を継承し、`revalidate: 0` で再生成間隔を解除 |
+| `/articles/drafts` | CSR | 子の `RenderMode.Client` を優先 |
+| `/login`、`/settings`、`/settings/security` | CSR | 親にも子にも指定なし |
+
+Server で有効な `revalidate` が正の秒数なら公開ページを再生成します。継承値も指定もない場合と明示した 0 は要求ごとの SSR です。Client または Static に切り替えた経路には親の再生成間隔を適用しません。`lazy` は描画方式や API 呼び出しの時期を決めません。
+
+### 公開データと本人用データ
+
+記事本文と閲覧者のお気に入り状態が同じ画面にある場合は、次の順で扱います。
+
+1. Web サーバーは許可された公開 GET で記事本文を取得します。API へ閲覧者の Cookie や認証ヘッダーを転送しません。初期 HTML、復元データ、共有キャッシュには公開情報だけを含めます。
+2. ブラウザは Hydration で本文と取得済みデータを再利用します。セッションを確認して API から本人のお気に入り状態を取得し、該当箇所を更新します。
+3. 本人の下書きなど、表示に認証が必要な画面は親または個別ルートで Client を指定します。`revalidate: 0` でも SSR は公開 GET に限ります。認可は API が行います。
+
+同じコンポーネント内で初期描画用の取得とブラウザ再開後の取得をどう区別するかは[実装前の検討事項](../adr/compiler/0087-browser-rendering.md#m32-の初期描画と再開)です。

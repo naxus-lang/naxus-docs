@@ -525,14 +525,14 @@ M31.11 で macOS のウィンドウを開き、M31.17 で都市検索、M31.19 �
 M32.1.1 では次の三点を設計します。新しい構文や公開 API は選択肢と移行例を提示し、合意後に実装します。
 
 1. **入口と公開範囲**　`main.nx` を読んで Web、API、Desktop、CLI の種類と構成が分かるようにします。モジュールの公開名と内部ファイルを分け、`[target.js]` の廃止後も実行先に応じた依存の検査と Native の外部リンク指定を維持する方法を決めます。JS 単独出力はコンパイラの機能として残します。
-2. **画面とルート**　入口から機能ごとのルート群を参照します。**既定は CSR、SSR・SSG・ISR も標準搭載**します。個別ルート、親グループ、アプリ全体の順で指定を探す案を検討します。M32.8.1 で 300 画面を超える例を使い、初回に読み込む JS、遅延読み込み、変更時の再ビルド範囲を記録します。初回 HTML の作り方と表示後の操作を分け、部品ごとの実行先指定は求めません。
+2. **画面とルート**　[ルート設計](packages/router.md#m32-のルート設計)に沿って `children` で機能別に分割します。親子のルートに `render` と `revalidate` を置き、子は描画条件を継承します。既定は CSR で、SSR・SSG・ISR も標準で提供します。ブラウザ用 JS の読み込みは各ルートで `lazy: true` が既定です。部品ごとの実行先指定は求めません。
 3. **移行と回帰**　旧 Native には設定の削除、旧 JS には画面登録か単独出力への移行を案内します。旧例、ワークスペース、CLI・SDK、増分ビルド、開発時更新とデバッグで、診断位置と生成物を照合する例を決めます。
 
 | 工程 | 前提 | 担当と完了条件 | 課題 |
 |---|---|---|---|
 | M32.1.1 アプリの入口と移行設計 | M27.2 の記録 | 上記三点について、静的サイト・対話画面・API・Desktop と共有モジュールの最小例を比較し、未決定の仕様と移行診断を確定します。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md) |
 | M32.1.2 公開名と依存解決 | M32.1.1 | 公式・一般モジュールの公開名を同じ規則で解決します。内部ファイルの移動で利用側が壊れず、通常・開発用とも非公開名、直接参照、循環、アプリ間の import を拒否することをワークスペースと配布版で確認します。 | [PACKAGES-0004](issues/active/packages/0004-public-api.md)、[COMPILER-0005](issues/active/compiler/0005-package-exports.md) |
-| M32.1.3 Native ビルドからの JS 生成 | M32.1.2 | モジュールの実装選択を移行し、同一アプリで Native とブラウザの依存・診断・増分を分け、画面の削除後に古い JS を残しません。旧設定の拒否、JS 単独出力、サーバー専用処理・秘密の混入防止、開発時更新と位置情報を確認します。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md) |
+| M32.1.3 Native ビルドからの JS 生成 | M32.1.2 | モジュールの実装選択を移行し、同一アプリで Native とブラウザの依存・診断・増分を分け、画面の削除後に古い JS を残しません。旧設定の拒否、JS 単独出力、サーバー専用処理・秘密の混入防止、開発時更新と位置情報を確認します。引数が変わらないリンクの再照合を省き、引数変更と経路の競合を検査します。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md)、[WEB-0027](issues/active/web/0027-router-link-updates.md) |
 
 ### M32.2 共通 UI IR と開発環境
 
@@ -541,7 +541,7 @@ M26.5.2 の検査結果を使う [M31.1.1 の都市検索](#m311-から-m317-ま
 | 工程 | 完了条件 | 課題 |
 |---|---|---|
 | M32.2.1 部品の識別と寿命 | 共通 UI IR で部品の定義と実体の識別に必要な情報を分けます。配置ごとの入出力、分岐の対応、反復キー式を共通の検査結果から CSR 生成器へ渡します。左右に同じ検索部品を置き、入れ子・条件分岐・キー付き反復で配置を区別します。片方を再生成し、同じ要求先から新旧の応答が逆順に届いても、古い結果がどちらにも反映されないことを確認します。並べ替え後の選択・フォーカス・購読の維持も CSR で検証し、[操作列と期待値](adr/compiler/0088-common-ui-ir.md#m3221-の共通試験)を共有します。 | [DESKTOP-0004](issues/active/desktop/0004-component-instances.md)、[WEB-0011](issues/active/web/0011-realworld-native-ssr.md)、[WEB-0012](issues/active/web/0012-realworld-hydration.md) |
-| M32.2.2 検査と出力の分離 | 要素の役割ごとに各生成器の対応を照合し、未対応なら元の HTML 位置で診断します。正常・不正の両方で CLI とエディターの診断を比較し、診断時の生成呼び出し数と応答時間を測ります。出力が必要な検査は理由と費用を記録します。 | [COMPILER-0002](issues/active/compiler/0002-ui-roles.md)・[COMPILER-0011](issues/active/compiler/0011-editor-ssr.md) |
+| M32.2.2 検査と出力の分離 | 要素の役割ごとに各生成器の対応を照合し、未対応なら元の HTML 位置で診断します。正常・不正の両方で CLI とエディターの診断を比較し、診断時の生成呼び出し数と応答時間を測ります。出力が必要な検査は理由と費用を記録します。親子ルートの表示位置と DI を外枠ごとに検査します。 | [COMPILER-0002](issues/active/compiler/0002-ui-roles.md)・[COMPILER-0011](issues/active/compiler/0011-editor-ssr.md)、[WEB-0026](issues/active/web/0026-nested-outlets.md) |
 | M32.2.3 LSP の入口と診断の世代 | 複数ルートの登録順を反転し、入口のない文書に別のアプリの定義や補完が混入しないことを確かめます。診断の配信を遅らせ、編集・閉じる・再度開く操作後にも最新の本文と診断・消去が一致することを確認します。 | [TOOLING-0001](issues/active/tooling/0001-lsp-workspace.md)、[TOOLING-0002](issues/active/tooling/0002-lsp-diagnostic-version.md) |
 
 M32.2.1 の操作列を Desktop は M32.3.1、初期 HTML と Hydration は M32.6.1 と M32.6.4 で実行します。M32.2.2 の検査を各生成器の変更ごとに回し、共通部分は同じ版で Web と Desktop の Debug・Release を照合します。比較するのは表示内容、入力、通知順、破棄後の配送数です。DOM や OS の部品は各実行環境で管理します。Web の CSS はブラウザが処理し、静的配信と API は Desktop の完成を待ちません。
@@ -597,7 +597,7 @@ M31.20 で基準値を取り、M32.3.5 の統一後に同じ端末と入力列�
 |---|---|---|---|
 | M32.4.1 静的サイトと API の単独起動 | M32.1.1 の合意、M27.3 の記録 | 同期・非同期の経路で応答とストリームの規則を照合し、HTTP SDK で待受先を起動時に設定できるようにします。Web は HTML・CSS だけで動き、JS ビルド・SSR・API・DB を必要としません。GET・HEAD、MIME、404、公開範囲外の拒否を検証します。API は別ポートで単独の要求に応答します。 | [WEB-0008](issues/active/web/0008-native-origin.md)、[PACKAGES-0006](issues/active/packages/0006-http-boundary.md) |
 | M32.4.1.1 Tailwind CSS 対応 | M32.4.1、CSR の検証には M32.1.3 | Web アプリごとに任意で有効化し、通常のビルドで必要な CSS を生成・配置します。静的 HTML は JS 無効でも、CSR は画面遷移後も、余白・色・画面幅による切替・フォーカス時の表示が指定どおりになることを確認します。 | Web の追加機能 |
-| M32.4.2 RealWorld の Web アプリ移行 | M32.1.3・M32.4.1 | `apps/client` を Native に移し、同じプロジェクトの画面から生成した JS と CSS・画像を配置します。SPA の対象画面だけに HTML を返し、欠落資産や未知の API は除外します。4 メンバーのまま両アプリを個別にビルドします。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md)、[WEB-0008](issues/active/web/0008-native-origin.md)、[TOOLING-0004](issues/active/tooling/0004-realworld-artifacts.md) |
+| M32.4.2 RealWorld の Web アプリ移行 | M32.1.3・M32.4.1 | `apps/client` を Native に移し、同じプロジェクトの画面から生成した JS と CSS・画像を配置します。SPA の対象画面だけに HTML を返し、欠落資産や未知の API は除外します。4 メンバーのまま両アプリを個別にビルドします。子ルート間の遷移で親を維持し、Guard 取消時の状態を確認します。 | [TOOLING-0006](issues/active/tooling/0006-application-targets.md)、[WEB-0008](issues/active/web/0008-native-origin.md)、[TOOLING-0004](issues/active/tooling/0004-realworld-artifacts.md)、[WEB-0026](issues/active/web/0026-nested-outlets.md) |
 | M32.4.3 分離構成の接続 | M32.4.2 | ポートを起動時に指定し、ソースの書き換えや中継スクリプトなしに Naxus がパスを振り分け、同一オリジンで静的資産と既存の公開 GET を返します。Web・API を片方ずつ停止・再起動し、API 停止中も静的配信、Web 停止中も API への直接要求が成立することを確認します。 | [WEB-0008](issues/active/web/0008-native-origin.md) |
 | M32.4.4 外向き通信と暗号 | M32.4.3 | SDK で Web から設定済み API への公開 GET と、API から固定認証先への HTTPS を検証します。期限・取消、既存暗号ライブラリによる署名、鍵・バイト列の寿命と異常系を確認します。 | [PACKAGES-0008](issues/active/packages/0008-native-https-client.md)、[PACKAGES-0009](issues/active/packages/0009-identity-crypto.md) |
 
@@ -614,12 +614,14 @@ CSS は通常の Web 資産として扱い、共通 UI IR に Tailwind 専用の
 
 ### M32.6 Web の画面と公開情報
 
+M32.6.1 と M32.6.4 の実装に先立ち、[初期描画と再開](adr/compiler/0087-browser-rendering.md#m32-の初期描画と再開)の境界を決めます。同じ画面で公開記事と本人用データを取得する例を使い、サーバーで実行できる処理の検査、取得済みデータの再利用、ブラウザで本人用の取得を開始する時点を確認します。
+
 | 工程 | 前提 | 担当と完了条件 | 課題 |
 |---|---|---|---|
-| M32.6.1 Native SSR | M32.2.1、M32.4.4 の公開 GET | 共通 UI IR の分岐・反復・同型の子・入れ子・子入力から初期 HTML を生成します。要求ごとに Store と DI を分離し、Cookie・認証ヘッダーを転送せず公開 GET を使います。JS 無効時の本文、同時要求、取消、API 停止と復旧を確認し、非公開画面は CSR を維持します。 | [WEB-0011](issues/active/web/0011-realworld-native-ssr.md) |
+| M32.6.1 Native SSR | M32.2.1、M32.4.4 の公開 GET | 共通 UI IR の分岐・反復・同型の子・入れ子・子入力から初期 HTML を生成します。要求ごとに Store と DI を分離し、Cookie・認証ヘッダーを転送せず公開 GET を使います。JS 無効時の本文、同時要求、取消、API 停止と復旧を確認し、非公開画面は CSR を維持します。深い URL でも CSR と同じ外枠と子画面を選択します。 | [WEB-0011](issues/active/web/0011-realworld-native-ssr.md)、[WEB-0026](issues/active/web/0026-nested-outlets.md) |
 | M32.6.2 SSG | M32.6.1 の HTML 生成 | ビルド時に公開 URL ごとの HTML を生成します。固定 URL とパラメーター付き URL、重複・欠落、削除後の古いファイルを検査します。配信時は API を停止しても本文が読め、操作のないページに JS を要求しません。 | 標準機能の検証 |
 | M32.6.3 ISR | M32.6.1 の HTML 生成と公開 GET | 公開ページ単位で再生成し、同時要求による重複生成、言語・版・利用者の混在を防ぎます。期限・明示失効、障害と復旧、削除・非公開化後の配信停止を検査します。個人別の内容を共有キャッシュに保存しません。 | 標準機能の検証 |
-| M32.6.4 Hydration と画面操作 | M32.6.1、本人表示は M32.5.1 | 初期 DOM とデータを再利用し、公開 GET の重複を防ぎます。同型の入力欄の先行入力、フォーカス、別世代からの復旧、履歴復帰、破棄後の通知停止を確認します。IME 中断後の入力、親子の無効化と再接続、タグ編集を個別に試験します。 | [WEB-0012](issues/active/web/0012-realworld-hydration.md)、[WEB-0013](issues/active/web/0013-browser-lifecycle.md)、[WEB-0014](issues/active/web/0014-realworld-tag-input.md)、[WEB-0001](issues/active/web/0001-ime-reset.md)、[WEB-0002](issues/active/web/0002-group-disable.md)、[PACKAGES-0007](issues/active/packages/0007-browser-http-runtime.md) |
+| M32.6.4 Hydration と画面操作 | M32.6.1、本人表示は M32.5.1 | 初期 DOM とデータを再利用し、公開 GET の重複を防ぎます。同型の入力欄の先行入力、フォーカス、別世代からの復旧、履歴復帰、破棄後の通知停止を確認します。IME 中断後の入力、親子の無効化と再接続、タグ編集を個別に試験します。親子ルートの初期 DOM を再利用し、入力の誤接続を検査します。 | [WEB-0012](issues/active/web/0012-realworld-hydration.md)、[WEB-0013](issues/active/web/0013-browser-lifecycle.md)、[WEB-0014](issues/active/web/0014-realworld-tag-input.md)、[WEB-0001](issues/active/web/0001-ime-reset.md)、[WEB-0002](issues/active/web/0002-group-disable.md)、[PACKAGES-0007](issues/active/packages/0007-browser-http-runtime.md)、[WEB-0026](issues/active/web/0026-nested-outlets.md) |
 | M32.6.5 英日対応 | M32.4.3、M32.6.1・M32.6.4 | Web とブラウザで辞書・言語選択を揃え、英日それぞれ公開 11・非公開 6 の URL 例で初期表示、再開、遷移と認証復帰を照合します。 | [WEB-0015](issues/active/web/0015-realworld-localization.md) |
 | M32.6.6 本文と公開情報 | M32.6.5 | Web は公開 API を使い、メタ情報、robots、XML、OG 画像を返します。ブラウザと Markdown の表示を揃え、同意・撤回と送信範囲を検査します。外部解析・広告の有効化は別途判断します。 | [WEB-0016](issues/active/web/0016-realworld-markdown.md)、[WEB-0017](issues/active/web/0017-realworld-discovery.md)、[WEB-0018](issues/active/web/0018-realworld-og-image.md)、[WEB-0019](issues/active/web/0019-realworld-consent.md)、[PACKAGES-0007](issues/active/packages/0007-browser-http-runtime.md) |
 
@@ -643,10 +645,10 @@ M32.6.1〜4 では [M32.4.1.1](#m324-web-配信と通信) の例で SSR・SSG・
 
 | 工程 | 前提 | 担当と完了条件 | 課題 |
 |---|---|---|---|
-| M32.8.1 個別ビルドと資産配置 | M32.5.2、M32.6.2〜3、M32.6.6 | SDK を識別し、空の作業先と増分で Web と API を個別に生成します。Web の実行ファイル、生成 HTML、辞書、生成 JS、CSS を含む公開資産の版を揃え、SSG・ISR の操作付き画面でも Hydration を照合します。Tailwind CSS 有効時も配信先で CSS を再生成せずに表示できることを確認します。API 単独では画面をビルドしません。生成 JS の再解析・書き換えや手書き処理の挿入をなくし、機能別の遅延読み込みと共有モジュール変更時の再ビルド範囲を確認します。 | [TOOLING-0004](issues/active/tooling/0004-realworld-artifacts.md)、[SDK の識別](development/testing.md#web-の試験前に-sdk-を識別する)、[PACKAGES-0004](issues/active/packages/0004-public-api.md)、[COMPILER-0005](issues/active/compiler/0005-package-exports.md) |
+| M32.8.1 個別ビルドと資産配置 | M32.5.2、M32.6.2〜3、M32.6.6 | SDK を識別し、空の作業先と増分で Web と API を個別に生成します。Web の実行ファイル、生成 HTML、辞書、生成 JS、CSS を含む公開資産の版を揃え、SSG・ISR の操作付き画面でも Hydration を照合します。Tailwind CSS 有効時も配信先で CSS を再生成せずに表示できることを確認します。API 単独では画面をビルドしません。生成 JS の再解析・書き換えや手書き処理の挿入をなくし、300 画面超で `lazy` の省略と true が同じ動作になり、false で親と一緒に読み込むことを確認します。直接アクセス時と遷移時の取得 JS、リンク生成、共有モジュール変更時の再ビルド範囲を記録します。 | [TOOLING-0004](issues/active/tooling/0004-realworld-artifacts.md)、[SDK の識別](development/testing.md#web-の試験前に-sdk-を識別する)、[PACKAGES-0004](issues/active/packages/0004-public-api.md)、[COMPILER-0005](issues/active/compiler/0005-package-exports.md)、[WEB-0027](issues/active/web/0027-router-link-updates.md) |
 | M32.8.2 配布先の検証 | M32.8.1 | Linux amd64 で Web と API を個別に起動・停止・再起動し、各プロセスの動的リンク、同梱物、要求時の子プロセスと生成元を照合します。認証、DB、SSR、英日 OG 画像の動作を確認し、実行・ビルド・試験用の依存とライセンスを区別し、macOS の結果と分けます。 | [TOOLING-0005](issues/active/tooling/0005-linux-native-sdk.md)、[COMMON-0003](issues/active/common/0003-distribution-inventory.md)、[WEB-0018](issues/active/web/0018-realworld-og-image.md) |
 | M32.8.3 統合・障害復旧 | M32.8.2 | Web と API を別プロセスで起動し、直接要求と同一オリジン経由の両方を確認します。移植元 1,232 宣言に対する対応表を更新し、未対応のタグ 6 件・ログ 36 件と未検証の例外 14 件・ID 6 件を追跡します。差異の合意、権限違反、競合、切断・応答喪失、再接続後の画面・API・DB の一致を確認します。 | [WEB-0024](issues/active/web/0024-realworld-parity.md) |
-| M32.8.4 同条件の性能比較 | M32.8.3 | 機能の同等性と実行経路を確認後、同じデータ、認証、配信、資源でビルド、転送量、初期表示、SSR、操作、API を比較します。SSR の要求ごとの描画、API 応答、お気に入り操作から表示までを個別に測ります。SSG の配信や ISR のキャッシュ命中・再生成は別集計にします。CPU・メモリは Web・API 別と合計を記録します。[測定結果の扱い](development/benchmarks.md#実行構成と測定結果の扱い)に従い、旧構成と M26 の回帰検査を分け、複数回の中央値・p95・失敗数で各課題を再判定します。 | [WEB-0005](issues/active/web/0005-realworld-ssr.md)、[WEB-0006](issues/active/web/0006-realworld-api.md)、[WEB-0007](issues/active/web/0007-realworld-favorite.md) |
+| M32.8.4 同条件の性能比較 | M32.8.3 | 機能の同等性と実行経路を確認後、同じデータ、認証、配信、資源でビルド、転送量、初期表示、SSR、操作、API を比較します。SSR の要求ごとの描画、API 応答、お気に入り操作から表示までを個別に測ります。SSG の配信や ISR のキャッシュ命中・再生成は別集計にします。CPU・メモリは Web・API 別と合計を記録します。[測定結果の扱い](development/benchmarks.md#実行構成と測定結果の扱い)に従い、旧構成と M26 の回帰検査を分け、複数回の中央値・p95・失敗数で各課題を再判定します。引数付きリンクの再照合回数と DOM 更新時間も比較します。 | [WEB-0005](issues/active/web/0005-realworld-ssr.md)、[WEB-0006](issues/active/web/0006-realworld-api.md)、[WEB-0007](issues/active/web/0007-realworld-favorite.md)、[WEB-0027](issues/active/web/0027-router-link-updates.md) |
 | M32.8.5 運用と切り戻し（保留） | [TOOLING-0005](issues/active/tooling/0005-linux-native-sdk.md)・[WEB-0024](issues/active/web/0024-realworld-parity.md) の完了と M32.8.4 の再判定 | Web・API 別の CI、プレビュー、経路の振り分け、DB 移行、準備・生存判定、監視を確認します。片側だけを更新した版の組み合わせと切り戻しをローカルで検証します。Terraform、GCP 配信や外部ワークフローは別途承認を得て行い、実環境で未確認の項目を明記します。 | [WEB-0025](issues/active/web/0025-realworld-operations.md) |
 
 **完了判定**　共通 UI は M32.2 の操作列を M32.3 と M32.6 で照合します。Desktop の旧経路撤去、各性能課題、RealWorld の統合・運用はそれぞれ証拠を残します。M32.7 の該当試験は各成果物の判定に含めます。保留中の運用が残る間は M32 全体を完了にしません。
