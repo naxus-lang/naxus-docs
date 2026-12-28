@@ -33,6 +33,52 @@ class GitHubIssues(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "本人レビュー"):
             check_github([], {15})
 
+    def design_issue(self, bug=False):
+        review = "| 本人レビュー | 方法待ち |\n| 解決方法 | 待ち 判定の責務と検証方法 |"
+        fields = ("| 種別 | バグ |\n| 原因区分 | アーキテクチャ由来 |\n| 判定根拠 | 重複 |"
+                  if bug else "| 種別 | アーキテクチャ |")
+        return dict(self.report, body=f"Summary\n\n## 詳細\n{fields}\n{review}\n"
+                    "| 状態 | Open |\n| 重要度 | High |\n| 関連工程 | M32 |",
+                    labels=[{"name": label} for label in
+                            ("bug" if bug else "architecture", "priority: high", "review: solution")])
+
+    def test_design_solution_queue(self):
+        for bug in (False, True):
+            issue = self.design_issue(bug)
+            self.assertEqual(check_github([issue]), {15})
+            for state in ("In Progress", "Verifying", "Resolved", "Rejected", "Duplicate"):
+                with self.assertRaisesRegex(ValueError, "解決方法"):
+                    check_github([dict(issue, body=issue["body"].replace("Open", state))])
+            decision = "アーキテクチャ由来" if bug else "設計確認"
+            issue["body"] = issue["body"].replace("方法待ち", f"2026-12-28 {decision} 重複を確認").replace(
+                "待ち 判定の責務と検証方法", "2026-12-28 決定 共通部に集約し依存方向を検査")
+            with self.assertRaisesRegex(ValueError, "ラベル"):
+                check_github([issue])
+            issue["labels"][-1]["name"] = "review: agreed"
+            self.assertEqual(check_github([issue]), {15})
+
+    def test_design_review_cannot_be_skipped(self):
+        for bug in (False, True):
+            issue = self.design_issue(bug)
+            issue["body"] = issue["body"].replace("方法待ち", "").replace("待ち 判定の責務と検証方法", "")
+            issue["labels"].pop()
+            with self.assertRaisesRegex(ValueError, "本人レビュー"):
+                check_github([issue], archived={15})
+            issue["state"] = "closed"
+            issue["body"] = issue["body"].replace("Open", "Resolved") + (
+                "\n| 終了日 | 2026-12-28 |\n| 終了根拠 | 検証 |" + ("\n| 設計検証 | 検証 |" if bug else ""))
+            with self.assertRaisesRegex(ValueError, "本人レビュー"):
+                check_github([issue])
+            self.assertEqual(check_github([issue], archived={15}), {15})
+
+    def test_design_review_preserves_kind(self):
+        issue = self.design_issue()
+        for row in ("| 原因区分 | 実装由来 |", "| 判定根拠 | 重複 |", "| 設計検証 | 検証 |"):
+            with self.assertRaisesRegex(ValueError, "バグ専用"):
+                check_github([dict(issue, body=issue["body"] + "\n" + row)])
+        with self.assertRaisesRegex(ValueError, "本人レビュー"):
+            check_github([dict(issue, body=issue["body"].replace("方法待ち", "待ち"))])
+
     def test_labels(self):
         self.report["labels"].pop()
         with self.assertRaisesRegex(ValueError, "ラベル"):

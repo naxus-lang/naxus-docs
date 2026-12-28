@@ -45,7 +45,7 @@ def header_fields(header, ref):
     return fields
 
 
-def check_github(rows, required=(), migrated=None):
+def check_github(rows, required=(), migrated=None, archived=()):
     """Identify issues by GitHub number. Legacy IDs belong to the migration snapshot only."""
     migrated = migrated or {}
     seen = set()
@@ -74,7 +74,9 @@ def check_github(rows, required=(), migrated=None):
         fields = header_fields(details.partition("\n## ")[0], key)
         if fields.get("旧ID") != migrated.get(number):
             raise ValueError(f"{key} 旧ID は移行した課題だけに元の値を記載してください")
-        validate_bug(key, fields, number in required or bool(reviews))
+        # Only issues already closed at migration can lack a design review.
+        require_design = number not in archived or fields["状態"] in OPEN
+        validate_review(key, fields, number in required or bool(reviews), require_design)
         expected = set()
         if fields.get("本人レビュー"):
             stage = "classification" if fields["本人レビュー"] == "待ち" else (
@@ -106,7 +108,7 @@ def github_check(root):
         "repos/naxus-lang/naxus-docs/issues?state=all&per_page=100",
     ], text=True)
     rows = (row for page in json.loads(raw) for row in page)
-    migrated = {}
+    migrated, archived = {}, set()
     for group in ("active", "archive"):
         for path in (root / group).rglob("*.md"):
             text = path.read_text()
@@ -117,11 +119,13 @@ def github_check(root):
             if number in migrated:
                 raise ValueError(f"移行先 #{number} が重複しています")
             migrated[number] = text.split()[1]
+            if group == "archive":
+                archived.add(number)
     legacy_reviews = review_required(root)
     if legacy_reviews - set(migrated.values()):
         raise ValueError("本人レビュー対象の移行記録を確認してください")
     required = {n for n, old in migrated.items() if old in legacy_reviews}
-    numbers = check_github(rows, required, migrated)
+    numbers = check_github(rows, required, migrated, archived)
     print(f"GitHub Issues の管理対象 {len(numbers)} 件を確認しました")
 
 
@@ -131,35 +135,50 @@ def review_required(root):
     return set(re.findall(r"^<!-- review-required: ([A-Z]+-\d+) -->$", previous, re.M))
 
 
-def validate_bug(key, fields, review_required):
+def validate_review(key, fields, review_required, require_design=False):
     cause = fields.get("原因区分")
     reason = fields.get("判定根拠")
     review = fields.get("本人レビュー", "")
     method = fields.get("解決方法", "")
     state = fields["状態"]
-    if fields["種別"] != "バグ":
+    design = fields["種別"] == "アーキテクチャ"
+    if design:
+        if cause or reason or fields.get("設計検証"):
+            raise ValueError(f"{key} 設計課題にはバグ専用の欄を使いません")
+    elif fields["種別"] != "バグ":
         if review_required or cause or reason or review or method or fields.get("設計検証"):
             raise ValueError(f"{key} バグの原因区分と本人レビューを確認してください")
         return
-    if cause not in (*CAUSES, PENDING) or not reason:
+    elif cause not in (*CAUSES, PENDING) or not reason:
         raise ValueError(f"{key} 原因区分と判定根拠が必要です")
+    design_review = design or cause == "アーキテクチャ由来"
+    if design_review and require_design:
+        review_required = True
+    if review == "方法待ち":
+        if not design_review or not re.fullmatch(r"待ち \S.*", method) or state not in {
+                "Open", "Investigating", "Confirmed", "Deferred"}:
+            raise ValueError(f"{key} 設計の本人レビューで解決方法を決めるまで修正・終了を保留します")
+        return
     if review == "待ち":
-        if cause != PENDING or method or state in CLOSED or state == "In Progress":
+        if cause != PENDING or method or state in CLOSED or state in {"In Progress", "Verifying"}:
             raise ValueError(f"{key} 本人レビュー待ちは未判定のまま修正・終了を保留します")
         return
     if review:
         # The decision must match the recorded cause, or an explicit disposition.
         decision = re.fullmatch(r"(\d{4}-\d{2}-\d{2}) (\S+) (\S.*)", review)
-        expected = {"Rejected": "対応不要", "Duplicate": "重複"}.get(state) if cause == PENDING else cause
+        expected = "設計確認" if design else cause
+        disposition = {"Rejected": "対応不要", "Duplicate": "重複"}.get(state)
+        if cause == PENDING or (design_review and not method and disposition):
+            expected = disposition
         if not decision or decision[2] != expected:
             raise ValueError(f"{key} 本人レビューの日付・結論・回答の要旨を確認してください")
         classified = date.fromisoformat(decision[1])
-        if cause == PENDING:
+        if expected == disposition:
             if method:
                 raise ValueError(f"{key} 対応不要・重複の判断は本人レビューに記録します")
             return
-        if method.startswith("待ち "):
-            if state in CLOSED or state == "In Progress":
+        if re.fullmatch(r"待ち \S.*", method):
+            if state in CLOSED or state in {"In Progress", "Verifying"}:
                 raise ValueError(f"{key} 本人レビューで解決方法が決まるまで修正・終了を保留します")
             return
         chosen = re.fullmatch(r"(\d{4}-\d{2}-\d{2}) 決定 (\S.*)", method)
@@ -274,7 +293,7 @@ def register(root, sync=False):
                 seen[key] = link[2]
             related[key] = fields.get("関連課題", "").split()
             state = fields.get("状態")
-            validate_bug(key, fields, key in required)
+            validate_review(key, fields, key in required)
             required.discard(key)
             if state in CLOSED:
                 if not fields.get("終了根拠"):
