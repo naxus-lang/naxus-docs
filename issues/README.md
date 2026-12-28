@@ -52,6 +52,7 @@
 | [TOOLING-0005](active/tooling/0005-linux-native-sdk.md) | High | Open | 配備先の Linux 向け SDK と実行形式の成立が未検証 | M32.8.2・M25・M27.13 |
 | [TOOLING-0006](active/tooling/0006-application-targets.md) | High | Open | アプリの target から js を外し、Web のビルドで必要な JS を生成する | M32.1.1・M32.1.3・M32.4.2・M27.2 |
 | [TOOLING-0007](active/tooling/0007-lsp-package-definition.md) | Medium | Confirmed | LSP の定義ジャンプが別パッケージの同名の型を指す | M32.1.2・M32.2.3 |
+| [TOOLING-0008](active/tooling/0008-legacy-available.md) | Medium | Confirmed | 旧 Rust 解析器が SDK の @Available を引数過多として拒否する | M32.2.3・M32.1.2 |
 | [WEB-0001](active/web/0001-ime-reset.md) | Medium | Open | 変換中のリセット後に通常入力を無視し続ける経路 | M32.6.4・M26.2.7・M27 |
 | [WEB-0002](active/web/0002-group-disable.md) | Medium | Confirmed | 無効なフォームで子だけを再び編集可能にできる | M32.6.4・M26.2.7 |
 | [WEB-0005](active/web/0005-realworld-ssr.md) | Medium | Confirmed | RealWorld の文書ごとの SSR 処理で一覧の初期描画が遅れる | M32.8.4・M27.9・M27.12・M27.13 |
