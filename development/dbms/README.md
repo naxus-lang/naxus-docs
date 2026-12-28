@@ -1,5 +1,7 @@
 # Naxus 製 DBMS の検証と既存 5 製品の比較
 
+[サーバーSQLへの移植結果と番号別の未達理由](sql-transfer.md)で、棚卸し後に変更した範囲と比較結果を確認できます。
+
 [M29.2〜6 の高速化と現行サーバーSQLへの適用状況](sql-optimization-inventory.md)に、工程別の判定と理由をまとめました。[CSV](sql-optimization-inventory.csv)で適用範囲とコードの確認箇所を絞り込めます。
 
 2026年12月28日、[4件取消の検証](sql-rollback-wait.md)で、サーバーSQLの p50 / p99 は256行で 118.85 / 191.98→96.35 / 153.02 µs、PostgreSQL 82.60 / 140.10 µs、4,096行で 111.31 / 158.04→104.87 / 164.06 µs、PostgreSQL 65.13 / 153.13 µs でした。今回の4件取消、4件一括確定、単独更新で4指標すべてを上回った条件は6件中0件です。操作別の直近値では70件中7件が優位で、残り63件です。全規模で優位なのは38操作中4操作、残り34操作です。複数の版を含み、正式採用は未達です。[3方式の直近値と版](sql-rollback-wait-score.csv)・[同巡比較](sql-rollback-wait-control.csv)・[変更前後](sql-rollback-wait-compared.csv)・[各巡](sql-rollback-wait-rounds.csv)・[処理別の計時](sql-rollback-wait-detail.csv)
