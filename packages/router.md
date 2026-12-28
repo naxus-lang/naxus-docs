@@ -166,7 +166,7 @@ onInit(): void {
 
 ### 画面の登録と分割
 
-`main.nx` の `@WebApplication` で `root` と `routes` を一度だけ登録します。単画面なら `root` だけでも使えます。既存の静的ファイルを配信するだけなら、どちらも不要です。
+`main.nx` の `@WebApplication` で `root` と `routes` を一度だけ登録します。[入口 HTML の描画先](browser.md#m32-の-web-画面の配置)は `root` の型に指定した `selector` で決まります。単画面なら `root` だけでも使えます。既存の静的ファイルを配信するだけなら、どちらも不要です。
 
 ```typescript
 // main.nx

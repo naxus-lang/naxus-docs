@@ -24,6 +24,52 @@ Web・API・Desktop・CLI の開発開始コマンドを `naxus debug` に統一
 
 現行の `naxus debug` は専用の Chrome と標準入出力を使います。統一後の専用ブラウザの起動方法と既存のツールとの接続手順は未決定です。
 
+## M32 の Tailwind CSS の導入
+
+M32.1.1 で決定した [M32.4.1.1 の設計](../ROADMAP.md#m324-web-配信と通信)です。現行 SDK には未実装です。Tailwind CSS v4 は Web アプリ単位で任意に導入できます。新規・既存ともに対象アプリのディレクトリで次の操作を一度行います。
+
+```sh
+naxus add --tool tailwindcss
+```
+
+Naxus CLI が[公式ビルドツールの登録と取得](package-manager.md#m32-の公式ビルドツール)を行い、共通 CSS と入口 HTML を設定します。新しいサイトで生成する記述は次のとおりです。
+
+```css
+/* styles.css */
+@import "tailwindcss";
+```
+
+```html
+<!-- index.html -->
+<link rel="stylesheet" href="/styles.css">
+```
+
+既存サイトに追加する場合は既存のスタイルを残し、見出しや余白の既定値を変更する [Preflight](https://tailwindcss.com/docs/preflight#disabling-preflight) を初期状態では省きます。共通 CSS には次の形でテーマとユーティリティを読み込みます。再実行しても同じ読み込みを重複して追加しません。
+
+```css
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+```
+
+別の開発者や CI は `naxus install` で固定した版を復元します。テンプレートではそのままクラスを使えます。[コンポーネント専用の CSS](../language/templates.md#m32-の-web-コンポーネントの-css) と併用でき、各コンポーネントに Tailwind を登録する必要はありません。
+
+```html
+<button class="rounded-lg bg-blue-600 px-4 py-2 text-white hover:bg-blue-700">
+    保存
+</button>
+```
+
+[クラス名の検出](https://tailwindcss.com/docs/detecting-classes-in-source-files)には静的 HTML、外部テンプレート、画面用の `.nx`、共有部品、遅延読み込みする画面を含めます。条件で色を変える場合は `bg-blue-600` と `bg-red-600` のように完全な名前を切り替えます。`"bg-" + color + "-600"` という連結式だけでは、必要なクラスを自動検出できません。
+
+| 操作 | Tailwind を使う Web アプリでの処理 |
+|---|---|
+| `naxus debug` | クラスの追加・削除とテーマ変更を監視し、CSS を再生成して HMR で差し替える |
+| `naxus build` | 必要な CSS を生成し、Web の公開資産として配置する |
+| `naxus build --release` | 生成した CSS を圧縮して配置する |
+
+生成済みの CSS は通常の静的ファイルとして配信できます。静的サイトでは JS を無効にしたブラウザでも適用されます。配信先での CSS の再生成や Tailwind CLI のインストールは不要です。
+
 ## M32 のパッケージ公開
 
 以下は M32.1.1 で決定した公開操作です。例では公開先の指定を省略します。現行の [`publish --to`](package-manager.md#ローカルレジストリ) は `naxus.toml` に指定した版を使い、区分の自動判定と次のオプションは未実装です。

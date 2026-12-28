@@ -31,6 +31,45 @@ HTML に対応する ID を置き、ブラウザから生成物を直接読み�
 
 [外部テンプレート](../language/templates.md)のイベント式は、引数を含めてコンパイル時に検査します。
 
+## M32 の Web 画面の配置
+
+[M32.1.1 で決定した設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-画面の配置と-css)です。現行 SDK では未実装です。[ルートの登録例](router.md#画面の登録と分割)の外枠を入口 HTML の二か所に配置します。import は省略しています。
+
+```typescript
+// main.nx
+@WebApplication({ root: AppComponent, routes: AppRoutes })
+class App {
+    constructor(private web: WebServer) {}
+    run() { return this.web.listen(8080); }
+}
+
+// app-component.nx
+@Component({
+    selector: "app-root",
+    templateUrl: "./app.html",
+    styleUrl: "./app.css"
+})
+class AppComponent {}
+```
+
+```html
+<!-- index.html -->
+<link rel="stylesheet" href="/styles.css">
+<app-root></app-root>
+<app-root class="compact"></app-root>
+```
+
+```html
+<!-- app.html -->
+<header class="title">記事</header>
+<router-outlet></router-outlet>
+```
+
+- `root` は外枠の型です。単画面では `routes` と `router-outlet` を省けます。静的ファイルを配信するだけなら `@WebApplication()` を使い、外枠や専用タグ、ブラウザ用 JS は不要です。
+- 外枠の `selector` は必須です。小文字で始まるハイフン付きの要素名を使います。配置のための `id` や手動の `mount()` は不要です。入口 HTML に一致する要素が一つもなければ、`naxus check` と `naxus build` が外枠の宣言と対象 HTML を示してエラーにします。
+- 通常は一か所に置きます。例のように独立した二か所に書くと、両方に `AppComponent` が生成されます。各インスタンスのフィールドと画面スコープは独立し、URL とアプリ全体で共有する [Store](store.md) の状態は共通です。[専用 CSS](../language/templates.md#m32-の-web-コンポーネントの-css) で二つ目だけ余白を変えられます。
+- 配置の対象は入口 HTML に直接書いた要素です。別の静的 HTML や起動後に挿入された同名の要素には自動で配置しません。`router-outlet` は各外枠の中で URL に対応した子画面を表示する位置です。
+
 ## BrowserApplication
 
 M26.2.3 の開発 SDK で `@naxus/browser/browser-application` から import し、`App` のコンストラクターで注入します。

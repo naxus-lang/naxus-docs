@@ -145,7 +145,25 @@ class SearchInputComponent {
 
 画面を破棄すると、生成の逆順に子を破棄してから親を解放します。各インスタンスは受信を止め、所有する[購読](reactive.md)、親への通知接続とテンプレートのリスナーを解除し、`onDestroy()` を一度だけ実行して DOM を取り除きます。生成途中の失敗でも作成済みの子と登録を解放します。
 
+## M32 の Web コンポーネントの CSS
+
+M32.1.1 で決定した設計です。現行 SDK の Web 向け処理は `styleUrl` の文字列を検査します。指定した CSS ファイルの読み込みと適用は未実装です。
+
+[外枠を二か所に置く例](../packages/browser.md#m32-の-web-画面の配置)では、共通の `styles.css` を入口 HTML の `link` で読み込みます。共通 CSS は `style` にも書けます。コンポーネント専用の `app.css` は、宣言元の `.nx` からの相対パスで `@Component` の任意の `styleUrl` に指定します。`@WebApplication` や `naxus.toml` への再登録は不要です。指定したファイルがなければ `naxus check` と `naxus build` が `styleUrl` の位置でエラーを報告します。
+
+```css
+/* app.css */
+.title { padding: 12px; }
+:host(.compact) .title { padding: 4px; }
+```
+
+コンパイラは `.title` の適用先をこのコンポーネントのテンプレート内に限定します。`:host` は配置先の `<app-root>` 自身を表すので、`class="compact"` が付いた側の見出しだけ余白が 4px になります。別のコンポーネントや子のテンプレート内にある同名のクラスには、この規則は直接一致しません。共通 CSS と通常の CSS の継承は有効です。
+
+同じ型を複数配置しても専用 CSS は一度だけ読み込みます。SSR・SSG・ISR の初期 HTML には、初期表示に必要な CSS の参照を含めます。[遅延読み込み](../packages/router.md#m32-のルート設計)の画面では、表示前に必要な CSS を読み込みます。[Tailwind CSS](../tooling/cli.md#m32-の-tailwind-css-の導入) も共通 CSS として併用できます。
+
 ## 宣言と名前解決
+
+以下は現行の Web 向け開発 SDK の規則です。M32 で追加する[外枠の `selector` の必須指定](../packages/browser.md#m32-の-web-画面の配置)と専用 CSS の読み込みは含みません。
 
 - `@Component` はクラスに指定します。必須の `templateUrl` は宣言ファイルと同じディレクトリか、その配下の外部 `.html` を相対パスの文字列で指定します。埋め込みの `template`、重複、未知の設定はエラーです。`selector` は小文字で始まるハイフン付きの要素名です。子として参照しない場合は省略できます。`scope` は直接 import したスコープのクラスです。`styleUrl` は任意の空でない文字列です。CSS の読み込みは行いません。
 - 画面の値は型を明記したフィールドから参照します。`string`、`int`、`boolean`、`double` と、これらの型または直接 import した構造体を要素とする `List<T>` に対応します。初期値には対応するリテラルまたは `new List<T> {}` を指定できます。`private` フィールドとコンストラクターの注入先はテンプレートの変数に含めません。

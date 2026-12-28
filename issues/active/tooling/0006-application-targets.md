@@ -16,6 +16,12 @@
 
 アプリ `714e99f` の `naxus.workspace.toml` 1–5 行と `apps/{client,server}/naxus.toml` 1–9 行はブラウザ、API と共有モジュール 2 件の構成です。`tools/boundaries.py` 6–12、89–115 行はこの構成を固定しています。移植元 `2a8ad33` は `apps/client/src/server.ts` 272–319 行と `apps/server/src/main.ts` 16–21、147 行で Web 配信と API を別々に起動します。
 
+本体 `60fd9b3` の `compiler/examples/browser-routing` を開発 SDK（`0.1.0-alpha.2`）で検査・ビルドし、次の差を確認しました。ブラウザでの動作と Tailwind CLI の実行は未検証です。
+
+- 外枠の `selector` を省いた例と、入口 HTML の `id="app"` を外して `<app-root>` を一つまたは二つ置いた例はいずれも成功します。各例の `main.mjs` は変更前と同一で、`nxMount("app")` と `getElementById(id)` を使います。
+- `styleUrl` を省いた場合、存在しない `./app.css` を指定した場合、同ファイルを置いた場合のいずれも成功し、生成 JS は同一です。`compiler/src/template/templates.nx` は Desktop の場合に CSS ファイルを解決します。
+- 外部 HTML の `class` に `md:gap-6` や `hover:bg-blue-700` を書くと生成 JS に名前が残ります。入口 HTML から参照した CSS に `@import "tailwindcss";` を書いても、出力先に CSS は生成されません。
+
 ## 影響範囲
 
 現在の `apps/client/main.nx` 1–11 行はブラウザで画面をマウントします。`target = "js"` の行だけを消しても、Native の Web サーバーを起動し、同じアプリ内の画面から JS を生成する経路はできません。[SSR の試作](../../../packages/router.md)も JS アプリの検査結果を Native に渡す手順です。既存の JS 単独の例（`compiler/examples/js-calculation/naxus.toml` 4 行）とモジュール選択試験（`compiler/scripts/bootstrap/test-js.py` 40–92 行）にも移行の影響があります。
@@ -27,6 +33,10 @@
 3. **M32.4.2**　`apps/client` に Native の Web サーバーの入口と既存のブラウザ画面を置きます。`apps/server` は独立した Native の API サーバーを維持します。配信動作は WEB-0008、最終的な資産の組み立ては TOOLING-0004、動的 SSR は WEB-0011 で扱います。
 
 ## 解決条件と検証方法
+
+- [Web の描画先](../../../packages/browser.md#m32-の-web-画面の配置)を一か所と二か所で検証します。インスタンスの状態は独立し、URL とアプリ共有の Store は一致すること、初期 HTML の再開時に二重に生成しないことを確認します。外枠の `selector` 欠落と入口 HTML の一致なしをそれぞれ検査し、静的配信だけなら配置を求めません。
+- [専用 CSS の例](../../../language/templates.md#m32-の-web-コンポーネントの-css)で、同じ CSS を一度だけ読み込み、二か所の余白が異なること、子の内部の同名クラスには直接適用されないことを確認します。ファイル欠落時は検査・ビルドともに失敗し、遅延画面では表示前に必要な CSS がそろうことを検証します。
+- 関連する [M32.4.1.1](../../../ROADMAP.md#m324-web-配信と通信) で [Tailwind の導入](../../../tooling/cli.md#m32-の-tailwind-css-の導入)を新規・既存サイトで確認します。再実行時の重複、既存ページの余白、別環境での固定版の復元、未登録ツールとチェックサム不一致の拒否を検証します。静的配信と CSR の遷移後の両方でスタイルが適用されること、クラス削除後に増分とクリーンな Release で CSS が一致すること、非利用時にツールを取得・起動しないことを確認します。
 
 - [旧記法と診断](../../../adr/compiler/0087-browser-rendering.md#m32-の旧記法と診断)に従い、設定ファイルが正しい例で旧デコレータ、旧画面登録、旧起動 API を個別に拒否します。通常の CLI の `App.run()` は成功し、廃止後の `naxus dev` は `debug` を起動せずに失敗することを確認します。
 - 同じ SDK とソースで CLI と LSP が入口、公開名、エラーの位置と理由について一致することを確認します。旧ソースや旧コマンドに移行専用の診断は設けません。
