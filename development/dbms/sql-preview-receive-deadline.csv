@@ -1,0 +1,15 @@
+﻿version,case,ms,reads,success
+prior,1,100,5,1
+prior,2,50,2,0
+prior,3,0,1,0
+prior,4,0,1,0
+prior,5,310000,6201,0
+prior,6,310000,6201,1
+prior,7,309999,6201,1
+fixed,1,100,5,1
+fixed,2,50,2,0
+fixed,3,0,1,0
+fixed,4,0,1,0
+fixed,5,310000,6200,0
+fixed,6,310000,6200,0
+fixed,7,309999,6201,1

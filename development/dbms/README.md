@@ -1,5 +1,105 @@
 # Naxus 製 DBMS の検証と既存 5 製品の比較
 
+[M29.2〜6 の高速化と現行サーバーSQLへの適用状況](sql-optimization-inventory.md)に、工程別の判定と理由をまとめました。[CSV](sql-optimization-inventory.csv)で適用範囲とコードの確認箇所を絞り込めます。
+
+2026年12月28日、[4件取消の検証](sql-rollback-wait.md)で、サーバーSQLの p50 / p99 は256行で 118.85 / 191.98→96.35 / 153.02 µs、PostgreSQL 82.60 / 140.10 µs、4,096行で 111.31 / 158.04→104.87 / 164.06 µs、PostgreSQL 65.13 / 153.13 µs でした。今回の4件取消、4件一括確定、単独更新で4指標すべてを上回った条件は6件中0件です。操作別の直近値では70件中7件が優位で、残り63件です。全規模で優位なのは38操作中4操作、残り34操作です。複数の版を含み、正式採用は未達です。[3方式の直近値と版](sql-rollback-wait-score.csv)・[同巡比較](sql-rollback-wait-control.csv)・[変更前後](sql-rollback-wait-compared.csv)・[各巡](sql-rollback-wait-rounds.csv)・[処理別の計時](sql-rollback-wait-detail.csv)
+
+2026年12月28日、[サーバーSQLの単独更新を検証](sql-update-wait.md)しました。作業版の p50 / p99 は256行でサーバーSQL 53.65 / 95.25→50.25 / 83.10 µs、PostgreSQL 38.98 / 60.23 µs、4,096行でサーバーSQL 53.81 / 88.02→51.96 / 87.42 µs、PostgreSQL 32.98 / 53.75 µs です。操作別の直近の保存値では70件中7件が4指標すべてで PostgreSQL を上回り、残り63件です。全規模で上回るのは38操作中4操作です。複数の版を含む参考集計で、正式採用は未達です。[方式・規模・操作別の数値と測定元](sql-update-wait-score.csv)・[今回の同巡比較](sql-update-wait-control.csv)・[各組の変更前後](sql-update-wait-compared.csv)・[各巡](sql-update-wait-rounds.csv)・[処理別時間](sql-update-wait-detail.csv)
+
+2026年12月28日、[サーバーSQLの4件一括確定で入力待ちと応答を変更](sql-point-wait.md)しました。3件ずつ4組を試し、WAL 事前確保を含む2組目を撤回しました。開始版からの p50 / p99 は256行でサーバーSQL 123.52 / 200.83→121.04 / 211.31 µs、PostgreSQL 95.25 / 135.10 µs、4,096行でサーバーSQL 126.06 / 204.60→123.19 / 201.56 µs、PostgreSQL 73.56 / 134.40 µs です。成功件数毎秒は両規模で1.9%増加しました。256行の p99 は5.2%悪化し、4,096行の単独更新でも p99 が94.92→199.81 µs と悪化しました。4件一括確定、4件取消、単独更新の3操作とも両規模で PostgreSQL に未達です。[3操作の比較](sql-point-wait-control.csv)・[各組の変更前後](sql-point-wait-compared.csv)・[各巡](sql-point-wait-rounds.csv)・[取引の内訳](sql-point-wait-detail.csv)・[パイプへの切替](sql-point-wait-switch.csv)
+
+2026年12月28日、[サーバーSQLの4件一括確定で主キーの応答を改善](sql-point-return.md)しました。3件ずつ4組を適用し、開始版からの p50 / p99 は256行でサーバーSQL 130.79 / 181.90→123.33 / 229.23 µs、PostgreSQL 94.04 / 130.33 µs、4,096行でサーバーSQL 138.23 / 196.69→126.42 / 200.13 µs、PostgreSQL 73.79 / 113.67 µs です。成功件数毎秒は3.9%、7.6%増加し、p99 は26.0%、1.7%悪化しました。一括確定・取消・単独更新の3操作は両規模で PostgreSQL に未達です。[3操作の比較](sql-point-return-control.csv)・[変更前後](sql-point-return-compared.csv)・[各巡](sql-point-return-rounds.csv)・[取引の内訳](sql-point-return-detail.csv)
+
+2026年12月28日、[サーバーSQLの4件一括確定で3件ずつ3組を適用](sql-writer-frames.md)しました。開始版からの p50 / p99 は256行でサーバーSQL 134.40 / 205.02→130.21 / 210.50 µs、PostgreSQL 93.13 / 124.40 µs、4,096行でサーバーSQL 143.00 / 280.65→135.92 / 242.42 µs、PostgreSQL 72.67 / 104.19 µs です。成功件数毎秒は2.6%、6.4%増加しました。256行の p99 は2.7%悪化し、4,096行の4件取消も p99 が35.2%悪化しました。一括確定・取消・単独更新・挿入・削除は両規模で PostgreSQL に未達です。[5操作の比較](sql-writer-frames-control.csv)・[変更前後](sql-writer-frames-compared.csv)・[各巡](sql-writer-frames-rounds.csv)・[取引の内訳](sql-writer-frames-detail.csv)
+
+2026年12月28日、[取引の計測クライアントの保持方法を変更し、両版を同じ条件で簡易比較](sql-transaction-client.md)しました。4件一括確定の p50 / p99 は256行でサーバーSQL 137.73 / 198.75→134.56 / 235.35 µs、PostgreSQL 94.69 / 132.19 µs、4,096行でサーバーSQL 140.23 / 200.52→137.88 / 215.65 µs、PostgreSQL 71.08 / 110.65 µs です。4件取消は256行で 129.63 / 173.00→120.85 / 155.06 µs、PostgreSQL 92.08 / 136.94 µs、4,096行で 128.15 / 168.52→122.94 / 156.27 µs、PostgreSQL 67.77 / 154.79 µs。4件一括確定の p99 は両規模で悪化しました。両操作とも PostgreSQL に未達です。旧条件との差を本体の改善に含めません。単独更新は[直前の結果](sql-transaction-edits.md)です。[同巡比較](sql-transaction-client-control.csv)・[全巡](sql-transaction-client-rounds.csv)・[回収の診断](sql-transaction-client-detail.csv)
+
+2026年12月28日、[サーバーSQLの4件一括確定を3件ずつ4組検証](sql-transaction-edits.md)し、2組を残しました。通算 p50 / p99 は256行でサーバーSQL 140.85 / 224.98→136.17 / 324.67 µs、PostgreSQL 93.63 / 153.94 µs、4,096行でサーバーSQL 143.81 / 221.42→139.40 / 244.79 µs、PostgreSQL 71.60 / 109.21 µs です。4,096行の成功件数毎秒は3.1%増えましたが、p99 は両規模で悪化しました。4件取消の4,096行は 132.29 / 175.27→123.94 / 166.73 µs、PostgreSQL 61.17 / 149.31 µs。単独更新の4,096行は成功件数毎秒が2.7%減少しました。3操作とも PostgreSQL に未達です。[同巡比較](sql-transaction-edits-control.csv)・[全巡](sql-transaction-edits-rounds.csv)・[区間別の原票](sql-transaction-edits-detail.csv)
+
+2026年12月28日、[4件一括確定の並行同期を検証](sql-write-overlap.md)しました。p99 は256行で425.79→276.71 µs、PostgreSQL 138.73 µs、4,096行で249.23→295.40 µs、PostgreSQL 116.63 µs でした。4,096行の置換は短縮できず、3件とも撤回しました。作業版の変更はありません。
+
+2026年12月28日、[サーバーSQLの4件取消を3件ずつ3組改善](sql-transaction-io.md)しました。通算 p50 / p99 は256行でサーバーSQL 171.38 / 221.46→129.77 / 165.27 µs、PostgreSQL 103.44 / 144.54 µs、4,096行でサーバーSQL 171.71 / 218.88→130.06 / 168.50 µs、PostgreSQL 73.17 / 162.60 µs です。成功件数毎秒は36.2%・35.0%増えました。4,096行の4件一括確定の p99 は12.9%悪化し、単独更新の p99 も両規模で悪化しました。対象3操作は全指標で未達です。[同巡比較](sql-transaction-io-control.csv)・[各巡](sql-transaction-io-rounds.csv)・[文別の計時](sql-transaction-io-detail.csv)
+
+2026年12月28日、[読取子の診断と要求・応答を3件ずつ5組で検証](sql-read-dispatch.md)しました。二次索引の通算 p50 / p99 は256行でサーバーSQL 18.73 / 28.52→18.44 / 31.15 µs、PostgreSQL 12.15 / 23.23 µs、4,096行でサーバーSQL 19.40 / 32.38→19.27 / 35.15 µs、PostgreSQL 7.94 / 17.46 µs です。両規模とも p99 が悪化しました。4件取消は256行で 170.25 / 222.67 µs、PostgreSQL 87.29 / 139.67 µs、4,096行で 170.27 / 223.44 µs、PostgreSQL 73.15 / 164.60 µs です。3組を候補に残し、親子間の通知と検査分担を撤回しました。両操作とも未達です。[同巡比較](sql-read-dispatch-control.csv)・[各巡](sql-read-dispatch-rounds.csv)
+
+2026年12月28日、[二次索引で3件ずつ2組を適用し、読取6操作を簡易測定](sql-index-pages.md)しました。二次索引の p50 / p99 は256行でサーバーSQL 18.83 / 30.94→18.52 / 30.17 µs、PostgreSQL 12.17 / 19.81 µs、4,096行でサーバーSQL 19.54 / 35.81→19.52 / 34.73 µs、PostgreSQL 7.73 / 17.75 µs です。二次索引は両規模で未達です。4,096行の成功件数毎秒は開始版比1.3%減、p95 は4.0%悪化しました。4指標の中央値で PostgreSQL を上回ったのは結合256行と集約4,096行です。クライアントと準備条件の差を含み、正式採用は未判定です。[6操作の比較](sql-index-pages-control.csv)・[変更前後](sql-index-pages-compared.csv)・[各巡](sql-index-pages-rounds.csv)
+
+2026年12月28日、[サーバーSQLの結合を3件ずつ4組改善し、読取6操作を簡易測定](sql-join-points.md)しました。開始版から結合の成功件数毎秒は256行で95.3%、4,096行で78.1%増えました。結合の p50 / p99 は256行でサーバーSQL 35.08 / 52.65→18.19 / 26.69 µs、PostgreSQL 19.96 / 31.98 µs、4,096行でサーバーSQL 34.73 / 49.58→18.96 / 35.17 µs、PostgreSQL 8.73 / 19.38 µs です。結合256行と集約4,096行が PostgreSQL を4指標の中央値で上回りました。二次索引の p99 は256行で6.2%、4,096行で6.7%悪化しました。クライアントと準備条件の差を含み、正式採用は未判定です。[6操作の比較](sql-join-points-control.csv)・[変更前後](sql-join-points-compared.csv)・[各巡](sql-join-points-rounds.csv)
+
+2026年12月28日、[サーバーSQLの二次索引で3点ずつ5組を検証し、読取5操作を簡易比較](sql-index-follow.md)しました。二次索引の成功件数毎秒は両規模で29.0%増え、p50 / p99 は256行でサーバーSQL 23.92 / 42.04→19.10 / 30.23 µs、PostgreSQL 12.25 / 21.98 µs、4,096行でサーバーSQL 24.92 / 41.54→19.29 / 33.79 µs、PostgreSQL 7.67 / 15.46 µs です。二次索引の全指標は PostgreSQL に未達です。16件範囲4,096行と集約256行の p99 は変更前より11.8%、16.0%延びました。集約4,096行は PostgreSQL より4指標の中央値が良好でした。クライアントと文の準備条件が異なり、正式採用は未判定です。[5操作の比較](sql-index-follow-control.csv)・[変更前後](sql-index-follow-compared.csv)・[各巡](sql-index-follow-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約を3点ずつ5組で検証](sql-reader-wait.md)し、最後の1組を残しました。6巡の中央値で p50 / p99 は256行でサーバーSQL 19.67 / 31.54 µs、PostgreSQL 19.0 14.31 / 25.81 µs、4,096行で53.75 / 77.25 µs と93.44 / 110.29 µs です。256行は4指標の中央値が未達です。4,096行は全6巡で4指標とも上回りましたが、変更前より p95 が0.7%延びました。通常の比較はクライアントと準備条件が異なり、正式採用は未判定です。[PostgreSQL 比](sql-reader-wait-control.csv)・[変更前後](sql-reader-wait-compared.csv)・[各巡](sql-reader-wait-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約を3点ずつ2組検証し、4操作を簡易比較](sql-scan-bounds.md)しました。主キー検索の p50 / p99 は256行でサーバーSQL 17.56 / 28.65 µs、PostgreSQL 19.0 12.00 / 20.21 µs、4,096行で18.13 / 27.21 µs と7.85 / 18.81 µs です。主キー検索、該当なし、16件範囲は開始版から4指標の中央値が改善し、PostgreSQL には未達です。集約は256行で19.69 / 31.98 µs と14.10 / 21.06 µs、4,096行で53.69 / 75.58 µs と92.60 / 114.29 µs です。256行は開始版より p99 が8.2%延びました。4,096行は PostgreSQL より4指標とも全6巡で良好でした。クライアントと準備条件が異なり、正式採用は未判定です。[4操作の全指標](sql-scan-bounds-control.csv)・[変更前後](sql-scan-bounds-compared.csv)・[各巡](sql-scan-bounds-rounds.csv)
+
+2026年12月28日、[サーバーSQLの主キー検索と16件範囲を3点ずつ3組変更](sql-range-parameters.md)しました。主キー検索の p50 / p99 は256行でサーバーSQL 17.71 / 35.48 µs、PostgreSQL 19.0 11.87 / 22.38 µs、4,096行で17.73 / 33.10 µs と7.35 / 14.23 µs です。開始版より主キー検索の p99 は悪化し、該当なしと16件範囲の4指標は改善しました。3操作とも PostgreSQL 未達です。集約は4,096行で PostgreSQL を上回りましたが、開始版より4指標が悪化しました。クライアントと準備条件が異なり、正式採用は未判定です。[4操作の全指標](sql-range-parameters-control.csv)・[変更前後](sql-range-parameters-compared.csv)・[各巡](sql-range-parameters-rounds.csv)
+
+2026年12月28日、[サーバーSQLの16件範囲と集約を簡易比較](sql-range-values.md)しました。16件範囲の p50 / p99 は、256行でサーバーSQL 22.69 / 36.60 µs、PostgreSQL 19.0 14.92 / 26.17 µs、4,096行で22.85 / 35.10 µs と10.23 / 20.75 µs です。16件範囲は両規模とも開始版から4指標改善し、PostgreSQL に対しては4指標未達です。集約の p50 / p99 は256行で19.98 / 32.06 µs と13.75 / 24.02 µs、4,096行で54.90 / 80.19 µs と94.65 / 113.19 µs です。集約の256行は開始版より悪化、4,096行は PostgreSQL より4指標の中央値が良好でした。通常の測定はクライアントと文の準備条件が異なります。正式採用は未判定です。[全指標](sql-range-values-control.csv)・[変更前後](sql-range-values-compared.csv)・[各巡](sql-range-values-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約を3件ずつ8組検証](sql-aggregate-range.md)し、3者の全6通りの実行順で比較しました。サーバーSQLと PostgreSQL 19.0 の p50 / p99 は256行で19.69 / 33.23 µs と14.08 / 29.96 µs、4,096行で53.17 / 75.35 µs と92.94 / 112.52 µs です。256行は開始版より4指標とも改善し、PostgreSQL との比較は4指標とも未達です。4,096行は開始版より悪化しましたが、PostgreSQL より4指標とも良い結果です。クライアントと文の準備条件が異なり、正式採用は未判定です。[全指標](sql-aggregate-range-control.csv)・[変更前後](sql-aggregate-range-compared.csv)・[各巡](sql-aggregate-range-rounds.csv)・[同じ C クライアントでの追加比較](sql-aggregate-range-matched-trim.csv)
+
+2026年12月28日、[サーバーSQLで集約に使う1列の取得を改善](sql-aggregate-scalar.md)しました。同じ4巡のサーバーSQLと PostgreSQL 19.0 の p50 / p99 は256行で19.96 / 34.83 µs と13.94 / 22.23 µs、4,096行で56.38 / 98.40 µs と93.77 / 118.83 µs です。256行は4指標の中央値が未達です。4,096行は成功件数毎秒・p50・p95 が全巡、p99 が3巡で上回りました。クライアントと準備済み文の条件が異なり、正式採用は未判定です。[PostgreSQL 比](sql-aggregate-scalar-control.csv)・[変更前後](sql-aggregate-scalar-compared.csv)・[各巡と全要求](sql-aggregate-scalar-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約を3件ずつ4組改善](sql-aggregate-pages.md)しました。現行版と PostgreSQL 19.0 の同巡比較で、p50 / p99 は256行で20.38 / 38.40 µs と14.17 / 45.65 µs、4,096行で63.83 / 143.71 µs と97.92 / 196.69 µs です。256行で成功件数毎秒、p50、p95 が未達です。p99 は4巡中2巡だけ上回りました。4,096行も p95・p99 は各1巡で下回りました。クライアントと準備済み文の条件が異なり、正式採用は未判定です。[PostgreSQL 比](sql-aggregate-pages-control.csv)・[変更前後](sql-aggregate-pages-compared.csv)・[各巡と全要求](sql-aggregate-pages-rounds.csv)
+
+2026年12月28日、[サーバーSQLと PostgreSQL 19.0 を同じ4巡で簡易比較](sql-quick-postgres.md)しました。集約の p50 / p99 は256行でサーバーSQL 20.19 / 29.12 µs、PostgreSQL 14.25 / 26.06 µs、4,096行でサーバーSQL 58.56 / 79.40 µs、PostgreSQL 93.08 / 114.44 µs です。256行は中央値で4指標とも未達、4,096行は全4巡で4指標とも上回りました。クライアントと準備済み文の条件は異なり、正式採用は未判定です。[PostgreSQL 比](sql-quick-postgres-control.csv)・[変更前後](sql-quick-postgres-compared.csv)・[各巡と全要求](sql-quick-postgres-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約で整数の加算を検査する範囲](sql-sum-window.md)を含め3件ずつ3組を検証し、第1組を残しました。4巡の中央値で p50 / p99 は256行で19.77 / 30.58→19.48 / 28.08 µs、4,096行で59.35 / 77.33→57.60 / 77.00 µs です。4,096行の p99 改善は2巡で、前回の大幅な遅れは未解明です。前回一括の PostgreSQL と比べ256行は成功件数毎秒と p50・p95 が未達です。正式採用は未判定です。[4指標](sql-sum-window-results.csv)・[各巡と全要求](sql-sum-window-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約と連続要求の受信](sql-frame-read.md)で3件ずつ4組を検証しました。開始時と最後の4巡比較で p50 / p99 は256行で21.62 / 58.96→20.73 / 31.92 µs、4,096行で60.29 / 176.15→58.98 / 242.08 µs です。4,096行の p99 悪化は未解決です。連続要求の切断判定が変わる先読みを撤回しました。PostgreSQL は前回一括の参考値で、正式採用は未判定です。[4指標](sql-frame-read-results.csv)・[全要求](sql-frame-read-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約を3件ずつ6組検証](sql-range-overlap.md)し、第1・2・5・6組を次の比較元に残しました。開始時と最後の直接比較で p50 / p99 は256行で23.56 / 39.31→20.94 / 35.00 µs、4,096行で72.35 / 90.42→61.33 / 82.21 µs です。両規模で4指標とも2巡とも改善しました。前回一括の PostgreSQL 参考値に対して256行は4指標とも未達です。同時測定と正式採用の判定は未実施です。[4指標の原票](sql-range-overlap-results.csv)・[各巡と全要求](sql-range-overlap-rounds.csv)
+
+2026年12月28日、サーバーSQLの集約を[3件ずつ計7組検証](sql-range-prefix.md)し、5組を残しました。開始時と最後の直接比較で p50 / p99 は256行で28.50 / 42.56→23.73 / 40.94 µs、4,096行で98.56 / 143.15→69.85 / 88.69 µs です。256行の p99 は2巡中1巡で改善しました。前回一括の PostgreSQL 参考値に対して256行は4指標とも未達です。同時測定と正式採用の判定は未実施です。[追加分の4指標](sql-range-prefix-results.csv)・[各巡と全要求](sql-range-prefix-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約で末尾の葉と行の処理を改善](sql-leaf-stop.md)し、3件ずつ5組を検証して4組を残しました。開始時と最後の直接比較で p50 / p99 は256行で27.46 / 40.96→24.90 / 36.96 µs、4,096行で99.08 / 132.27→72.15 / 93.67 µs です。両規模で4指標とも2巡とも改善しました。前回一括の PostgreSQL 参考値に対して256行は未達です。今回は PostgreSQL と組み込み版の性能を再測定していません。[全比較の指標](sql-leaf-stop-results.csv)・[各巡と全要求](sql-leaf-stop-rounds.csv)
+
+2026年12月28日、[サーバーSQLの集約走査](sql-aggregate-scan.md)を簡易測定しました。先頭の葉を再利用した版からの p50 / p99 は、256行で28.90 / 47.15→28.35 / 47.00 µs、4,096行で115.29 / 138.62→95.25 / 116.54 µs です。5組のうち4組を残しました。3件ずつ改善し、対象の機能試験と2巡の交互測定で確認しています。今回は PostgreSQL と組み込み版の性能を測っていません。[比較ごとの4指標](sql-aggregate-scan-project-results.csv)・[各巡](sql-aggregate-scan-project-rounds.csv)
+
+M29.10.2.5 のサーバーSQLで[集約の初回受信と、範囲の先頭にある葉の再利用](sql-leaf-start.md)を検証しました。[操作別の簡易測定](sql-leaf-start-quick.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 のサーバーSQLで、[集約の期限確認と使用列の取得](sql-read-clock.md)を検証しました。[全方式と PostgreSQL の4指標](sql-read-clock-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 のサーバーSQLで、[集約の行取得と列の評価、期限確認](sql-leaf-cache.md)を検証しました。[全方式の4指標](sql-leaf-cache-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+サーバーSQLの256行で「該当なし」の p50 が増えたため、[キーの順序と CPU 時間の変動](sql-repeat-absent.md)を調べました。同じキーを繰り返しても変動がありました。製品と一括測定の条件は変更していません。
+
+M29.10.2.5 のサーバーSQLで[「該当なし」の親子間通信と応答の変換](sql-reader-pipe.md)を検証しました。[全方式の4指標](sql-reader-pipe-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 で[隔離実行の受信期限と集約時のキー比較](sql-preview-receive.md)を検証しました。[全方式の4指標](sql-preview-receive-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 で[組み込みKVの16件範囲の低下と読込先の配置](sql-slot-alignment.md)を検証しました。[全方式の4指標](sql-slot-alignment-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 のサーバーSQLで[集約時に分離値を出力領域へ直接読み取る変更](sql-value-output.md)を検証しました。[全方式の4指標](sql-value-output-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 のサーバーSQLで[連続更新時の WAL 排他の再利用](sql-wal-lock.md)を検証しました。[全方式の4指標](sql-wal-lock-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 のサーバーSQLで、[確定前に検査した応答の再利用](sql-admit-result.md)を検証しました。[3方式と PostgreSQL の4指標](sql-admit-result-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 のサーバーSQLで[確定要求の送受信と WAL の追記位置](sql-commit-send.md)を調べました。[3方式と PostgreSQL の4指標](sql-commit-send-speed.csv)・[操作別の比較](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 のサーバーSQLで、[更新時の複写と世代確認](sql-update-frame.md)を順に変更しました。[3方式と PostgreSQL の成功件数毎秒と p50・p95・p99](sql-update-frame-speed.csv)・[全操作](sql-current-p99.md)・[処理別の時間](sql-current-steps.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 のサーバーSQLで[主キー検索の内部要求の受信と SQL 解析](sql-resume-read.md)を変更しました。[3方式と PostgreSQL の成功件数毎秒と p50・p95・p99](sql-resume-read-speed.csv)・[操作別の比較](sql-current-p99.md)・[機能試験](sql-regression.md)
+
+前回は[サーバーSQLの応答送信を1回にまとめる2案](sql-send.md)を試し、主キー検索の改善が安定しなかったため取り下げました。全427入力と実行ファイルの一致を確認し、[当時の全体測定](sql-before-resume-read-p99.md)を維持しました。
+
+M29.10.2.5 で[木のレコードの列数とキー長、隣接する位置の読取り](sql-header.md)を変更しました。[3方式と PostgreSQL の成功件数毎秒と p50・p95・p99](sql-header-speed.csv)・[当時の操作別の比較](sql-before-resume-read-p99.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 で[単表の範囲検索、全件走査、二次索引検索で世代の固定を解除する処理](sql-range-park.md)を変更しました。[3方式と PostgreSQL の成功件数毎秒と p50・p95・p99](sql-range-park-speed.csv)・[操作別の比較](sql-current-p99.md)・[機能試験](sql-regression.md)
+
+M29.10.2.5 で[整数の読取、木の走査、サーバーSQLの先読み](sql-words.md)を変更しました。[全操作の成功件数毎秒と p50・p95・p99 の対照表](sql-words-speed.csv)・[サーバーSQL、組み込みSQL、組み込みKVの比較](sql-current-p99.md)・[機能試験](sql-regression.md)
+
+前回の[サーバーSQLの行取得・送信・CRC32と組み込みSQLの先読み](sql-cursor.md)の結果は[当時の対照表](sql-cursor-speed.csv)・[操作別の測定](sql-before-words-p99.md)・[変更前の測定](sql-before-cursor-p99.md)に残しました。
+
+前工程の[木の葉ごとの判定と集約の行出力](sql-leaf.md)と[当時の全操作の対照表](sql-leaf-speed.csv)も残しています。
+
+これまでに[分離形式の行出力と主キー検索の固定解除](sql-row-output.md)、[表定義の再利用、確定通知、集約、隔離開始](sql-catalog-unpin.md)を検証しました。[主キー検索の変更前](sql-before-row-output-p99.md)・[表定義の再利用を広げる前](sql-before-catalog-unpin-p99.md)
+
+[集約・結合と取引内の表定義取得](sql-read-cost.md)と[サーバーSQLの4件一括確定](sql-explicit-batch.md)についても、[処理時間の内訳](sql-current-steps.md)と[機能試験](sql-regression.md)を記録しています。
+
+前段では[サーバーSQLの複数取引の書き戻し](sql-batch-checkpoint.md)を実装しました。[当時の p50・p99](sql-before-read-cost-p99.md)・[正常終了後の双方向切替と停止試験](sql-regression.md)・[先行試作](sql-wal-response.md)
+
 [M29.8　GPU による結合順序の探索と合成列の処理](gpu.md)で、CPU 動的計画法・並列全探索と Metal を比較し、計画と実行を独立に選んだ応答時間を測りました。GPU の追加検証は Naxus 製 DBMS の実運用開始後に再開します。
 
 [M29.7　記事 API の照合と別環境への復元](operations.md)に、PostgreSQL との比較、結果不明時の扱い、復旧時間をまとめました。

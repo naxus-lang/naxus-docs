@@ -1,0 +1,11 @@
+﻿初期行数,操作,SQL,要求した下限,要求した上限,復号行数,復号したキーと値の合計バイト,応答行数
+256,point,"select k,v from items where k=128",128,128,1,20,1
+256,range16,"select k,v from items where k>=128 and k<=143",128,143,16,320,16
+256,range_empty,"select k,v from items where k>=256 and k<=271",256,271,0,0,0
+256,count16,select count(*) from items where k>=128 and k<=143,128,143,16,320,1
+256,count_all,select count(*) from items,-2147483648,2147483647,256,5120,1
+4096,point,"select k,v from items where k=2048",2048,2048,1,20,1
+4096,range16,"select k,v from items where k>=2048 and k<=2063",2048,2063,16,320,16
+4096,range_empty,"select k,v from items where k>=4096 and k<=4111",4096,4111,0,0,0
+4096,count16,select count(*) from items where k>=2048 and k<=2063,2048,2063,16,320,1
+4096,count_all,select count(*) from items,-2147483648,2147483647,4096,81920,1

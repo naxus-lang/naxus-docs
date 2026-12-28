@@ -1,0 +1,3 @@
+﻿工程,初期件数,方式,巡,失敗前の成功数（予熱込み）,失敗までの秒数（接続込み）,理由
+name,256,before,2,33,0.001892,incomplete SQL reply header
+name,256,before,8,165,0.00195,incomplete SQL reply header

@@ -1,0 +1,13 @@
+﻿操作,版,p50 µs,p95 µs,p99 µs
+update,original,22.0625,34.3125,42.354
+update,trace,21.146,32.0415,39.5835
+update,postgres,27.708,32.146,37.3125
+insert,original,20.7705,29.9585,37.6875
+insert,trace,20.6045,30.0,36.229
+insert,postgres,24.6045,30.4795,35.0625
+delete,original,20.5415,29.125,38.146
+delete,trace,20.6255,29.25,37.4795
+delete,postgres,24.5625,29.9585,33.25
+batch4,original,43.6245,57.9795,65.0
+batch4,trace,43.417,57.2085,63.479
+batch4,postgres,57.7915,68.313,75.0215

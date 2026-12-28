@@ -1,0 +1,17 @@
+﻿version,op,pad,first,second,value,advance,sha
+sql-opt41/final,select v from t,0,CANCELLED,CANCELLED,3,0,1a746227a01549f0c6590fa88adc52da4e78756d9ddac8cf4cc974760264cf9e
+sql-opt41/final,select v from t,550,CANCELLED,CANCELLED,3,0,1a746227a01549f0c6590fa88adc52da4e78756d9ddac8cf4cc974760264cf9e
+sql-opt41/final,update t set v=v+1 where k=1,0,committed,CANCELLED,4,1,1a746227a01549f0c6590fa88adc52da4e78756d9ddac8cf4cc974760264cf9e
+sql-opt41/final,update t set v=v+1 where k=1,550,committed,CANCELLED,4,1,1a746227a01549f0c6590fa88adc52da4e78756d9ddac8cf4cc974760264cf9e
+sql-opt42/combined,select v from t,0,CANCELLED,CANCELLED,3,0,207716dc5fb9d65addcc9fe737c2ce3ae31f3ae8f5ac6c5648b577642099dbd6
+sql-opt42/combined,select v from t,550,CANCELLED,CANCELLED,3,0,207716dc5fb9d65addcc9fe737c2ce3ae31f3ae8f5ac6c5648b577642099dbd6
+sql-opt42/combined,update t set v=v+1 where k=1,0,not_committed,CANCELLED,3,0,207716dc5fb9d65addcc9fe737c2ce3ae31f3ae8f5ac6c5648b577642099dbd6
+sql-opt42/combined,update t set v=v+1 where k=1,550,committed,CANCELLED,4,1,207716dc5fb9d65addcc9fe737c2ce3ae31f3ae8f5ac6c5648b577642099dbd6
+sql-opt42/exact,select v from t,0,CANCELLED,CANCELLED,3,0,c2d0f841052e9effcc0abec0137a0c66d0d1433aadfc966ba613df7070c079ed
+sql-opt42/exact,select v from t,550,CANCELLED,CANCELLED,3,0,c2d0f841052e9effcc0abec0137a0c66d0d1433aadfc966ba613df7070c079ed
+sql-opt42/exact,update t set v=v+1 where k=1,0,committed,CANCELLED,4,1,c2d0f841052e9effcc0abec0137a0c66d0d1433aadfc966ba613df7070c079ed
+sql-opt42/exact,update t set v=v+1 where k=1,550,committed,CANCELLED,4,1,c2d0f841052e9effcc0abec0137a0c66d0d1433aadfc966ba613df7070c079ed
+sql-opt42/wire,select v from t,0,CANCELLED,CANCELLED,3,0,aec890aa1553162e1aa319df107b8eabf17357d2a06e90a48d191aadc7b6c920
+sql-opt42/wire,select v from t,550,CANCELLED,CANCELLED,3,0,aec890aa1553162e1aa319df107b8eabf17357d2a06e90a48d191aadc7b6c920
+sql-opt42/wire,update t set v=v+1 where k=1,0,committed,CANCELLED,4,1,aec890aa1553162e1aa319df107b8eabf17357d2a06e90a48d191aadc7b6c920
+sql-opt42/wire,update t set v=v+1 where k=1,550,committed,CANCELLED,4,1,aec890aa1553162e1aa319df107b8eabf17357d2a06e90a48d191aadc7b6c920

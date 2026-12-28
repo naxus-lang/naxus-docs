@@ -1,0 +1,2 @@
+﻿初期件数,方式,巡,失敗前の成功数（予熱込み）,失敗までの秒数（接続込み）,理由
+4096,published,6,43,0.001895,incomplete SQL reply header

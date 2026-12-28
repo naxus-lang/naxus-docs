@@ -1,0 +1,7 @@
+﻿stage,pid,parent,event,site,args,saved_errno,exit_or_negative_signal
+before,7534,7533,20,worker setpgid failure,"[0, 0, 0]",EPERM,
+before,7533,7181,30,"branch io: writing, remaining, rc","[0, 16, 0]",EAGAIN,
+before,7533,7181,16,"guard read failed: worker, rc","[7534, 0, 0]",EAGAIN,
+before,7533,7181,17,"guard kill: worker, rc, guard error set","[7534, 0, 0]",EAGAIN,
+before,7533,7181,46,"guard abnormal progress: completed, commits, WAL admitted","[0, 0, 0]",EAGAIN,
+before,7533,7181,18,"guard reaped worker: pid, wait status","[7534, 1792, 7534]",EPERM,7

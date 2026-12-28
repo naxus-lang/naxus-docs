@@ -1,0 +1,3 @@
+﻿工程,初期件数,方式,巡,失敗前の成功数（予熱込み）,失敗までの秒数（接続込み）,理由
+workspace,4096,before,6,149,5.002546,PREVIEW_TIMEOUT
+rows,4096,server,6,80,0.001664,incomplete SQL reply header

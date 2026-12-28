@@ -1,0 +1,3 @@
+﻿初期件数,方式,巡,失敗前の成功数（予熱込み）,失敗までの秒数（接続込み）,理由
+256,server,7,192,0.002047,incomplete SQL reply header
+4096,server,4,207,0.00177,incomplete SQL reply header

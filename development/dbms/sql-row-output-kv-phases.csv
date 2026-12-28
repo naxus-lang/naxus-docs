@@ -1,0 +1,21 @@
+﻿操作,区間,発生回数,発生時平均 µs,発生時中央値 µs,各巡で最も遅い6件との重なり,発生位置（予熱後0起点の64件ごとの剰余）
+update,wal_sync,4096,13.72950830078125,12.375,48,全位置
+update,data_sync,32,28.032625,21.8335,19,0
+update,head_write,32,3.10803125,3.0,14,1
+update,head_sync,32,15.002593749999999,13.083,14,1
+update,reset_sync,32,0.39325,0.375,8,2
+insert,wal_sync,4096,13.41657763671875,12.458,48,全位置
+insert,data_sync,64,15.792984375,15.1455,26,32
+insert,head_write,0,,,0,
+insert,head_sync,0,,,0,
+insert,reset_sync,64,0.377546875,0.375,13,33
+delete,wal_sync,4096,13.49470703125,12.458,48,全位置
+delete,data_sync,0,,,0,
+delete,head_write,64,3.057265625,2.8955,40,32
+delete,head_sync,64,13.820890625,12.771,40,32
+delete,reset_sync,0,,,0,
+batch4,wal_sync,4096,14.2795361328125,13.167,48,全位置
+batch4,data_sync,32,20.28653125,19.7295,10,0
+batch4,head_write,32,3.07559375,3.042,6,1
+batch4,head_sync,32,14.0586875,12.896,6,1
+batch4,reset_sync,32,0.4036875,0.39549999999999996,5,2
