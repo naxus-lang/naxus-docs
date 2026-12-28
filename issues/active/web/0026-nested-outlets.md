@@ -1,7 +1,10 @@
 # WEB-0026 親画面を維持したまま子ルートを切り替えられない
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #84](https://github.com/naxus-lang/naxus-docs/issues/84) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | ルーター・共通 UI IR・画面の寿命 |

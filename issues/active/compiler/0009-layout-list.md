@@ -1,7 +1,14 @@
 # COMPILER-0009 `List<string>` を持つ構造体の layout が理由を表示せず失敗する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #8](https://github.com/naxus-lang/naxus-docs/issues/8) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | バグ |
+| 原因区分 | アーキテクチャ由来 |
+| 判定根拠 | CLI が ABI の型分類を独自に計算し、生成側でポインタになる List を構造体として探索します。 |
+| 本人レビュー | |
+| 設計検証 | |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 型規則と CLI 表示の不整合 |

@@ -1,7 +1,10 @@
 # WEB-0023 冪等性記録と期限切れセッションの定期処理が Python 起動に依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #81](https://github.com/naxus-lang/naxus-docs/issues/81) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | DB 保守・再送 |

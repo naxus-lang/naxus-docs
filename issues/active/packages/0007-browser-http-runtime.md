@@ -1,7 +1,10 @@
 # PACKAGES-0007 ブラウザの HTTP クライアントの通信・応答規則が共通 JS ランタイムにある
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #39](https://github.com/naxus-lang/naxus-docs/issues/39) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | JS ランタイムと公式パッケージの責務分離 |

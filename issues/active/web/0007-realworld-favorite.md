@@ -1,7 +1,10 @@
 # WEB-0007 RealWorld のお気に入り登録で本人照会と記事再取得が画面反映までに直列に入る
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #65](https://github.com/naxus-lang/naxus-docs/issues/65) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 性能・画面操作 |

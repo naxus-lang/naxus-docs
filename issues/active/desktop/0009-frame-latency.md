@@ -1,7 +1,10 @@
 # DESKTOP-0009 メインスレッドでの描画と GPU 完了待ちが入力に与える影響が未測定
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #27](https://github.com/naxus-lang/naxus-docs/issues/27) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Open |
 | 重要度 | Medium |
 | 分類 | 描画の同期と応答時間 |

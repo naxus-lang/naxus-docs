@@ -1,7 +1,10 @@
 # PACKAGES-0008 Native から認証先への HTTPS と SSR 用の公開 GET を制御する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #40](https://github.com/naxus-lang/naxus-docs/issues/40) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | 外向き通信 |

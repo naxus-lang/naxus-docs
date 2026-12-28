@@ -1,7 +1,10 @@
 # DESKTOP-0008 複数行エディターが本文や幅の変更時に全文を組み直す
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #26](https://github.com/naxus-lang/naxus-docs/issues/26) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 長文の編集と履歴 |

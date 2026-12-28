@@ -8,7 +8,13 @@
 
 並行作業の開始時・再開時は、書き込み前に[並行作業の手順](development/parallel.md)を読みます。他のセッションの差分や所有者が不明な変更は保持します。
 
-開始・再開時に[未解決課題](issues/README.md)を確認し、担当領域と関連工程の本文だけを読みます。通常検索では `issues/archive/` を除外します。終了時は解決条件を照合し、解決・対応不要・重複の課題に終了日と根拠を記録して、同じ変更で `python3 scripts/issues.py sync` により archive に移します。移動後の参照を直し、`python3 scripts/check-links.py` で索引と配置も検査します。未検証・保留は active に残します。
+開始・再開時は [共通の GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) で既存 ID・対象領域・工程を確認します。[運用手順](https://github.com/naxus-lang/naxus-docs/blob/main/issues/README.md) と [Naxus Development](https://github.com/orgs/naxus-lang/projects/1) を参照します。新規課題は naxus-docs に集約し、英語の件名と短い英語要約、日本語の詳細、英語のラベルを使います。公開できない内容を転記しません。
+
+[課題運用](issues/README.md)を正本に、GitHub Issue に解決条件と検証結果を記録します。Project は Milestone と Phase を分け、分類・解決方法の合意と実装状態を区別します。ローカルの旧台帳を手で更新しません。設計課題とバグは独立に検証し、同じ設計違反の再発では元の Issue を再開します。
+
+**バグ修正の前**　[原因判定](issues/README.md#バグの原因判定)に従います。AI が原因を切り分けられない場合は例外なく[本人レビュー待ち](https://github.com/orgs/naxus-lang/projects/1/views/2)に登録し、判断材料を利用者本人に示して明示回答を待ちます。再現と調査は継続できます。回答前の分類確定・修正・終了、別の AI による代行は禁止します。アーキテクチャ由来は根本原因と同じ構造の他経路を調べ、設計の見直しと構造検証を行います。
+
+**本人との課題レビュー**　1 件ずつ、原因分類と具体的な解決方法を本人と決め、検証方法とともに課題に記録します。分類だけの合意では次の課題に進みません。解決方法が未決なら再開時も同じ課題を続けます。レビュー完了後も実装と検証が済むまで課題は未解決です。
 
 機能や境界を変更する時は[領域別の入口](architecture/README.md)から担当領域の基準だけを確認し、完了時に[変更の確認項目](architecture/checklist.md)を照合します。旧評価は通常検索から除きます。
 

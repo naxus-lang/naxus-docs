@@ -1,7 +1,10 @@
 # DESKTOP-0006 局所的な状態変更でも画面のルートから表示と配置を処理する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #24](https://github.com/naxus-lang/naxus-docs/issues/24) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 状態更新とレイアウト |

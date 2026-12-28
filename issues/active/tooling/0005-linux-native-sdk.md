@@ -1,7 +1,10 @@
 # TOOLING-0005 配備先の Linux 向け SDK と実行形式の成立が未検証
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #54](https://github.com/naxus-lang/naxus-docs/issues/54) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Open |
 | 重要度 | High |
 | 分類 | SDK・移植性 |

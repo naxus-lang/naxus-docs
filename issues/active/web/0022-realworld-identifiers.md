@@ -1,7 +1,10 @@
 # WEB-0022 既存データと公開 ID の互換条件が未検証
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #80](https://github.com/naxus-lang/naxus-docs/issues/80) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Open |
 | 重要度 | Medium |
 | 分類 | 識別子・データ移行 |

@@ -1,7 +1,10 @@
 # DESKTOP-0002 イベント配送中の再入方針が未確定
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #95](https://github.com/naxus-lang/naxus-docs/issues/95) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Resolved |
 | 重要度 | High |
 | 分類 | 設計上の制約 |

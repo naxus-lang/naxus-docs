@@ -1,7 +1,10 @@
 # WEB-0015 英日別のビルドと URL 選択が Python の書き換えに依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #73](https://github.com/naxus-lang/naxus-docs/issues/73) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | 多言語化 |

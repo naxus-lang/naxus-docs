@@ -1,7 +1,11 @@
 # WEB-0027 引数付きリンクが変わらない更新でも全ルートを再照合する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #85](https://github.com/naxus-lang/naxus-docs/issues/85) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
+| 関連課題 | WEB-0026 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | CSR・リンク生成・描画性能 |

@@ -1,7 +1,10 @@
 # TOOLING-0006 アプリの target から js を外し、Web のビルドで必要な JS を生成する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #55](https://github.com/naxus-lang/naxus-docs/issues/55) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Open |
 | 重要度 | High |
 | 分類 | プロジェクト設定・ワークスペース |

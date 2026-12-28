@@ -1,7 +1,10 @@
 # WEB-0020 27 操作と OpenAPI・公開ドキュメントの対応が未確定
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #78](https://github.com/naxus-lang/naxus-docs/issues/78) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Open |
 | 重要度 | High |
 | 分類 | API 互換性 |

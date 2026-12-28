@@ -1,7 +1,10 @@
 # TOOLING-0003 開発ツール固有のホスト処理がアプリ用ランタイムと同じ場所で管理されている
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #52](https://github.com/naxus-lang/naxus-docs/issues/52) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | SDK の構成と依存境界 |

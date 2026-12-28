@@ -1,7 +1,10 @@
 # WEB-0008 Web と API の独立起動と同一オリジン配信が Python に依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #66](https://github.com/naxus-lang/naxus-docs/issues/66) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | Native HTTP・配信 |

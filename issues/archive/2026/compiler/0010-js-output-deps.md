@@ -1,7 +1,10 @@
 # COMPILER-0010 JS のファイル出力から Native のコード生成に依存が及ぶ
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #91](https://github.com/naxus-lang/naxus-docs/issues/91) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Resolved |
 | 重要度 | Medium |
 | 分類 | 出力先をまたぐ依存 |

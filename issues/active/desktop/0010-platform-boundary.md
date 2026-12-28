@@ -1,7 +1,10 @@
 # DESKTOP-0010 UI の状態管理と編集処理に macOS 側の型が残り、移植範囲が未確定
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #28](https://github.com/naxus-lang/naxus-docs/issues/28) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Open |
 | 重要度 | Medium |
 | 分類 | 共通 UI と OS 接続の境界 |

@@ -5,7 +5,7 @@ description: Naxus の変更や不具合に対する単体、仕様、CLI・SDK�
 
 # 変更の検証
 
-[課題一覧と運用](../../../issues/README.md)を参照し、関連する解決条件と回帰試験を照合し、未検証の項目は active に残します。
+[GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) で関連する解決条件と回帰試験を照合し、未検証の課題は Open に残します。[課題運用](../../../issues/README.md)に従い、原因分類と解決方法を合意した本人レビューの結果も照合します。
 
 機能や境界を変更する時は[構造の確認項目](../../../architecture/checklist.md)と担当領域の回帰条件も参照します。
 

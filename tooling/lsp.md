@@ -6,7 +6,7 @@
 
 ## M32 のパッケージの定義参照
 
-M32.1.1 で決定した設計です。現行 SDK のソースを参照する方式で発生する誤ジャンプは [TOOLING-0007](../issues/active/tooling/0007-lsp-package-definition.md) で追跡します。
+M32.1.1 で決定した設計です。現行 SDK のソースを参照する方式で発生する誤ジャンプは [TOOLING-0007](https://github.com/naxus-lang/naxus-docs/issues/98) で追跡します。
 
 | 操作する場所 | 定義ジャンプの移動先 |
 |---|---|

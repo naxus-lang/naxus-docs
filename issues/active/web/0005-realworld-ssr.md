@@ -1,7 +1,10 @@
 # WEB-0005 RealWorld の文書ごとの SSR 処理で一覧の初期描画が遅れる
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #63](https://github.com/naxus-lang/naxus-docs/issues/63) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 性能・初期表示 |

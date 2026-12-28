@@ -1,7 +1,10 @@
 # DESKTOP-0007 画面外の一覧行も保持し、要素の生成・計測・配置が総行数に依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #25](https://github.com/naxus-lang/naxus-docs/issues/25) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 一覧の仮想化 |

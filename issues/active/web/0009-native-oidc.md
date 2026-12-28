@@ -1,7 +1,10 @@
 # WEB-0009 Google ログイン開始と本人確認を Python が処理している
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #67](https://github.com/naxus-lang/naxus-docs/issues/67) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | OAuth・OIDC |

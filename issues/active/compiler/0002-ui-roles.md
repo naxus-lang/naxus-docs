@@ -1,7 +1,10 @@
 # COMPILER-0002 UI の役割を追加したときの処理漏れ
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #3](https://github.com/naxus-lang/naxus-docs/issues/3) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Open |
 | 重要度 | Low |
 | 分類 | 保守性 |

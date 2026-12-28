@@ -1,7 +1,10 @@
 # WEB-0017 メタ情報・robots・XML サイトマップが Native の公開データと分離している
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #75](https://github.com/naxus-lang/naxus-docs/issues/75) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | SEO・公開経路 |

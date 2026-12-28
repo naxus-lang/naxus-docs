@@ -5,7 +5,7 @@ description: Naxus の実装差分や作業メモから確定した仕様を機�
 
 # 正式資料への反映
 
-[課題一覧と運用](../../../issues/README.md)を参照し、発見事項を登録し、終了した課題は終了日・根拠を記録して docs 直下で `python3 scripts/issues.py sync` を実行します。移動先と旧パスの参照を直し、索引と移動を同じ差分に含めます。
+[課題運用](../../../issues/README.md)に従い [GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) に記録します。仕様・設計・工程表は docs に残し、課題本文と進捗は GitHub に集約します。終了日と検証根拠を Issue に記入してから Close します。
 
 1. 対象 repo ごとに `git status -sb`、`git diff --stat`、`git diff --cached --stat` を確認します。コミット済みなら対象の基点と比較します。未追跡の仕様・テストと依頼範囲を確認し、既存の手元変更を保持します。
 2. 変更したシンボルとテストの期待値から、利用者に見える動作、内部の制約、設計理由を分けます。`.work/` の該当箇所は実装・実行結果と照合します。提案や未確認の結果は現行仕様に含めません。

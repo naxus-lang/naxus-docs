@@ -1,7 +1,10 @@
 # DESKTOP-0005 文書ウィンドウがイベントループを所有し、共通 UI に編集部品を組み込めない
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #23](https://github.com/naxus-lang/naxus-docs/issues/23) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | アプリと文書 UI の責務分離 |

@@ -1,7 +1,10 @@
 # WEB-0004 HTML と JS の生成順が共有ルートの書き換えに依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #100](https://github.com/naxus-lang/naxus-docs/issues/100) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Resolved |
 | 重要度 | Medium |
 | 分類 | SSR と hydration のデータ受け渡し |

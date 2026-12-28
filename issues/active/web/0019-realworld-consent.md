@@ -1,7 +1,10 @@
 # WEB-0019 同意の保存・撤回と解析の送信条件が手書き JS に依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #77](https://github.com/naxus-lang/naxus-docs/issues/77) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | プライバシー |

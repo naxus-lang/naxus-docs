@@ -1,7 +1,14 @@
 # LANGUAGE-0001 仕様にある byteLength と charAt を自己ホスト版が拒否する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #32](https://github.com/naxus-lang/naxus-docs/issues/32) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | バグ |
+| 原因区分 | 実装由来 |
+| 判定根拠 | 既存仕様の文字列操作を受ける TextCall の引数なしの分岐と apply に対象操作が欠落し、生成前に拒否しています。 |
+| 本人レビュー | |
+| 設計検証 | |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 仕様との不一致 |

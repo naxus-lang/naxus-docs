@@ -1,7 +1,10 @@
 # WEB-0010 JWT・Cookie・CSRF の判断と発行が認証中継に残っている
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #68](https://github.com/naxus-lang/naxus-docs/issues/68) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | セッション・認可 |

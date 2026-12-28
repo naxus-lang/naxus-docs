@@ -1,7 +1,10 @@
 # COMPILER-0003 Native コールバック公開が試験用の IR 変更に依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #89](https://github.com/naxus-lang/naxus-docs/issues/89) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Resolved |
 | 重要度 | High |
 | 分類 | 暫定実装 |

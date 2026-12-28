@@ -1,7 +1,10 @@
 # WEB-0011 RealWorld の動的な初期 HTML を Native で生成できない
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #69](https://github.com/naxus-lang/naxus-docs/issues/69) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | SSR・要求分離 |

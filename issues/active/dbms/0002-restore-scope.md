@@ -1,7 +1,10 @@
 # DBMS-0002 復元時間の測定範囲が限定されている
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #19](https://github.com/naxus-lang/naxus-docs/issues/19) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Open |
 | 重要度 | Medium |
 | 分類 | 検証範囲 |

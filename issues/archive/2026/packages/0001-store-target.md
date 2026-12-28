@@ -1,7 +1,10 @@
 # PACKAGES-0001 Store の提供先が JS に限られる
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #97](https://github.com/naxus-lang/naxus-docs/issues/97) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Resolved |
 | 重要度 | High |
 | 分類 | 対応範囲 |

@@ -1,7 +1,10 @@
 # TOOLING-0004 Web 成果物の構築に生成 JS の解析・切断・追記が必要
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #53](https://github.com/naxus-lang/naxus-docs/issues/53) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | SDK・成果物 |

@@ -1,7 +1,10 @@
 # COMPILER-0008 文字コード変換を使わないファイル操作にも libiconv がリンクされる
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #7](https://github.com/naxus-lang/naxus-docs/issues/7) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 不要な外部依存 |

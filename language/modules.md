@@ -2,7 +2,7 @@
 
 公式パッケージは `@naxus/` から明示的に import します。`naxus.toml` の外部依存と内部用の `[paths]` は別に解決します。通常ビルドから[テスト](../packages/testing.md)は除外します。`mise run structure -- load` で探索処理を確認できます。
 
-[通常の型名はパッケージ単位で一意](../adr/compiler/0085-build-and-packages.md#型名の一意性)です。開発 SDK `0.1.0-alpha.2` では、別々のパッケージが定義した同名のクラスを、それぞれ別のファイルで import して使えます。異なる宣言を一つのファイルに同じ名前で取り込むと `ambiguous import` になります。別ファイルでの参照でも、[エディタの定義ジャンプ](../issues/active/tooling/0007-lsp-package-definition.md)は誤った型を指す場合があります。
+[通常の型名はパッケージ単位で一意](../adr/compiler/0085-build-and-packages.md#型名の一意性)です。開発 SDK `0.1.0-alpha.2` では、別々のパッケージが定義した同名のクラスを、それぞれ別のファイルで import して使えます。異なる宣言を一つのファイルに同じ名前で取り込むと `ambiguous import` になります。別ファイルでの参照でも、[エディタの定義ジャンプ](https://github.com/naxus-lang/naxus-docs/issues/98)は誤った型を指す場合があります。
 
 ## M32 の import と別名
 

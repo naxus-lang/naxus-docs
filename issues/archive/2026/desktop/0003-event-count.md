@@ -1,7 +1,10 @@
 # DESKTOP-0003 イベント試験で重複入力と表示前の完了を見逃す
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #96](https://github.com/naxus-lang/naxus-docs/issues/96) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Resolved |
 | 重要度 | Medium |
 | 分類 | 試験の検出漏れ |

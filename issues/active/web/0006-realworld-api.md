@@ -1,7 +1,10 @@
 # WEB-0006 RealWorld の一覧取得とお気に入り変更で API の応答時間が長い
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #64](https://github.com/naxus-lang/naxus-docs/issues/64) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 性能・HTTP API |

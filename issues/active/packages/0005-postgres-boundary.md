@@ -1,7 +1,10 @@
 # PACKAGES-0005 PostgreSQL の SQL 生成と接続ポリシーがパッケージ・コンパイラ・ランタイムに分散している
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #37](https://github.com/naxus-lang/naxus-docs/issues/37) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | 責務の重複 |

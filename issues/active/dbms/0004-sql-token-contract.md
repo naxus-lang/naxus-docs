@@ -1,7 +1,10 @@
 # DBMS-0004 SQL 文の振り分けが C 側の列挙順と Naxus 側の数値に依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #21](https://github.com/naxus-lang/naxus-docs/issues/21) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | SQL の字句と実行の契約 |

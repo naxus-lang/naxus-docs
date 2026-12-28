@@ -1,7 +1,10 @@
 # WEB-0021 要求・例外の記録と本番の応答制御に移植漏れがある
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #79](https://github.com/naxus-lang/naxus-docs/issues/79) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | HTTP 運用・例外 |

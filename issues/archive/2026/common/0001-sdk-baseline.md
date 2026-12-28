@@ -1,7 +1,10 @@
 # COMMON-0001 開発 SDK の健全性確認だけでは JS 試験の前提を判別できない
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #86](https://github.com/naxus-lang/naxus-docs/issues/86) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Resolved |
 | 重要度 | Medium |
 | 分類 | 再現性 |

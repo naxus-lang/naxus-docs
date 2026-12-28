@@ -15,7 +15,7 @@ Naxus の現行仕様・設計判断と共有スキルを管理します。Naxus
 | 用語・設計理由を確認する | [用語集](GLOSSARY.md)・[ADR](adr/README.md) |
 | 責務分離・依存関係・他製品との比較を確認する | [アーキテクチャレビュー](architecture/README.md) |
 | 防御設計・依存照合・配布判定を確認する | [セキュリティ](security/README.md) |
-| 未解決の技術課題・解決条件を確認する | [課題一覧](issues/README.md) |
+| 未解決の技術課題・解決条件を確認する | [GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues)・[アーキテクチャ](https://github.com/naxus-lang/naxus-docs/issues?q=is%3Aissue%20is%3Aopen%20label%3Aarchitecture)・[バグ](https://github.com/naxus-lang/naxus-docs/issues?q=is%3Aissue%20is%3Aopen%20label%3Abug)・[運用](issues/README.md) |
 | AI で作業する | [作業別スキル](AGENTS.md) |
 
 実行コマンドは[担当リポジトリ](development/ecosystem.md)の README と mise で確認します。提案中の仕様は採用済みの規則と分けます。[資料の更新方法](.agents/skills/naxus-update-docs/SKILL.md)に従い、作業メモは Git 管理外の `.work/` に置きます。

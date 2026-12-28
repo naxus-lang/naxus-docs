@@ -1,7 +1,10 @@
 # WEB-0018 OG 画像の生成が Swift と AppKit に限られている
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #76](https://github.com/naxus-lang/naxus-docs/issues/76) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | Medium |
 | 分類 | 画像生成・可搬性 |

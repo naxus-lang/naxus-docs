@@ -1,7 +1,10 @@
 # COMMON-0003 依存照合と配布物の対応を継続的に確認する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #2](https://github.com/naxus-lang/naxus-docs/issues/2) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Open |
 | 重要度 | High |
 | 分類 | 配布判定の根拠 |

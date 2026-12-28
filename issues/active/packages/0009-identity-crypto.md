@@ -1,7 +1,10 @@
 # PACKAGES-0009 認証用乱数・署名・公開鍵検証の Native 接続が揃っていない
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #41](https://github.com/naxus-lang/naxus-docs/issues/41) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | 標準ライブラリ・FFI |

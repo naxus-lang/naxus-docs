@@ -1,7 +1,11 @@
 # COMPILER-0006 SSE 単独でも WebSocket 実装と libcrypto がリンク対象になる
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #5](https://github.com/naxus-lang/naxus-docs/issues/5) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
+| 関連課題 | PACKAGES-0006 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | 不要な外部依存 |

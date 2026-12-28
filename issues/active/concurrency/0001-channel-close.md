@@ -1,7 +1,14 @@
 # CONCURRENCY-0001 自己ホスト版が Channel.close を拒否する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #15](https://github.com/naxus-lang/naxus-docs/issues/15) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | バグ |
+| 原因区分 | 実装由来 |
+| 判定根拠 | ADR 0072 とランタイムにある close を自己ホスト版の既存の受信型別処理が扱わず、send の検査へ進みます。 |
+| 本人レビュー | |
+| 設計検証 | |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | 仕様との不一致 |

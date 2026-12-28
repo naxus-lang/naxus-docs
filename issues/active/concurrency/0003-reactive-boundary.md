@@ -1,7 +1,10 @@
 # CONCURRENCY-0003 Reactive の購読管理とストリームのあふれ処理の担当範囲を見直す
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #17](https://github.com/naxus-lang/naxus-docs/issues/17) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Open |
 | 重要度 | Medium |
 | 分類 | 非同期処理とライブラリの責務分離 |

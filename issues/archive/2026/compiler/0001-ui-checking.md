@@ -1,7 +1,10 @@
 # COMPILER-0001 共通 UI の検査経路が JS を前提とする
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #88](https://github.com/naxus-lang/naxus-docs/issues/88) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Resolved |
 | 重要度 | High |
 | 分類 | 設計上の制約 |

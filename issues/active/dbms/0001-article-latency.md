@@ -1,7 +1,10 @@
 # DBMS-0001 記事取引の PostgreSQL 比較に未達条件が残る
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #18](https://github.com/naxus-lang/naxus-docs/issues/18) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Open |
 | 重要度 | High |
 | 分類 | 性能 |

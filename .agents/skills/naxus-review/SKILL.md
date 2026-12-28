@@ -5,9 +5,20 @@ description: Naxus の実装・設計・試験をレビューし、領域横断�
 
 # 技術課題のレビュー
 
+バグは修正前に[原因を判定](../../../issues/README.md#バグの原因判定)します。判断に迷えば [Owner Review](https://github.com/orgs/naxus-lang/projects/1/views/2) の Classification に置き、分類に合意後は Solution にします。両方が決まるまで調査に限ります。再開時は Issue 本文と回答記録を確認します。
+
 責務分離・依存方向・他製品との構成比較は[アーキテクチャレビュー](../naxus-architecture-review/SKILL.md)、防御設計・依存の照合は[セキュリティレビュー](../naxus-security-review/SKILL.md)で確認します。
 
-1. [課題一覧](../../../issues/README.md)から対象領域と関連工程の既存課題を確認します。通常検索では archive を除きます。
+## 本人と課題をレビューする場合
+
+1. 1 件ずつ扱い、再開時は直前の未決事項から続けます。原因分類が決まったらその回答を記録します。
+2. 発生経路に沿って、どこで何を変更するか、代案、推奨理由、影響、検証方法を示します。仕様判断が必要なら具体例も添えます。設計に由来する場合は責務の所有者、同じ構造を使う他経路、再発を検出する構造検証も含めます。
+3. 分類の合意だけでは次の課題に進みません。本人が解決方法を明示的に選ぶまで、調査と提案を同じ課題で続けます。未決事項を「解決方法」に残します。
+4. 合意した内容と検証方法を Issue 本文に記録し、Review を Agreed にしてから次に進みます。対応不要・重複の場合は本人の判断根拠と必要な統合先を記録します。合意・実装依頼・解決済みの判定は別々です。
+
+## 調査と記録
+
+1. [GitHub Issues](https://github.com/naxus-lang/naxus-docs/issues) と [Project](https://github.com/orgs/naxus-lang/projects/1) の Phase、Area で既存 ID と重複を確認します。履歴調査では Closed も検索します。
 2. [担当の特定](../naxus-ecosystem/SKILL.md)に従い、現行実装、試験、仕様、採用条件を照合します。観測結果、仮説、未検証の条件を分けます。
-3. 資料更新を伴う依頼では[並行作業の手順](../../../development/parallel.md)に従い、同一原因なら既存課題を更新します。新規なら[テンプレート](../../../issues/TEMPLATE.md)に根拠、影響、解決条件を記録します。
-4. [検証](../naxus-verify-change/SKILL.md)後に[正式資料の更新](../naxus-update-docs/SKILL.md)を行います。終了した課題は同じ変更で archive に移し、未解決のものだけを索引に残します。
+3. [並行作業の手順](../../../development/parallel.md)を守り、[登録方法](../../../issues/README.md#登録)に沿って既存 Issue に追記します。新規の場合は公開可能な内容に限定し、英語の件名・短い英語要約と日本語の詳細を記録します。設計違反と不具合は別 ID で相互参照し、実際に作業を妨げる関係だけを Blocked by に設定します。
+4. [検証](../naxus-verify-change/SKILL.md)後に[正式資料の更新](../naxus-update-docs/SKILL.md)を行います。終了日と根拠を記録して Issue を Close し、関連する未解決の Issue は開いたままにします。

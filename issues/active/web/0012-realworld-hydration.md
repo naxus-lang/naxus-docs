@@ -1,7 +1,10 @@
 # WEB-0012 動的 DOM と初期データの再利用が手書きスクリプトに依存する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #70](https://github.com/naxus-lang/naxus-docs/issues/70) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 機能・移行 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | Hydration・状態復元 |

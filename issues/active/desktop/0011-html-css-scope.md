@@ -1,7 +1,10 @@
 # DESKTOP-0011 IDE の画面構成に必要な HTML・CSS の追加範囲と検証条件が未確定
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #29](https://github.com/naxus-lang/naxus-docs/issues/29) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Open |
 | 重要度 | Medium |
 | 分類 | 対応範囲と保守性 |

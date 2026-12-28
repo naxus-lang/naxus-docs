@@ -1,7 +1,10 @@
 # RUNTIME-0003 文字列・List・Map・Decimal の標準ライブラリへの移管可否を機能別に検証する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #49](https://github.com/naxus-lang/naxus-docs/issues/49) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | アーキテクチャ |
 | 状態 | Open |
 | 重要度 | Low |
 | 分類 | 移管候補の評価 |

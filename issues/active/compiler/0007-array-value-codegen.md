@@ -1,7 +1,10 @@
 # COMPILER-0007 4,096 バイトの固定長配列を含む戻り値で機械語が急増する
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #6](https://github.com/naxus-lang/naxus-docs/issues/6) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 性能 |
 | 状態 | Confirmed |
 | 重要度 | High |
 | 分類 | コード生成・成果物サイズ |

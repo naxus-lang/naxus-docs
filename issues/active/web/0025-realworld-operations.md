@@ -1,7 +1,10 @@
 # WEB-0025 配備・起動監視・切り戻しを Naxus の成果物で再現できていない
 
+> 2026年12月28日の移行記録です。現在の状況と更新先は [GitHub Issue #83](https://github.com/naxus-lang/naxus-docs/issues/83) です。
+
 | 項目 | 内容 |
 |---|---|
+| 種別 | 調査・検証 |
 | 状態 | Deferred |
 | 重要度 | High |
 | 分類 | CI/CD・復旧 |
