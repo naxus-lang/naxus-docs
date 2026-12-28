@@ -24,6 +24,25 @@ Web・API・Desktop・CLI の開発開始コマンドを `naxus debug` に統一
 
 現行の `naxus debug` は専用の Chrome と標準入出力を使います。統一後の専用ブラウザの起動方法と既存のツールとの接続手順は未決定です。
 
+## M32 のパッケージ公開
+
+以下は M32.1.1 で決定した公開操作です。例では公開先の指定を省略します。現行の [`publish --to`](package-manager.md#ローカルレジストリ) は `naxus.toml` に指定した版を使い、区分の自動判定と次のオプションは未実装です。
+
+| 操作 | 変更区分 |
+|---|---|
+| `naxus publish` | [公開定義から自動判定](package-manager.md#m32-のバージョン自動判定) |
+| `naxus publish --minor` | MINOR を指定。MAJOR が必要な場合は公開を拒否 |
+| `naxus publish --major` | MAJOR を指定。型から判別できない非互換変更にも使用 |
+
+作者は自動判定と同じ区分か、より大きい区分を指定できます。例えば `1.2.3` で公開していたメソッドを削除すると、次の版には `2.0.0` への引き上げが必要です。`--minor` を指定すると、公開前に次のように診断します。
+
+```text
+$ naxus publish --minor
+公開できません。ChartService.draw() が削除されています。
+指定した区分  MINOR (1.3.0)
+必要な区分    MAJOR (2.0.0)
+```
+
 ## PostgreSQL の Migration CLI
 
 macOS arm64 の開発 SDK と libpq、PostgreSQL 19 の UTF8 データベースで検証しています。各コマンドはプロジェクト直下で実行します。アプリ起動時の自動移行はありません。配備はカタログ読取・データ検査・DDL に専用の接続を使います。[履歴と復旧の規則](../packages/postgres.md#移行履歴と復旧)も確認してください。
