@@ -65,6 +65,44 @@ JS の `Json.decodeStrict<T>(raw)` はインポートした非再帰の具象 st
 
 compiler ディレクトリで `python3 -B scripts/bootstrap/test-strict-record.py "$SDK"` と `python3 -B scripts/bootstrap/test-json-record.py "$SDK"` を実行します。
 
+### 開発 SDK の JSON 整数判定
+
+[JsonInteger](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/json/json-integer.nx) は Native と JS で同じ Naxus ソースを使います。[公開名](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/json/main.nx)を `@naxus/json` から import します。
+
+```nx
+import { JsonInteger, JsonIntegerResult } from '@naxus/json';
+
+class App {
+  constructor(private numbers: JsonInteger) {}
+
+  run() {
+    let result: JsonIntegerResult = this.numbers.readI64("9007199254740993", 0, 16);
+    if (result.ok) { console.log(result.value); }
+    else { console.log(result.error); }
+    return 0.0;
+  }
+}
+```
+
+入力は原文の `string` と [Unicode スカラー単位](0054-utf8-string-operations.md)の半開区間 `[start, end)` です。呼び出し側は前後の空白や区切りを除いた数値トークン全体を指定します。バイト位置や UTF-16 の添字はそのまま渡せません。
+
+| 宣言型 | 呼び出し | 受理する範囲 |
+|---|---|---|
+| 現行の `int` と明示的な `i64` | `readI64(text, start, end)` | −2⁶³ ～ 2⁶³−1 |
+| `i32` と[既定幅の移行](0048-fixed-width-numbers.md)後の `int` | `readI32(text, start, end)` | −2³¹ ～ 2³¹−1 |
+
+どちらも `JsonIntegerResult` を値で返します。成功時は `ok` が真、`value` が正確な `i64`、`error` が空文字列です。32 ビットの値は `readI32` の成功後に `i32(result.value)` で取り出せます。失敗時は `ok` が偽、`value` が 0 です。正常な 0 や −0 と区別するため、必ず `ok` を確認します。結果は原文を参照せず、呼び出し元で原文を解放した後や次の呼び出し後も保持できます。
+
+`error` は次の順で決まります。
+
+1. 不正な区間や JSON 数値の文法に合わない場合は `syntax` です。仮数がゼロでも指数の末尾まで検査します。
+2. 指数を適用した後も小数部に非ゼロの桁があれば `fraction` です。`1.0` と `1e2` は整数になり、`1.00000000000000001` と `1e-400` は整数になりません。
+3. 整数が対象型の範囲外なら `range` です。`double` を経由せず、指数の値に比例する領域も確保しません。
+
+既存のデコーダーへの接続は別工程です。[Native の構造体リスト](https://github.com/naxus-lang/naxus-docs/issues/102)では定数と実行時に同じ判定を使います。[HTTP 行](https://github.com/naxus-lang/naxus-docs/issues/35)では初回参照まで原文を保持し、成功後に行側で安全な整数の範囲（絶対値が 2⁵³−1 以下）を検査します。完了処理中だけ行・項目ごとの成否と値を `kind` と `integer` で共有します。
+
+`test-strict-record.py` は[共通入力と期待値](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/fixtures/json-integer/cases.tsv)を引用符も含めて文字列のまま読みます。`int_now`、`int_after_i32`、`i64` を Native と JS の Debug・Release で別々に照合します。`http_safe` は行 API への接続時に使う追加条件です。対象型の検査に成功し、かつ `http_safe` が `yes` の場合だけ整数として扱います。
+
 ### 自己ホスト版の JSON 要求
 
 必須の string フィールドだけを持つ平坦な要求は、JS で Json.encodeFields<T>(row)、Native アプリケーションで Json.decodeInput<T>(raw, "") を使います。JS 側は型引数と値の型を照合し、宣言順のフィールド名からオブジェクトを組み立て、送信前に JSON 文字列を確定します。省略可能なフィールドは通常の行に現れないため、宣言に含まれる場合は変換を拒否します。既存の外枠と部分更新に用いる出力処理を共有します。
