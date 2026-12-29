@@ -110,7 +110,7 @@ class RegisterComponent {
 
 ## Store との接続
 
-コンポーネントで `Store<ProfileState>` を注入し、form に `[storeForm]="ProfileState.editForm"` を加えます。[State の実例](https://github.com/naxus-lang/naxus/blob/main/compiler/examples/forms/features/profile/profile-state.nx) では `@Selector() editForm(): Profile` と `@Action(Profile) edit(value: Profile): void` を対にします。名前の文字列パスや App への登録は不要です。
+コンポーネントで `Store<ProfileState>` を注入し、form に `[storeForm]="ProfileState.editForm"` を加えます。[State の実例](https://github.com/naxus-lang/naxus/blob/main/compiler/examples/forms/features/profile/profile-state.nx) では `@Selector() editForm(model: ProfileModel): Profile` と `@Action(Profile) edit(ctx: StateContext<ProfileModel>, value: Profile): void` を対にします。名前の文字列パスや App への登録は不要です。
 
 Store の現在値を接続時に読み、ユーザー編集と明示的な値変更だけを同期 dispatch します。Selector から届いた確定値を反映する処理は dispatch しません。同値の再入力、正規化、変更を受理しなかった場合にも入力を確定値へ合わせます。フォームの値自体に debounce はかけません。
 
