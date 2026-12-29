@@ -13,7 +13,13 @@ Naxus 製パーサーにも [ADR 0081](../adr/compiler/0081-application-tests.md
 
 Rust 側では各 `*.spec.rs` を `Cargo.toml` の `[[test]]` に登録し、既存のターゲット名と個別実行方法を保ちます。CI では `cargo metadata` と実ファイルを照合し、未登録・重複・登録先の欠落を検出します。移動の前後でテスト名、件数、除外指定を比較します。
 
-Rust 版との比較は `scripts/check-self-hosting.py` が担当します。単体テストの成功、起動したアプリの仕様、異なる実装の一致をそれぞれ独立して判定できます。
+## コンパイラの検証
+
+現行版を確認するときは、変更箇所の直接の試験に加えて、必要に応じて `naxus` 直下で `mise run check-compiler-current` を実行します。直近の配布候補か `NAXUS_VERIFY_SDK` で指定した自己ホスト SDK を使います。旧コンパイラを起動せず、Debug・Release の単体・仕様、依存解決、配列と数値の実行結果、確保失敗時の解放を確認できます。
+
+世代間の比較には `mise run check-bootstrap`、構文には `mise run check-self-hosting`、互換性の調査には `mise run survey-compat` を使います。旧版が扱えない現行入力は、旧版での正常例と、現行入力に対する既知の拒否理由を別々に検証します。現行版では出力・診断・終了状態を仕様と照合します。期待と異なる拒否や実行結果の差は調査します。
+
+[Developer Preview](https://github.com/naxus-lang/naxus/blob/main/.github/actions/verify-sdk/action.yml) で省くのは、自己ホスト側の対象パスだけを変更した場合の旧コンパイラ単独の Cargo 試験、`check-frontend`、`check-build-id` です。比較に使う旧版のビルド、SDK、LSP と世代間比較は引き続き検証します。共通入力の変更時、比較元が不明な場合、手動実行、リリースでは全項目を実行します。
 
 [試験の選択](../.agents/skills/naxus-verify-change/SKILL.md) · [探索精度の評価](discovery.md)
 
