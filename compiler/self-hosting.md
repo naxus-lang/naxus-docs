@@ -45,6 +45,12 @@ M25.11 の照合では、両方の入口を `compiler/` からの相対パスで
 
 リストを持たず文字列を含む構造体はローカルへの保存と List への追加・置換時に[値をコピー](../adr/compiler/0043-collection-value-copy.md)し、確保途中の失敗時とリスト破棄時に[所有する領域を解放](../adr/compiler/0032-lexical-ownership-and-cleanup.md)します。この構造体をメソッドから返す際は、呼び出し元が用意した領域に文字列を複製してから呼び出し先のローカル変数を解放します。任意の借用期間を検証する機能は未実装です。
 
+### スカラー値を持つ構造体の返却
+
+自己ビルドした開発 SDK では、Native と JS の両方で `struct Result { ok: boolean; value: i64; }` のような構造体をメソッドから返せます。成功時の 0 と失敗時の 0 は `ok` で区別できます。戻り値を保存した後に同じメソッドを呼び出したり、別のローカル変数に保存した値のフィールドを更新したりしても、先に保存した値は変わりません。
+
+JS は `i64` を BigInt で保持します。[共通試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-js-structs.py)では、`9007199254740993` と符号付き 64 ビットの上下限に加え、`u8`・`i32`・`u32`・`u64`・`double`・`string` を含む構造体も Debug・Release で照合します。固定長配列を含む構造体は JS では引き続き `NX2603` になります。
+
 ### List&lt;string&gt; フィールドを持つ構造体
 
 JS と Native は通常の具象 struct で必須の `List<string>` フィールドを扱えます。文字列とスカラー値を併記でき、複数のリストも持てます。次の宣言を別ファイルに置き、利用側で import します。
