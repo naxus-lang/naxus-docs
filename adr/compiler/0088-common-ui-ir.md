@@ -141,6 +141,8 @@ Desktop(q) → 段落実体の検査用属性を更新                         @
 
 ### 未対応指定を見落とさないための規則
 
+2026-12-29 に [M32.2.2 の生成先別の検査](../../compiler/template-ir.md#m3222-の生成先別の検査)を採用しました。共通 IR が `UiRole` を定義し、Web CSR、初期 HTML、Desktop がそれぞれ網羅的な `match` で役割を扱います。列挙型で分岐の欠落を検出し、属性・型・配置による可否は選択された生成先で検査します。未対応も明示します。生成器は検査を通った操作を受け取ります。これにより、他の生成先の制約を共通の構文規則に加えずに済みます。
+
 - **data-query**　Web は従来の setAttribute を維持します。macOS ではこの名前だけを明示的に認め、段落の実体に文字列を保持し、試験から読み戻せるようにします。表示や検索条件には使いません。更新と破棄も段落に従います。任意の data-*、aria-* への一般化は避けます。代替は Native でエラーにする方式ですが、現例を無変更で共有できません。DOM 相当の外部アクセスが必要ならこの案も再検討します。
 - **入力**　都市検索の [子 HTML](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/examples/store/features/search/search-input.html) は `[value]` と `(input)` を使います。[JS 生成器](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/src/codegen/js/js-views.nx) は `nxListen` と [nxProperty](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/runtime/js/nxProperty.mjs) を使い、実値と同じ場合に代入を省きます。[nxInput](https://github.com/naxus-lang/naxus/blob/fad427f16dfd997b64061049f86eed6b378648fd/compiler/runtime/js/nxInput.mjs) が変換中の通知を抑える `valueChange`・フォームとは保証が異なります。生編集（Edit）、確定（Commit）、現在値読出し（ReadCurrent）、モデル反映（WriteValue）を区別し、都市検索は Edit ごとに現在値を読みます。変換中の外部更新や取消は実機で別途検証します。
 - **初期の対応範囲**　#keyword の value 読出しとテキスト input、通常ボタンの click に対応を限定します。生の input を確定時だけの valueChange に置換しません。Native で同じ意味を保証できない要素の click、ブラウザイベントオブジェクトやその type、DOM API は拒否します。プログラムからの値反映では再送しません。

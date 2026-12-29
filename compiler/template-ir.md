@@ -11,11 +11,25 @@
 | `node(i)` | `UiNode` の役割、親、ソース順、最も近い分岐・反復の所有者、子宣言、Input・Output の参照、式の半開区間、呼出先の式 ID。全体・名前・値は Unicode スカラーの半開区間です。 |
 | `use(j)` | `UiExpression` の種類、結果型、宣言または局所参照、引数番号、字句、部分式の範囲。フィールドに続くメンバーは直前の値を読み、比較演算は左右の読出しを区切ります。呼出先は検査器が選んだ宣言です。 |
 | `htmlPart(i)` | 元のタグ、属性名、固定値、空白を含む文字列と構文種別。動的な属性は同じ添字の節点から式を引きます。 |
-| `webPart(i)` | Web の更新・イベント操作、ペイロード型、接続用の番号が必要かどうか。JS と初期 HTML は同じ判定で番号を付けます。 |
+| `webPart(i)` | Web の生成・更新・イベント操作、対になる節点の表の添字、ペイロード型、接続用の番号が必要かどうか。JS と初期 HTML は同じ判定で番号を付けます。 |
 
 `part(i)` は既存の Web 生成用に必要な項目をその場で取り出します。従来どおり `start` は値の開始です。全体や属性名の位置には `node(i)` を使います。到達性解析はイベント呼出先、フィールド、子の入出力、フォームの Selector と Action を参照します。JS の格納位置、更新予約、ブラウザ別の移動順は共通表に含めません。
 
 M31.1.1 では[都市検索の照合例](../adr/compiler/0088-common-ui-ir.md#共通の照合例)を使います。行変数は `for`、キーはその配下の `track` です。入力欄への書込み、編集中の通知、現在値の読出し、確定通知はそれぞれ `writeValue`、`edit`、`readCurrent`、`commit` と区別します。役割だけでは描画先で対応できると判断できません。元のタグや属性、型、引数も照合します。macOS 開発 SDK では、公式の DesktopApplication を使うときだけ [Phase 1 の生成経路](../adr/compiler/0088-common-ui-ir.md#m3111-m311-と-m2652-の成果を使う実証)に入ります。対象別の型表を読み、共通の宣言・入力・出力・式を検査します。Native では webPart の表を作りません。DesktopEmitter が ViewPlan と型検査済みのメソッド列から直接 LLVM を生成します。DesktopViews が扱うのは都市検索で使う部分集合です。外部 HTML はソースの指紋を計算した後に読み込むため、実証版ではこの経路の生成物キャッシュを無効にしています。
+
+### M32.2.2 の生成先別の検査
+
+`TemplateTree.role` が構文と解決済みの子から [`UiRole`](https://github.com/naxus-lang/naxus/blob/main/compiler/src/template/ui-role.nx) を選び、`ViewPlan.record` が `UiNode.role` に保存します。役割は値を伴わない列挙型です。タグや属性の名前・値、式の結果型と親子関係は元の表から読みます。対応方針を決めるのは次の三つの検査器です。各検査器の `match` は全役割を列挙します。新しい役割に対する分岐を一つでも省くと、コンパイラ自体のビルドに失敗します。
+
+| 検査器 | 検査対象と条件の例 | 生成時に再利用する情報 |
+|---|---|---|
+| [WebChecks](https://github.com/naxus-lang/naxus/blob/main/compiler/src/template/web-checks.nx) | Web の節点を保存するときに入力、フォーム、リンク、表示位置を調べます。`router-outlet` はルートの固定位置に一つだけ置けます。 | `WebPart.operation` と `pair` を使います。例えば入力の書込みと確定通知の組を生成時に探し直さずに済みます。 |
+| [HtmlChecks](https://github.com/naxus-lang/naxus/blob/main/compiler/src/codegen/html/html-checks.nx) | Server ルートがある場合に外枠、サーバー描画する画面とその子を調べます。クライアント専用画面の分岐にはこの制限を課しません。 | 検査済みの出力操作を `initialBase(file)` から読みます。初期 HTML を出す範囲を JS の接続処理と共有します。 |
+| [DesktopChecks](https://github.com/naxus-lang/naxus/blob/main/compiler/src/codegen/desktop/desktop-checks.nx) | Desktop の子の配置、属性、式とイベントの型、分岐・反復の形を調べます。例えば `data-query` を段落に指定できます。 | `DesktopStep` に操作と参照先を保存し、適用するスタイルとともに Native 生成器に渡します。 |
+
+対応できない節点の理由は失敗時に組み立てます。元の HTML の名前や値の半開区間を使い、CLI と単発エディターは開始行・列を 1 始まりで示します。範囲がある場合は既存の診断の直後に `span` と Unicode スカラー数を各 1 行出します。LSP は同じ版の入力から始点と終点を 0 始まりの UTF-16 座標に変換します。表示位置が存在しない場合はルートの宣言を指します。
+
+都市検索で同じ子を二度置くと Web CSR は両方を生成し、Desktop は `search.html` の 15 行 2 列から 16 文字を指します。初期 HTML の例では `article.html` の 7 行 2 列から二つ目の `app-comments` の 12 文字を指します。これらは各例の現在の対応範囲です。[診断と生成物の試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-ui-roles.py) と [分岐の欠落と検査対象の試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-ui-exhaustiveness.py) は、いずれもワークスペースから作成した同じ開発 SDK のディレクトリを引数に取ります。
 
 ### 部品の定義と実体
 
