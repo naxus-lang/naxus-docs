@@ -87,7 +87,7 @@ Naxus CLI が[公式ビルドツールの登録と取得](package-manager.md#m32
 
 ## M32 のパッケージ公開
 
-以下は M32.1.2 で更新した[パッケージ配布の設計](package-manager.md#m32-のパッケージ配布)です。GitHub への公開と版の自動判定は未実装です。現行の試験用 [`publish --to`](package-manager.md#ローカルレジストリ) は `naxus.toml` に指定した版を使います。
+以下は M32.1.2 で更新した[パッケージ配布の設計](package-manager.md#m32-のパッケージ配布)です。GitHub への公開と版の自動判定は未実装です。開発 SDK の試験用 [`publish --to <公開先> --commit <SHA> --run <ID>`](package-manager.md#ローカルレジストリ) は、承認済みのコミットから毎回ビルドし、`naxus.toml` に指定した版を使います。以前の `publish --to <公開先>` は引数不足で停止します。
 
 **初回の準備**　Naxus が公式の共通ワークフローを保守します。CLI はパッケージ作成時に、公式ワークフローの参照をコミット SHA で固定した呼び出し用 YAML を `.github/workflows/` に生成します。既存プロジェクトでも同じ設定を導入できます。作者はこのファイルをリポジトリのデフォルトブランチに反映し、GitHub Actions の実行と公開に必要な権限を用意します。
 
