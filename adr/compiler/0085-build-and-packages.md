@@ -51,6 +51,14 @@ M25.9 の開発 CLI では、[ファイル単位の影響範囲](../../compiler/
 
 alpha.2 で `add`、`remove`、`install`、`update`、`outdated` を実装しました。宣言の編集と版の固定を分離し、ロックへの書き込みは `install` と `update` に限定します。`install --from` の取得元はローカルディレクトリです。`publish --to` は明示したディレクトリまたは URL に送信します。alpha.2 では安定版の単一比較を含む制約を名前ごとに一つの版で満たすまで候補を戻って探索します。通常のビルドは取得済みの内容だけを使います。メンバーをルートの `naxus.workspace.toml` に列挙し、`workspace:名前` でローカル依存を宣言します。ロックと取得済みパッケージはルートで共有し、キャッシュと出力はルートの `.naxus/` 内でメンバー別に分けます。
 
+### M32 の依存照合と実装選択
+
+[依存照合の設計](https://github.com/naxus-lang/naxus-docs/issues/45)では、共有 tooling が要求ごとに解決した依存をすべて照合します。パッケージマネージャーは候補の取得、インストール、公開を受け持ちます。両者ともコンパイラの内部命令を解釈しません。
+
+M32.1.2 の開発版では、解決結果をパッケージ単位の `ResolvedDependency` と経路単位の `ResolvedEdge` で扱います。配布記録上の実装参照は、マニフェストで宣言された依存と区別します。直接の通常依存は呼び出しがなくても固定版を照合します。再公開先が推移依存の実装を直接参照する場合には、その実装の固定版も照合します。同じパッケージを通常経路と開発用経路の両方から参照するときは、通常経路からも到達できることを保ちます。
+
+[全依存の照合](https://github.com/naxus-lang/naxus-docs/issues/118)を通過した情報を Native と JS の生成側で共有します。検査済みの命令から使用要求を一度だけ抽出する処理と、対象ごとに必要な実装を決める処理は [Native](https://github.com/naxus-lang/naxus-docs/issues/119) と [JS](https://github.com/naxus-lang/naxus-docs/issues/120) で別に扱います。
+
 ### M32 の公開処理の責務
 
 [M32.1.2 の配布設計](https://github.com/naxus-lang/naxus-docs/issues/103)です。GitHub Actions で指定コミットをビルドし、GitHub Releases に登録する経路は未実装です。公開の単位を、作者の作業ディレクトリに残る出力から、対象コミットを固定した一回のビルドに変更します。
