@@ -13,3 +13,9 @@ WebSocket は双方向のメッセージを扱い、受信は `for await` で処
 - 通常の完了では購読済みの値を順に読み切れます。待機中の切断では要求を中止し、購読を取り消して保留値を破棄してから記憶域を解放します。配信開始後に通常の HTTP 応答を重ねて送りません。
 
 [購読の寿命](../adr/compiler/0075-reactive-subscriptions.md)と[通信側の処理](../adr/compiler/0076-web-application.md#開発版の経路と配信の責務)を参照してください。
+
+## Native の依存
+
+自己ホスト開発版の標準 SDK では、SSE だけを使う場合に WebSocket と `libcrypto` は不要です。キュー付きの SSE でも同じです。WebSocket だけを使う場合は SSE を含めず、接続時に使う `libcrypto` をリンクします。ほかの機能が必要とする外部依存は残ります。
+
+[配信の実装を選ぶ仕組み](../adr/compiler/0076-web-application.md#開発版の配信とリンク入力)を参照してください。
