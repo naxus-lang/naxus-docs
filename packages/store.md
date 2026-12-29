@@ -93,6 +93,18 @@ ctx.setState(patch({
 
 二つ目の更新は一つ目の結果を読み取れます。`ctx.getState()` の戻り値は独立しており、その値への代入や一覧の変更は Store に反映されません。`ctx` は Action 内だけで使います。通知は Action が成功した時点でまとめます。途中で失敗すると更新をすべて取り消します。
 
+モデルに `address?: Address;` がある場合、初期値を省略すると `null` です。住所を作るときは `new Address` で必要な項目を渡します。すでに住所があるときは、次のように市だけを変更して他の項目を維持できます。
+
+```typescript
+if (ctx.getState().address != null) {
+  ctx.setState(patch({ address: patch({ city: action.city }) }));
+} else {
+  ctx.setState(patch({ address: new Address { city: action.city, code: action.code } }));
+}
+```
+
+`ctx.setState(patch({ address: null }))` で住所を消せます。子への `patch` で住所を自動生成することはありません。子を読み書きする前に、Action では `ctx.getState().address`、Selector では `model.address` を `null` と比較します。住所を置き換えた後は再度確認します。
+
 | 一覧の更新 | 動作 |
 |---|---|
 | `append(["a", "b"])` | 末尾に順に追加します。 |
