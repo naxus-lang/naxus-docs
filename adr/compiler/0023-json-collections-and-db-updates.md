@@ -115,7 +115,7 @@ JS の `Json.decodeStrict` は宣言された `int` の項目に同じ `readI64`
 
 コンパイラは[定数最適化](../../compiler/self-hosting.md)で数値原文の区間を渡し、成功した値だけを埋め込みます。最適化できない場合は、実行時に解析木から数値トークンを借りて同じメソッドに渡します。数値は ASCII なので、トークン全体の区間は 0 からバイト長までです。判定結果の文字列はフィールドごとに解放し、成功時にだけ整数値を格納します。途中で失敗すると、追加済みの行と文字列を破棄し、解析木を解放します。呼び出し側は直後の `Json.peekDecodeOk()` で成功を確認してからリストを参照します。
 
-[Native リストの試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-json-list-integers.py)はリテラルとコマンドライン引数を共通の期待値に照合し、生成された LLVM IR で実際に選んだ経路も確認します。
+[Native リストの試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-json-list-integers.py)はリテラルとコマンドライン引数を共通の期待値に照合し、生成された LLVM IR で実際に選んだ経路も確認します。実行時の入力については、同じ配列を 1 回と 101 回復号したときの割り当ての差を 100 で割り、起動や引数処理の費用を除きます。1 行と 3 行の配列をそれぞれ検査し、[整数変換の変更前](https://github.com/naxus-lang/naxus-docs/issues/153)に測った回数とバイト数を上限にします。処理時間は計装を外して[性能測定の手順](../common/0007-performance-measurement.md)で比較します。
 
 ### 自己ホスト版の JSON 要求
 
