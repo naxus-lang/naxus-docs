@@ -60,6 +60,10 @@ reader.close();
 
 各ストリームに独立した位置を持たせる。既定の書き込みは新規作成とし、既存ファイルを置き換える操作を明示する。高水準の一括操作はクローズ時のエラーまで確認してから成功を返す。
 
+### ファイルを開かずに文字コードを変換する
+
+`@naxus/io/text-conversion` の `TextConversion` を注入します。`decode(bytes, encoding)` は一まとまりの `Slice<u8>` を所有文字列に変換します。`encode(text, encoding)` は変換済みのバイト列を所有する `EncodedText` を返します。`read()` の結果はバイナリ入力と同じ `ChunkRead` です。入力を途中で分割して個別に復号すると、文字の途中で切れた場合にエラーになります。BOM の扱いはファイルと同じです。変換失敗時は `IoError` の操作名が `decode` または `encode`、パスが空になります。
+
 ### データが不定期に届く場合
 
 POSIX の名前付きパイプでも `openRead` と `read` を使える。接続待ちや読み取り待ちの間は呼び出し元が停止する。バッファを満たすまで待つ必要はなく、短い読み取りが続いても `.Eof` が返るまで処理する。通常ファイルの末尾では追記を待たない。
@@ -67,6 +71,8 @@ POSIX の名前付きパイプでも `openRead` と `read` を使える。接続
 [生 PCM の例](https://github.com/naxus-lang/naxus/blob/main/compiler/examples/io/pcm/main.nx) はチャンクの境目で分かれた 16 ビットのサンプルを組み立てる。入力側の書き込み単位や読み取り回数に依存しない。端数が最後まで残った場合は `TruncatedSample` とする。音声デバイスに直接接続する場合のフォーマット交渉、待機の中断、複数の入力の同時監視は今後の検討対象とする。
 
 ## 2. ハンドルと入出力の境界
+
+開発 SDK の Native ビルドでは、開閉とバイナリコピーはテキスト処理を使いません。既定と明示の UTF-8 は追加の変換を使いません。実行時に指定する場合は、到達可能な呼び出しから判明した候補を残します。特定できない場合は全種類を残します。現在の macOS SDK は UTF-16LE・UTF-16BE・CP932 の各実装が libiconv を要求します。他の機能からの要求もリンク計画に残ります。
 
 [io-ffi.nx](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/io/io-ffi.nx) に `@NativeResource("nx_io_release") extern type IoFile;` を置きます。`FileReader`、`FileWriter`、`TextReader`、`FileOperation` はそれぞれ `private handle: NativeHandle<IoFile>` を持ちます。失敗時にエラー番号から `IoFailure` を作り、操作名・パス・OS コードを付けて `IoError` を送出します。4種類の object は DI サービスを保持しません。class の利用者向けに `IoStatus` の文字コード選択とエラー分類の API を維持します。
 
