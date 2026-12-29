@@ -86,7 +86,7 @@ Naxus 版で次の組み合わせを検証しています。言語機能ごと�
 
 ### ハンドルを所有する object の返却
 
-`Files.openRead` のように、メソッド内で新規作成したローカル object を末尾で返せます。`FileReader` は `NativeHandle<IoFile>` を所有し、注入された `IoStatus` を保持します。返却前の例外では生成側がハンドルを解放します。返却に成功すると呼び出し側が解放を引き継ぎます。途中の return や List フィールドを持つ object の返却には未対応です。
+`Files.openRead` のように、メソッド内で新規作成したローカル object を末尾で返せます。`FileReader` は `NativeHandle<IoFile>` を所有し、失敗時に `IoFailure` でエラーを分類します。返却前の例外では生成側がハンドルを解放します。返却に成功すると呼び出し側が解放を引き継ぎます。途中の return や List フィールドを持つ object の返却には未対応です。
 
 [ADR 0055](../adr/compiler/0055-file-io-and-native-ownership.md) の通常の `extern function` では、同じ FFI ファイルの `@NativeResource` と解放関数を照合します。自己ホスト版の汎用経路は `NativeHandle<T>` と `int` を引数や結果に使い、少なくとも一つがハンドルである関数を扱います。結果は `void` でも構いません。取得した値は object の private フィールドを直接初期化し、同期呼び出しの間だけ貸し出します。移動した後は新しい所有者が解放します。初期化途中の失敗では未取得のフィールドを飛ばします。
 
@@ -154,7 +154,7 @@ class App {
 
 - 展開は具体的な構造体、単一の型引数を具体化した対応済み構造体、`App.run()` から呼ぶ単一型引数のメソッドで確認しています。単一の return 式では文字列や構造体も返せます。早期 return を伴うジェネリックメソッドの戻り値は引き続きスカラーに限ります。
 - nullable の展開では `Field.value` を初期化式の最上位に置きます。専用の内部レイアウトで欠損フラグを保持し、`== null` と `!= null` で確認できます。通常の行や JSON の表現との相互変換、nullable 値の任意の演算、入れ子の map、リストを含む行の map は対象外です。
-- [namespace の定数](../adr/compiler/0037-namespace-constants.md)は宣言と型引数を検査してから、確定したスカラー値だけを通常の式で読み出せます。型やメソッドの名前に依存しません。[ORM の使用例](../packages/orm.md)も参照してください。
+- [namespace の定数](../adr/compiler/0037-namespace-constants.md)は宣言と型引数を検査してから、文字列リテラルを含む確定値を通常の式で読み出せます。同名の定数も名前空間ごとに解決し、重複宣言・再代入・呼び出し式を拒否します。型やメソッドの名前に依存しません。[ORM の使用例](../packages/orm.md)も参照してください。
 - 検証には `naxus/compiler` で `python3 -B scripts/bootstrap/test-record-fields.py <開発SDKのディレクトリ>` を実行します。Debug・Release の実行結果、不正な入力での IR 未生成、文字列を含む行をリストへ追加する途中の確保失敗と解放を確認します。
 
 ## Native の通常の式から C 関数を呼ぶ

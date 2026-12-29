@@ -68,7 +68,7 @@ POSIX の名前付きパイプでも `openRead` と `read` を使える。接続
 
 ## 2. ハンドルと入出力の境界
 
-[io-ffi.nx](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/io/io-ffi.nx) に `@NativeResource("nx_io_release") extern type IoFile;` を置く。`FileReader`、`FileWriter`、`TextReader` はそれぞれ `private handle: NativeHandle<IoFile>` を持つ。`IoStatus` は共通のエラー分類と文字コードの選択を行う状態のない DI サービスである。
+[io-ffi.nx](https://github.com/naxus-lang/naxus/blob/main/compiler/packages/@naxus/io/io-ffi.nx) に `@NativeResource("nx_io_release") extern type IoFile;` を置きます。`FileReader`、`FileWriter`、`TextReader`、`FileOperation` はそれぞれ `private handle: NativeHandle<IoFile>` を持ちます。失敗時にエラー番号から `IoFailure` を作り、操作名・パス・OS コードを付けて `IoError` を送出します。4種類の object は DI サービスを保持しません。class の利用者向けに `IoStatus` の文字コード選択とエラー分類の API を維持します。
 
 - ハンドルは LLVM の `ptr` 1 個で表す。型タグ用の確保は発生しない。所有する object と C が管理する領域はそれぞれ別に確保する。C の管理領域にはファイル記述子、パス、エラー、必要に応じて変換用バッファや列挙結果を持つ。
 - `IoError` は `operation`、`path`、`kind`、`osCode` を持つ。存在しないパス、既存の名前、権限拒否、無効なパス、閉じた状態、変換失敗、その他を区別する。OS コードがない場合は 0 とする。`error(e: IoError)` で受け取れる。
