@@ -51,6 +51,12 @@ M25.11 の照合では、両方の入口を `compiler/` からの相対パスで
 
 JS は `i64` を BigInt で保持します。[共通試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-js-structs.py)では、`9007199254740993` と符号付き 64 ビットの上下限に加え、`u8`・`i32`・`u32`・`u64`・`double`・`string` を含む構造体も Debug・Release で照合します。固定長配列を含む構造体は JS では引き続き `NX2603` になります。
 
+### 値を持たない enum
+
+自己ビルドした開発 SDK では、`enum Signal { Stop; Ready; Go; }` のように全選択肢が値を持たない型を Native と JS で使えます。`Signal.Go` をローカル変数や構造体のフィールドに保存し、メソッドの引数や戻り値にできます。同じ型の値を `==` と `!=` で比較できます。別の enum や整数との比較、順序比較はできません。
+
+値を持つ選択肢が一つでもある型は、空の選択肢同士も直接比較できません。Native では [`match`](../language/enums.md) を使います。JS ではこの型の生成は未対応です。[共通試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-js-enums.py)で両ターゲットの Debug・Release を照合します。
+
 ### List&lt;string&gt; フィールドを持つ構造体
 
 JS と Native は通常の具象 struct で必須の `List<string>` フィールドを扱えます。文字列とスカラー値を併記でき、複数のリストも持てます。次の宣言を別ファイルに置き、利用側で import します。
