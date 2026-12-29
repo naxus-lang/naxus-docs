@@ -23,11 +23,11 @@ M31.1.1 では[都市検索の照合例](../adr/compiler/0088-common-ui-ir.md#�
 
 | 検査器 | 検査対象と条件の例 | 生成時に再利用する情報 |
 |---|---|---|
-| [WebChecks](https://github.com/naxus-lang/naxus/blob/main/compiler/src/template/web-checks.nx) | Web の節点を保存するときに入力、フォーム、リンク、表示位置を調べます。`router-outlet` はルートの固定位置に一つだけ置けます。 | `WebPart.operation` と `pair` を使います。例えば入力の書込みと確定通知の組を生成時に探し直さずに済みます。 |
+| [WebChecks](https://github.com/naxus-lang/naxus/blob/main/compiler/src/template/web-checks.nx) | Web の節点を保存するときに入力、フォーム、リンク、表示位置を調べます。`router-outlet` は外枠ごとに一つ、固定位置に置きます。 | `WebPart.operation` と `pair` を使います。例えば入力の書込みと確定通知の組を生成時に探し直さずに済みます。 |
 | [HtmlChecks](https://github.com/naxus-lang/naxus/blob/main/compiler/src/codegen/html/html-checks.nx) | Server ルートがある場合に外枠、サーバー描画する画面とその子を調べます。クライアント専用画面の分岐にはこの制限を課しません。 | 検査済みの出力操作を `initialBase(file)` から読みます。初期 HTML を出す範囲を JS の接続処理と共有します。 |
 | [DesktopChecks](https://github.com/naxus-lang/naxus/blob/main/compiler/src/codegen/desktop/desktop-checks.nx) | Desktop の子の配置、属性、式とイベントの型、分岐・反復の形を調べます。例えば `data-query` を段落に指定できます。 | `DesktopStep` に操作と参照先を保存し、適用するスタイルとともに Native 生成器に渡します。 |
 
-対応できない節点の理由は失敗時に組み立てます。元の HTML の名前や値の半開区間を使い、CLI と単発エディターは開始行・列を 1 始まりで示します。範囲がある場合は既存の診断の直後に `span` と Unicode スカラー数を各 1 行出します。LSP は同じ版の入力から始点と終点を 0 始まりの UTF-16 座標に変換します。表示位置が存在しない場合はルートの宣言を指します。
+対応できない節点の理由は失敗時に組み立てます。元の HTML の名前や値の半開区間を使い、CLI と単発エディターは開始行・列を 1 始まりで示します。範囲がある場合は既存の診断の直後に `span` と Unicode スカラー数を各 1 行出します。LSP は同じ版の入力から始点と終点を 0 始まりの UTF-16 座標に変換します。表示位置が存在しない場合は最上位では `routes`、親画面では `children` の宣言を指します。
 
 都市検索で同じ子を二度置くと Web CSR は両方を生成し、Desktop は `search.html` の 15 行 2 列から 16 文字を指します。初期 HTML の例では `article.html` の 7 行 2 列から二つ目の `app-comments` の 12 文字を指します。これらは各例の現在の対応範囲です。[診断と生成物の試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-ui-roles.py) と [分岐の欠落と検査対象の試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-ui-exhaustiveness.py) は、いずれもワークスペースから作成した同じ開発 SDK のディレクトリを引数に取ります。
 
@@ -249,9 +249,15 @@ Chrome の CDP で「とう」の変換中にキー付きの行を動かし、�
 
 [ルート表](../packages/router.md)は外枠から表示先への生成経路です。コンパイラは通常の子タグと合わせて到達性と DI 境界を検査します。ルートの宣言元、生成先、構造体、パスを解決し、動的区間には型とフィールドの添字を割り当てます。リンクは検査済みのルート番号と引数式から href を生成します。表示先は生成関数を直接呼び出します。実行時の HTML 再解析や仮想 DOM は使いません。
 
-outlet は外枠の子の位置を一つ保持します。離脱時は旧画面を非アクティブにして更新予約を削除し、子を逆順に破棄します。イベントと購読を解除してから onDestroy を呼び、DOM とスコープの参照を解放します。その後、新しい画面に引数を渡して onInit と初回描画を実行します。
+[親子のルート](../packages/router.md#子画面の切り替え)では、`RoutePage.parent` は展開した表の中の親を指します。コンポーネントの型を共有する別の経路も、それぞれの祖先をたどって DI を検査します。`ViewPlan.displayIndex(file)` から外枠ごとの `UiRole.Outlet` に戻れます。Server の末端からたどった外枠だけを初期描画の検査に含め、通常の子の深さとルートの深さを別々に扱います。Desktop に URL の照合や履歴を渡しません。
+
+ブラウザは初回と遷移ごとに一度だけ URL を照合し、選択した親子の列をホスト間で共有します。各ホストの最上位の表示位置だけを履歴と結び付けます。親を作る途中に見つけた表示位置はその実体の子として登録します。宣言の位置とその親までのパスが変わらなければ同じ実体を使い、最初に変わった位置から更新します。
+
+離脱時は旧画面を非アクティブにして更新予約を削除し、子を逆順に破棄します。イベントと購読を解除してから onDestroy を呼び、DOM とスコープの参照を解放します。その後、新しい画面に引数を渡して onInit と初回描画を実行します。
 
 ### Chrome での確認
+
+[親子ルート試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-nested-routing.py)は、Naxus の Native サーバーが生成した二つのホストに、同じ SDK の Debug・Release の生成物をそれぞれ接続します。接続前の親子の入力と選択、兄弟の切り替え、戻る・進む、同型の子への古い通知、応答の読取り後に破棄した場合、100往復後の解除を検査します。初期値があるときにブラウザから同じデータを取得せず、CSR の生成時には取得することを確認します。サーバーに渡した値は試験用の公開データです。外部 API からの取得は [#128](https://github.com/naxus-lang/naxus-docs/issues/128) の対象です。
 
 macOS arm64、Headless Chrome 156、開発 SDK の Release JS を使いました。[ルーティング試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-routing.py)では実際に配信された JS と、寿命の観測用にカウンターを加えた試験用 JS を分けています。
 

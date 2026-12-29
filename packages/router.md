@@ -1,6 +1,6 @@
 # ブラウザのルーティング
 
-現行 SDK の使い方を先に示します。`children`、`lazy`、描画方式の継承については、後半の [M32 のルート設計](#m32-のルート設計)を参照してください。
+開発 SDK では[外枠を保った子画面の切り替え](#子画面の切り替え)を試せます。最初に単層のルート型を使う既存アプリ、その後に `pages` と `children` を使う例を示します。[M32 のルート設計](#m32-のルート設計)には移行後の起動方法や遅延読み込みも含みます。
 
 M26.2.8 の Naxus 製開発 SDK で `target = "js"` のアプリに使えます。[動作例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/browser-routing)で `naxus dev` を実行し、表示された URL に `articles/45?from=home` を加えて開くと記事番号と参照元が表示されます。
 
@@ -57,7 +57,48 @@ class AppComponent {}
 <main><router-outlet></router-outlet></main>
 ```
 
-外枠の外部 HTML に空の `router-outlet` を一つ置きます。固定要素の中に置けます。`@if` や `@for` の内側、子コンポーネント、画面内の入れ子には対応しません。リンクは遷移先の実際の href を持ちます。パラメーターが必要なリンクには、例えば `<a [routerLink]="ArticleRoute" [routerParams]="article">記事</a>` のように構造体型の式を指定します。`article` は `List<ArticleParams>` の行などで使用できます。
+外枠の外部 HTML に空の `router-outlet` を一つ置きます。固定要素の中に置けます。`@if` や `@for` の内側、通常の子タグとして使うコンポーネントには置けません。リンクは遷移先の実際の href を持ちます。パラメーターが必要なリンクには、例えば `<a [routerLink]="ArticleRoute" [routerParams]="article">記事</a>` のように構造体型の式を指定します。`article` は `List<ArticleParams>` の行などで使用できます。
+
+## 子画面の切り替え
+
+開発 SDK の `target = "js"` では、`@WebApplication` に外枠と表を登録し、同じ外枠を `mount` で配置します。次の例ではファイルごとの import を省いています。登録例は[試験用アプリ](https://github.com/naxus-lang/naxus/tree/main/compiler/scripts/bootstrap/fixtures/nested-routing)にもあります。
+
+```typescript
+// main.nx
+@WebApplication({ root: Shell, routes: AppRoutes })
+class App {
+  constructor(private ui: BrowserApplication) {}
+  run() {
+    this.ui.mount<Shell>("app");
+    return 0.0;
+  }
+}
+
+// app-routes.nx
+@Routes({ pages: [
+  { path: "/settings", component: SettingsLayout, children: [
+      { path: "", component: Profile },
+      { path: "security", component: Security }
+  ] }
+] })
+class AppRoutes {}
+```
+
+`Shell` と `SettingsLayout` の HTML にそれぞれ固定の表示位置を一つ用意します。例えば `SettingsLayout` には次のように書きます。
+
+```html
+<nav>
+  <a [routerLink]="/settings">プロフィール</a>
+  <a [routerLink]="/settings/security">セキュリティ</a>
+</nav>
+<router-outlet></router-outlet>
+```
+
+- `children` には配列か直接 import した別の `@Routes` クラスを渡します。子は相対パスです。空のパスで同じ URL の既定画面を指定できます。`component` を省いた親は URL を組み立てるための区切りで、表示位置も DI の境界も増やしません。
+- リンクと `this.router.navigate("/settings/security")`、`this.router.replace("/settings")` は合成したパスで検査します。引数は既存の `params` と同じ構造体を使います。プログラムからは `new Id { id: 5 }` のように型を明記します。
+- `/settings` と `/settings/security` の間では設定メニュー、入力、親のスコープと購読が残ります。同じコンポーネントを異なる兄弟に登録した場合も、兄弟を移ると実体は交代します。同じ親でパスの引数が変わるとその親から作り直します。
+- 初期描画は Client が既定です。Server を指定すると子に継承し、明示した子で上書きできます。固定構造の試作では `check --ssr-source` の出力に `renderPage2` のようなメソッドができます。番号はクライアント専用画面を含む末端の宣言順で 0 から始まります。初期値は末端、親の順に各テンプレートの初出順で渡します。生成物を更新するときは同じ入力でブラウザ用 JS も作り直します。
+- 名前付きの表示位置、`lazy`、`revalidate` はこの段階では指定できません。入口 HTML の自動配置と Native の配信を組み合わせる移行は [#55](https://github.com/naxus-lang/naxus-docs/issues/55) で扱います。
 
 ## 初回描画と Platform（M26.2.9 試作）
 
@@ -154,15 +195,15 @@ onInit(): void {
 
 ## 画面の寿命
 
-外枠を維持し、パスが変わるたびに旧画面を破棄して新しい画面を生成します。画面の子、キー付き行、購読、イベント、更新予約も解放します。複数ホストは同じ URL を参照し、画面の実体は独立します。最後の外枠の unmount で履歴監視を解除します。
+外枠を維持し、選んだ経路とパスが一致する親の下で、変わった部分だけを破棄して生成します。画面の子、キー付き行、購読、イベント、更新予約も解放します。複数ホストは同じ URL を参照し、画面の実体は独立します。最後の外枠の unmount で履歴監視を解除します。
 
-[スコープ指定のない State](store.md) はアプリで共有し、[画面スコープ](../compiler/dependency-injection.md#ブラウザの画面スコープ)は再生成します。[フォーム](forms.md)の保存は Store の有無で同じ `(submit)="save($event)"` を使えます。離脱時に保存や dispatch を追加しません。再接続時に残るのは存続する State の確定値です。dirty、touched、IME 変換中の文字列は引き継ぎません。ページ全体の再読み込みではアプリのメモリ上の状態も初期化されます。
+[スコープ指定のない State](store.md) はアプリで共有し、[画面スコープ](../compiler/dependency-injection.md#ブラウザの画面スコープ)は所有する画面の交代時に再生成します。[フォーム](forms.md)の保存は Store の有無で同じ `(submit)="save($event)"` を使えます。離脱時に保存や dispatch を追加しません。再接続時に残るのは存続する State の確定値です。dirty、touched、IME 変換中の文字列は引き継ぎません。ページ全体の再読み込みではアプリのメモリ上の状態も初期化されます。
 
 [開発サーバー](../tooling/cli.md#ブラウザ開発サーバー)では `index.html` のスクリプトを `src="/out/debug/main.mjs"` と指定します。`/out` と `/__naxus` は配信用に予約されています。別の HTTP サーバーに配置する場合も、深い URL への画面要求に入口の HTML を返す設定が必要です。
 
 ## M32 のルート設計
 
-以下は [M32.1.1](../ROADMAP.md#m321-アプリとモジュール) で決定した設計です。上記の開発 SDK では未実装です。例ではファイルごとの import を省略しています。
+以下は [M32.1.1](../ROADMAP.md#m321-アプリとモジュール) で決定した設計です。現在の開発 SDK で使える部分は[子画面の切り替え](#子画面の切り替え)を参照してください。例ではファイルごとの import を省略しています。
 
 ### 画面の登録と分割
 

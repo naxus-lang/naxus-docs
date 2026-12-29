@@ -224,6 +224,6 @@ M26.2.7 では、書き込み可能なコンポーネントの公開フィール
 
 ## リンクと画面の表示位置
 
-`@Component({ templateUrl: "./app.html", routes: AppRoutes })` を付けた外枠に、空の `<router-outlet></router-outlet>` を一つ置きます。分岐や行の外に固定します。各コンポーネントでは直接 import したルート型を `<a [routerLink]="HomeRoute">ホーム</a>` の形で指定できます。パラメーター付きのルートは同じ要素の `[routerParams]` を宣言された構造体と照合します。
+[子ルートを表示する各外枠](../packages/router.md#子画面の切り替え)に、空の `<router-outlet></router-outlet>` を一つ置きます。分岐や行の外に固定し、名前や属性は付けません。`pages` のリンクには `<a [routerLink]="/settings/security">設定</a>` のように親からのパスを含めます。既存の `@Component({ templateUrl: "./app.html", routes: AppRoutes })` とルート型を使う表では、直接 import したルート型を `<a [routerLink]="HomeRoute">ホーム</a>` の形で指定できます。パラメーター付きのルートは同じ要素の `[routerParams]` を宣言された構造体と照合します。
 
 通常の a 要素は固定の href（先頭が `/`、`#`、`http://`、`https://`）、target、rel、download に対応します。routerLink と固定 href の重複はエラーです。[ルート表と画面の寿命](../packages/router.md)を参照してください。
