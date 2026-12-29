@@ -439,6 +439,20 @@ Naxus Graphics ⇄ 描画資源・表示面への送信・完了通知
 
 **macOS での完了条件**　都市検索とファイル一覧付きテキストメモを、開発 SDK から独自 UI でビルドします。共通の要素ツリー、配置、編集状態、描画命令に AppKit や Metal 固有の型を持ち込まず、終了時はイベント配送を止めてから各資源を解放します。アプリ側で OS 固有ヘッダーを追加したり、生成コードを手修正したりせずにビルドできることを確認します。自動打鍵用のホストは試験時に限ってリンクします。
 
+**共通規則と macOS の所有範囲**　[課題 #28](https://github.com/naxus-lang/naxus-docs/issues/28) の共通処理は `naxus/compiler/desktop-core/src` の非公開 Native モジュールに置きます。開発 SDK のビルド時に、同じ SDK の `@naxus/reactive/reactive-policy.nx` を変更せずに作業先に置き、Native オブジェクトに含めます。次表の接続ファイルは同じリポジトリの `compiler/runtime` 内です。`naxus_macos_core.h` は同じ構成のモジュールと結合します。アプリから直接利用する ABI は設けません。
+
+| 対象 | Naxus で扱う規則と状態 | macOS での変換、所有と解放 |
+|---|---|---|
+| 要素 | `elements.nx` の `stage` で親、世代、種類と配置順を検査し、確定後は `retire` で子から外します。 | `naxus_ui_tree.h` の `NXTree` が `NSNumber` や行キーの `NSArray` を順序番号に引き直します。確定前の失敗では下書きだけを解放し、`clearTree` で要素と対応表を破棄します。 |
+| Store | `dispatch.nx` が変更スロットとセレクターの依存を照合し、`subscriptions.nx` が登録順と解除を管理します。`elements.nx` は [#17](https://github.com/naxus-lang/naxus-docs/issues/17) の `ReactivePolicy.deliver` で配送前に接続・購読を再確認し、初回と変更時だけ通知します。 | `naxus_desktop_store.h` の `NXScope` は `NXMethod` と値の `NSDictionary` を保持します。変更表は配送・巻き戻し後に解放し、`detach:` で購読と保留通知を除き、`clearBindings` と `dealloc` で登録表を解放します。通常の値とメソッドの生成経路は [#30](https://github.com/naxus-lang/naxus-docs/issues/30) と接続します。 |
+| 配置・入力 | `layout.nx` が寸法、最小値と Flex の余白配分を解決し、`input.nx` がフォーカス候補、当たり判定、押下と起動を決めます。 | `naxus_ui_layout.h` で計測値を論理座標に変換し、パネルごとに一時表を解放します。`naxus_ui_events.h` と `naxus_desktop.m` で `NSEvent` と `NSControl` を対応させ、終了時に responder と配送先を外します。 |
+| 編集・履歴 | `editor.nx` の `Change` が初期 UTF-8 本文、未確定の差分と履歴を所有します。`Selection` の始点・終点と変換範囲は Unicode スカラー単位です。取消は選択方向とスクロール位置を復元し、確定は変更時だけ履歴と通知を各 1 件増やします。 | `naxus_desktop_input.h` と `naxus_desktop_multiline.h` が IME と通信します。`naxus_ui_edit.h` の `NXEditBuffer` は表示用の `NSMutableString` と下位サロゲートの位置を更新し、UTF-16 の `NSRange` に変換します。リセット・破棄時に両方の表と差分の文字列を解放します。 |
+| 描画 | `paint.nx` が表示段階、塗り、境界、フォーカス枠、文字の順序・色・寸法を決めます。 | `naxus_ui_renderer.h` がフレームとクリップを付け、描画用の `NSString` を保持します。リストは要素・配送先を保持せず、更新と終了で手放します。字形の取得と GPU への送信は接続側で行います。 |
+
+カーソル移動と削除は書記素の境界を用います。macOS では `rangeOfComposedCharacterSequenceAtIndex:` の結果をスカラー位置に戻して共通処理へ渡します。標準の書記素 API と [#23](https://github.com/naxus-lang/naxus-docs/issues/23) の文書・ペイン間の所有は別途設計します。スタイル辞書、子の走査と再計測、Store 値の変換は移行中です。
+
+`naxus-benchmarks/benchmarks/desktop-core/check.sh` でソース、生成 IR、外部シンボル、実行ファイルのリンク先を検査し、Apple の型やリンクを混入させた負例も確認します。独立実行の本文・方向付き選択・履歴・通知を macOS の同じ操作列と比較します。合成入力、OS 経由の IME、VoiceOver、実画面の倍率変更はそれぞれ区別して記録します。
+
 **後日行う移植と配布**
 
 1. 移植先で、まずウィンドウと独立 2D 例、次に都市検索、最後に文書編集アプリを接続します。既存の Component、Store、スタイル解決、配置、編集、UI 描画の各処理を共用します。OS 固有の操作が必要な場合は対象と元位置を示し、共有テンプレートに暗黙の動作差を作りません。
