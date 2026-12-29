@@ -88,7 +88,13 @@ Naxus 版で次の組み合わせを検証しています。言語機能ごと�
 
 `Files.openRead` のように、メソッド内で新規作成したローカル object を末尾で返せます。`FileReader` は `NativeHandle<IoFile>` を所有し、注入された `IoStatus` を保持します。返却前の例外では生成側がハンドルを解放します。返却に成功すると呼び出し側が解放を引き継ぎます。途中の return や List フィールドを持つ object の返却には未対応です。
 
+[ADR 0055](../adr/compiler/0055-file-io-and-native-ownership.md) の通常の `extern function` では、同じ FFI ファイルの `@NativeResource` と解放関数を照合します。自己ホスト版の汎用経路は `NativeHandle<T>` と `int` を引数や結果に使い、少なくとも一つがハンドルである関数を扱います。結果は `void` でも構いません。取得した値は object の private フィールドを直接初期化し、同期呼び出しの間だけ貸し出します。移動した後は新しい所有者が解放します。初期化途中の失敗では未取得のフィールドを飛ばします。
+
+[ADR 0067](../adr/compiler/0067-c-abi.md) の `extern "C"` から借用した文字列やバイト列は、ループの次の反復も含めて最後の使用まで有効です。メソッド末尾の `unsafe` でバイト列を複製して返すと、呼び出し側は複製した文字列を受け取り、元の資源はメソッド内で解放されます。
+
 ### 実行結果の確認
+
+- `python3 -B compiler/scripts/bootstrap/test-native-handles.py "$DEST"` を本体直下で実行すると、所有権の診断と解放を検査します。`--libpq` を加えると `pg_config` で見つけた libpq を使い、データベースに接続せずに `scripts/ffi` の出力と解放回数を確認します。
 
 - `scripts/bootstrap/test-values.py` がパーサーの `Token` と `Node` を直接使います。12 要素の走査結果は 78、順序に依存する計算は終了コード 243、フィールドの指定順を変えたノードの走査は 8 です。配列の範囲外は定数なら生成前に拒否し、変数なら実行時に検出します。
 - `scripts/bootstrap/test-records.py` は本体の `Declaration`、`ImportEdge`、`SourceGraph` を使用します。リストの拡張、同一リストからの追加、参照の逆引き、各メモリ確保を順番に失敗させたときの解放を検査します。

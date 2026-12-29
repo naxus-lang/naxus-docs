@@ -22,6 +22,12 @@ CLI と共通のフロントエンドが返す宣言元のファイル、行、�
 - `allowDependencies` 違反は注入先の引数の型名に表示し、`App -> Service -> Store` のような依存経路と制限したデコレーター名を示します。
 - 直接注入されたクラスの未呼び出しメソッドも検査します。初期値の型が合わない場合は、その宣言元の `let` に `initializer type mismatch` と期待した型・実際の型を示します。
 
+### 所有ハンドルと借用値
+
+[#143](https://github.com/naxus-lang/naxus-docs/issues/143) では [所有する object](../compiler/0055-file-io-and-native-ownership.md) の移動後に元の変数を読むと、その変数に `use of moved value` と従来の移動済みの説明を表示します。借用する型の不一致は呼び出した関数名に期待する `NativeHandle<T>` を、解放関数の直接呼び出しはその呼び出しに `directly` を含む理由を示します。解放関数の引数や戻り値が宣言と合わない場合は FFI ファイルの関数名に `invalid release function` を表示します。
+
+[外部関数が返した借用値](../compiler/0067-c-abi.md)は、宣言されたブロックと最後の使用を追跡します。次の反復で再使用する場合を含め、借用中に同じ資源を使う呼び出しには `C handle still borrowed` を表示します。
+
 ## M25 までの経緯
 
 初版は赤波線（診断）のみ。[M16](../compiler/0063-value-layout.md) で offsetOf のフィールド補完を追加した。編集中の入力位置を UTF-16 から変換し、共有パーサに渡す。保存済みの宣言から具体型の候補を取得する。`naxus-syntax-v0.1.0` タグ以降に LSP リポジトリを scaffold する。
