@@ -4,7 +4,9 @@
 
 ## 依存先を含めた構文の照合
 
-`mise run check-self-hosting` は Rust の `syntax-dump --sources` で次の入口から相対 import と公式パッケージをたどります。同じ実体は一度だけ読み、各ファイルを個別に Naxus 製パーサーへ渡します。
+現行版では[配布候補を作成](../development/release.md#開発版の起点と導入検査)してから `mise run check-self-hosting` を実行します。alpha.2 の固定入力は Rust の `syntax-dump --sources`、現行ワークスペースは候補の `naxus-compiler sources` で列挙します。各世代内で重複を除いた全ファイルを Rust の字句・構文検査と Naxus 製パーサーへ渡します。旧 Rust が変数名 `from` で停止する入力は元の字句と拒否位置を照合し、参照側だけ同じ長さの変数名に置き換えて構文木全体を照合します。
+
+次の表は M25.11 時点の内訳です。
 
 | 入口 | 到達ファイル数 |
 |---|---:|
@@ -92,8 +94,8 @@ Naxus 版で次の組み合わせを検証しています。言語機能ごと�
 
 `mise run check-bootstrap-stages` は macOS arm64 で動きます。[世代間の比較](../adr/compiler/0084-compiler-bootstrap.md#世代間の比較)の手順は [naxus-bootstrap](../.agents/skills/naxus-bootstrap/SKILL.md) にまとめています。
 
-1. 現行 Rust 版（Stage 0）から Release の Stage 1 を作ります。入力は一時ディレクトリに複製し、SDK には公式パッケージ、C ランタイム、`lib/libnaxus_llvm.dylib` を配置します。
-2. macOS の sandbox-exec で元のリポジトリの読み取りと Rust ツールの起動を拒否し、PATH をシステムのディレクトリに限定します。Stage 1 で Stage 2 を、Stage 2 で Stage 3 を作ります。
+1. [公開版から復元した起点](../development/release.md#開発版の起点と導入検査)（Stage 0）から Release の Stage 1 を作ります。入力は一時ディレクトリに複製し、SDK には公式パッケージ、C ランタイム、`lib/libnaxus_llvm.dylib` を配置します。
+2. macOS の sandbox-exec で元のリポジトリと Stage 0 の読み取り、Rust ツールの起動を拒否し、PATH をシステムのディレクトリに限定します。Stage 1 で Stage 2 を、Stage 2 で Stage 3 を作ります。
 3. 開発用の `naxus build <入口> <SDK ルート> <新規ディレクトリ> [--release]` は `main.ll`、`main.o`、`naxus` を生成します。[SDK の LLVM](../adr/compiler/0079-sdk-llvm.md) 20.1.8 を検査し、Debug は O0、Release は O2 を指定します。最終リンクには Apple clang と `-Wl,-reproducible` を使います。失敗時は途中の生成物が残る場合があります。
 4. プロファイルごとに 3 種類のファイルを無加工で比較します。両世代で文字列出力、未定義変数の診断、出力先の再使用拒否、バイナリコピー、Kv の更新・取得・削除、JSON 配列の実行、HTTP アプリのリンクも確認します。表示された一時ディレクトリの `report.json` が入力・生成物のハッシュ、ツール、引数、終了状態、出力を保持します。
 
@@ -176,7 +178,7 @@ class App {
 
 ## Rust 版との互換性調査
 
-compiler 直下で `mise run survey-compat -- /tmp/naxus-compat.json` を実行します。Rust 版と Naxus 版の Debug・Release に共通入力を渡し、受理・拒否、診断の位置と順序、LLVM IR の検証結果を記録します。実行対象を明示したケースでは、終了状態、標準出力・標準エラー、作業ディレクトリの内容も照合し、Debug で AddressSanitizer と解放数を検査します。
+[開発版の配布候補](../development/release.md#開発版の起点と導入検査)を作成した後、本体直下で `mise run survey-compat -- /tmp/naxus-compat.json` を実行します。Rust 版と Naxus 版の Debug・Release に共通入力を渡します。旧 Rust の対象外の入力は拒否理由を確認し、Stage 1 と両モードの Stage 3 で生成と実行を照合します。比較元は結果の `reference` に残します。JS 専用の例は `check-examples` で JS 生成と構文も検査します。各入力について受理・拒否、診断の位置と順序、LLVM IR の検証結果を記録します。実行対象を明示したケースでは、終了状態、標準出力・標準エラー、作業ディレクトリの内容も照合し、Debug で AddressSanitizer と解放数を検査します。
 
 範囲外の定数添字、型注釈の不一致、ローカル変数の重複、移動後の参照、未対応の組み込みメソッドなどは、指定した入力で Rust 版と診断の文面・位置・順序が一致することを回帰条件にしています。実行対象には `examples/bench`、`examples/struct`、`examples/enums`、`examples/cqrs-basic`、`examples/compiler-mini/self` も含みます。パーサーのサンプルは同じ input.nx を読み、トークンと構文木の出力を比較します。
 
