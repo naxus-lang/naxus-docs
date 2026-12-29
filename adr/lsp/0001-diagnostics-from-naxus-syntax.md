@@ -1,4 +1,4 @@
-# 診断は naxus-syntax のみ（parser 複製禁止）
+# 言語の判定は SDK の解析器に集約する
 
 Status: Accepted
 
@@ -7,11 +7,13 @@ repos:
 - naxus-compiler#4435c83
 - naxus-lsp#0cec59e
 
-**naxus-lsp** は Language Server プロセスとしてエディタと JSON-RPC で通信する。言語理解（パース・ロード・DI・意味解析）は **`naxus-syntax` を path / Git タグで依存**し、parser や診断ロジックを LSP 側に複製しない。
+## M32.2.3 の決定
 
-診断メッセージの正本はコンパイラと同じ `naxus-syntax`（`Diagnostic` と `analyze_file`）。LSP はそれを `textDocument/publishDiagnostics` に写す。
+[#50](https://github.com/naxus-lang/naxus-docs/issues/50) と [#56](https://github.com/naxus-lang/naxus-docs/issues/56) の案 C で、従来の Rust クレートへの依存を終了します。Rust の LSP がエディタと通信し、同じ SDK の Naxus 解析器がロード、構文、DI、意味解析、補完と定義の解決を行います。LSP 内にパーサー、入口探索、個別のデコレーター判定を置きません。[SDK の選択と配信](0003-sdk-and-vsix.md)に従います。
 
-CLI と共通のフロントエンドが返す宣言元のファイル、行、列、重大度を使う。行・列は 1 始まりで、列は Unicode スカラー単位。LSP への変換時に、該当行の文字列から 0 始まりの UTF-16 単位の列を求める。位置のない診断はプロジェクトの main.nx の先頭を使う。
+CLI と共通のフロントエンドが返す宣言元のファイル、行、列、重大度を使います。1 始まりの Unicode スカラー位置を、該当する文書の本文から 0 始まりの UTF-16 位置に変換します。位置のない解析エラーは対象ファイルの先頭に表示します。
+
+## M25 までの経緯
 
 初版は赤波線（診断）のみ。[M16](../compiler/0063-value-layout.md) で offsetOf のフィールド補完を追加した。編集中の入力位置を UTF-16 から変換し、共有パーサに渡す。保存済みの宣言から具体型の候補を取得する。`naxus-syntax-v0.1.0` タグ以降に LSP リポジトリを scaffold する。
 

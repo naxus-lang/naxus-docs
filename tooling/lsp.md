@@ -4,6 +4,12 @@
 
 [M32 の表示言語](cli.md#m32-の開発ツールの表示言語)では、`NAXUS_LANG` を優先し、未指定ならエディタが初期化時に渡す `InitializeParams.locale` に従います。対応外の言語では英語を使います。`Diagnostic.code` に [CLI と共通の診断コード](../compiler/diagnostics.md#m32-の診断コードと表示言語)を設定し、表示言語を変えても同じ違反を識別できるようにします。現行 SDK には未実装です。
 
+## M32.2.3 の解析と所属
+
+[#50](https://github.com/naxus-lang/naxus-docs/issues/50) と [#56](https://github.com/naxus-lang/naxus-docs/issues/56) で合意した案 C では、定義移動・補完・診断を同じ SDK の Naxus 解析器に渡します。所属と入口は Naxus 側で対象パスから決めます。マニフェストや同じディレクトリの入口がない文書は単独で扱い、他フォルダーの登録順には依存しません。未保存の依存先も同じ世代の本文を渡します。
+
+自己ホスト SDK の `bin/naxus-editor` と `lib/naxus-editor-v2` が必要です。欠落時は初期化に失敗します。常駐処理で通信障害が起きた場合の再試行先は同じ SDK の単発解析器に限ります。構文エラーや型エラーを受け取った場合は再試行しません。[共通ドライバ](https://github.com/naxus-lang/naxus-docs/issues/9) 全体の統合と各言語機能の診断精度は別に検証します。
+
 ## 編集中の診断と消去
 
 M32.2.3 の開発版では、開いている文書への `textDocument/publishDiagnostics` に解析時の文書版を付けます。修正後の空の診断配列にも同じ規則を適用します。閉じた文書を消去するときと、開いていない依存ファイルを診断するときは版を付けません。

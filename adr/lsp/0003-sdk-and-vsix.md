@@ -10,16 +10,16 @@ repos: [naxus-compiler#7fcfdb2, naxus-lsp#f296930, naxus-compiler#bd83577]
 
 ## 配布と起動
 
-- [mise の SDK](../compiler/0077-mise-project-cli.md) に `bin/naxus` と `bin/naxus-lsp` を同梱する。SDK のバージョンを両方の `--version` と LSP の初期化応答に反映する。パッケージ作成時に両方の Cargo 依存グラフが同じ `naxus-syntax` を指すことを確認する。
+- [mise の SDK](../compiler/0077-mise-project-cli.md) に `bin/naxus` と `bin/naxus-lsp` を同梱する。SDK のバージョンを両方の `--version` と LSP の初期化応答に反映する。M32.2.3 では LSP が Rust コンパイラに依存しないこと、自己ホスト SDK の解析器と常駐版のハッシュが配布時の記録に一致することを確認します。導入後にも CLI と LSP の処理結果と解析器欠落時のエラーを検査します。
 - [VS Code・Cursor 用拡張](https://github.com/naxus-lang/naxus-lsp/tree/f296930/editors/vscode) はプラットフォーム共通の VSIX にする。拡張には TextMate 文法、言語設定、LSP クライアントと権利表示を含める。ネイティブ実行ファイルは SDK で管理する。VSIX は独立したバージョンを持ち、同じリリースに添付する。
 - 信頼済みのワークスペースで、フォルダーごとに `naxus.languageServerPath` の絶対パス、`mise which naxus` と同じディレクトリの `naxus-lsp` の順に選ぶ。CLI を検出できなければ PATH を検索する。明示指定が不正な場合や選択済み SDK に LSP がない場合は修正方法を通知する。
 - 拡張からツールの自動導入や mise の信頼設定の変更は行わない。制限モードでは言語サーバーを起動しない。設定や `mise.toml` の変更時には再起動できるようにする。
 
 ## 解析責務
 
-[ADR 0001](0001-diagnostics-from-naxus-syntax.md) に従い、宣言と型の解決は共有解析器に置く。`editor` feature で補完、宣言位置、型、シグネチャを問い合わせる。通常の CLI ビルドではこの機能を有効化しない。LSP 側で UTF-16 の位置、応答、ファイル監視と診断の通知を扱う。
+[ADR 0001](0001-diagnostics-from-naxus-syntax.md) に従い、SDK の Naxus 解析器に補完、宣言位置、型、シグネチャ、診断を問い合わせます。対象文書の所属と入口は同じドライバで決めます。Rust の LSP は UTF-16 の位置、文書と未保存の依存先、応答、ファイル監視と診断通知を扱います。
 
-従来のローカル解析では編集中のバッファで構文を検査し、意味解析と依存先の読み込みには保存済みファイルを使う。入力中は 120 ms 待ってから解析する。開いているプロジェクトとテストの結果をまとめ、あるファイルの保存やクローズで別のファイルの診断を消さない。
+入力中は 120 ms 待ってから解析します。開いている文書とテストの結果をまとめ、あるファイルの保存やクローズで別のファイルの診断を消さないようにします。
 
 ## 診断の配信判定
 
