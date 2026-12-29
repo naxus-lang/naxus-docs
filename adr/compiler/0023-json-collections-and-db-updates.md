@@ -105,6 +105,8 @@ class App {
 
 数値を初めて参照したとき、`HttpFields` が原文のスカラー区間を `readI64` に渡し、成功後に絶対値が 2⁵³−1 以下かを検査します。完了処理中だけ行・項目ごとの成否と値を `kind` と `integer` で共有します。
 
+同一応答の読み取り専用の行は、オブジェクト全体の原文が一致する場合に限り解析結果と整数判定を再利用できます。たとえば `{"version":7}` と `{"version":7.00000000000000001}` は共有しません。原文の異なる行を丸めた値でまとめることはできません。行の境界候補が文字列や子配列の中にあった場合など、個別のオブジェクトとして検証できなければ元の本文全体を解析します。再利用する行の種類数には上限を設け、取り消しまたは完了処理の終了時に参照を解放します。
+
 JS の `Json.decodeStrict` は宣言された `int` の項目に同じ `readI64` を使います。型付き読み取りの項目パスや重複キーの拒否と、行 API の追加範囲は各呼び出し側で扱います。整数判定は両者を併用しても1回だけ生成します。
 
 `test-strict-record.py` は[共通入力と期待値](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/fixtures/json-integer/cases.tsv)を引用符も含めて文字列のまま読みます。`int_now`、`int_after_i32`、`i64` を Native と JS の Debug・Release で別々に照合します。[行 API の試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-http-integer.py)は同じ入力に `http_safe` を追加条件として使います。対象型の検査に成功し、かつ `http_safe` が `yes` の場合だけ整数として扱います。
