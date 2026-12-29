@@ -19,7 +19,9 @@ struct User {
 
 - **`?` は optional 型ではなく nullable**（値があるか / `null`）。
 - 言語に **`undefined` はない**。`null` リテラルのみ。
-- **非 nullable フィールド**は struct リテラルで必須。
+- **非 nullable フィールド**は初期値がない場合に struct リテラルで必須です。
+
+[#149 の初期値の設計](https://github.com/naxus-lang/naxus-docs/issues/149)では、JSON を struct に変換するときも、欠けているキーだけを宣言した初期値で補います。初期値のない nullable 項目を省略すると null、初期値のない必須項目を省略するとエラーです。明示された null は nullable 項目だけが受け取れます。0、false、空文字、空の一覧はそのまま保持し、型の違う値は拒否します。HTTP の `@Required()` は初期値を適用する前にキーの存在を検査します。部分更新で省略された項目は変更しません。
 
 [M32 の構造体の初期化](../../language/syntax.md#m32-の構造体の初期化)では、`?` 付きのフィールドを省略すると明示した `null` と同じ値になります。現行の開発 SDK ではこの規則の実装が未完了です。
 

@@ -21,6 +21,8 @@ Nest / Spring は**実行時**に注釈と DI を解釈する。naxus は compil
 
 定義 class の ctor はリテラル用の `string` / `double` / `int` / `boolean`（[0018](0018-int-boolean-primitives.md)）と、宣言された class 名を受け取る `ClassRef`（[0028](0028-di-scope-dependencies.md)）、`Class.method` を受け取る `MethodRef`（[0038](0038-compile-time-call-composition.md)）に対応する。通常 class の ctor 制約（クラス型 DI）とは別扱い。
 
+[#145 で採用した Store の設計](https://github.com/naxus-lang/naxus-docs/issues/145)では、struct の宣言をコンパイル時に参照する `StructRef` を追加します。`@State(ProfileModel)` と `@Action(Rename)` がその利用例です。型名を宣言元まで解決し、class や object が指定された場合は拒否します。実行時にモデルを DI で注入する機能は追加しません。
+
 ## パイプライン
 
 `load` → `resolve`（定義の収集、クラス合成、オーバーロードの準備、適用検証・handler 実行、依存制約と DI スコープの検査、起動時の DI 閉包の解決）→ `check` → codegen。

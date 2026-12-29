@@ -14,6 +14,35 @@ Status: Proposed
 - 画面は CSR を既定とし、要求時の SSR、ビルド時の SSG、公開ページを再生成する ISR を標準で提供します。既存ファイルの静的配信には画面登録が不要です。初期 HTML の生成と、操作に必要な JS の接続を分けます。コンポーネントごとの実行先宣言は設けません。
 - [共通 UI IR](0088-common-ui-ir.md#文書画面の統一と部品の識別) の配置と寿命を使い、外枠を保ったまま変更した子だけを差し替えます。URL の照合、履歴、Guard は Web 側が担当します。
 
+### Store の型と更新方法（2026-12-30 採用）
+
+[設計と実装状況](https://github.com/naxus-lang/naxus-docs/issues/145)を分けて確認します。下記の M26.2.4 は当時の実装範囲です。
+
+```typescript
+struct SearchModel {
+  query: string = "";
+  cities: List<City> = new List<City>();
+}
+
+@State(SearchModel)
+class SearchState {
+  @Action(SetQuery)
+  setQuery(ctx: StateContext<SearchModel>, action: SetQuery): void {
+    ctx.setState(patch({ query: action.value }));
+  }
+
+  @Selector()
+  keyword(model: SearchModel): string {
+    return model.query;
+  }
+}
+```
+
+- `@State` と `@Action` はコンパイル時に `StructRef` を受け取ります。初期状態は `new SearchModel {}` で作れることを要求します。モデルに struct とデータの List を入れ子にできます。画面が注入するのは従来どおり `Store<SearchState>` です。
+- Action 内では `ctx.getState()` が直前の更新結果を返します。更新は `ctx.setState(patch(...))` に限ります。省略した項目は現在値を保ち、値を渡すと置き換えます。入れ子の部分更新は patch を重ねます。null の子は自動生成しません。
+- `append`、`insertItem`、`updateItem`、`removeItem` で一覧を更新します。条件による変更と削除は最初の一致だけを対象とします。一致がない場合と範囲外の添字は変更も通知もしません。
+- 複数回の更新は一つの Action の終了時に確定し、同値の結果は通知しません。Action か Selector の失敗時は確定前の変更をすべて破棄します。ctx は同期 Action の終了時に失効します。getState、snapshot、購読で得た値を変更しても、他の受け取り先や Store には波及しません。
+
 ### M32 のアプリ種別と起動処理
 
 M32.1.1 で決定した設計です。現行 SDK には未実装です。[入口の宣言](../../tooling/package-manager.md#m32-のモジュール移行方針未実装)でアプリ種別を確定し、コンパイル時にその種別で使える依存だけを許可します。起動処理を実行したり、`listen` などのメソッド名から種別を推測したりしません。

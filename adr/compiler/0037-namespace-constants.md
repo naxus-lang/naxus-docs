@@ -36,6 +36,17 @@ let b = this.pg.from(users).select(users.id, users.name).many();
 - 初版の初期化式は既存のモジュール定数で評価できる範囲に限る。外部呼び出しや DI の実体に依存する式は拒否する。ローカルの `let users = Tables.users;` はブロック内だけの別名で、再代入や実行時の値としての取り出しは認めない。
 - [0031](0031-struct-field-expansion.md) の型推論と [0035](0035-expression-generic-object.md) の定数評価を維持する。定数や別名のための実行時ストレージは生成しない。
 
+## 文字列リテラルの定数（2026-12-30 追記）
+
+```nx
+namespace ErrorCode {
+  const Unauthorized = "UNAUTHORIZED";
+  const Missing = "項目なし";
+}
+```
+
+利用側は宣言元から ErrorCode を import し、`let message = ErrorCode.Missing;` と書けます。文字列リテラルを直接書いた場合と同じ規則で値を読み出します。固定文字列を得るための DI サービスは不要です。空文字を含む文字列リテラルだけを追加し、一般の呼び出し式には広げません。同一名前空間の重複名、未定義の項目、定数への再代入を拒否します。
+
 ## スカラー値の読み出し（2026-12-26 追記）
 
 Naxus 製コンパイラの Native 経路では、定数の初期化を検査した後、コンパイル時に値が確定するスカラーフィールドの参照を同じ型のリテラルに置き換える。定数の型を具体化する際に保持した名前、または `mapFields` が各フィールドに与えたキー・宣言順の添字・リテラルを利用できる。対象は既存の初期化式で扱う `string`、`int`、`double`、`boolean` とする。
