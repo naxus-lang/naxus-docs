@@ -70,7 +70,7 @@ console.log(result.items[0]);
 
 所有値を返すメソッドの呼び出しを直接指定する `new Names { items: this.read() }` も使えます。名前付きリストや他の構造体のリストは指定できません。最上位の `let next = result;` は所有権を移し、以降の result への参照を拒否します。引数経由でリストに追加すると呼び出し側にも反映されます。借用引数から所有権を取り出したり、フィールド全体を置き換えたりすることはできません。
 
-早期返却と末尾の返却は[所有権の規則](../adr/compiler/0042-ownership-plan.md)に従います。リストを所有する構造体を List や Map の要素、任意フィールド、ジェネリックな外側の型、C レイアウトに使う機能は未対応です。新しい JS のデータ操作は DOM のマウントを必要としません。
+早期返却と末尾の返却は[所有権の規則](../adr/compiler/0042-ownership-plan.md)に従います。Native はリストを所有する構造体を別の構造体や List に格納できます。[既定値と入れ子の所有権](../language/ownership.md)も参照してください。Map の要素、任意フィールド、ジェネリックな外側の型、C レイアウトは対象外です。JS のデータ操作は DOM のマウントを必要としません。
 
 ### 参照・並行処理・アプリケーション
 
@@ -86,7 +86,7 @@ Naxus 版で次の組み合わせを検証しています。言語機能ごと�
 
 ### ハンドルを所有する object の返却
 
-`Files.openRead` のように、メソッド内で新規作成したローカル object を末尾で返せます。`FileReader` は `NativeHandle<IoFile>` を所有し、失敗時に `IoFailure` でエラーを分類します。返却前の例外では生成側がハンドルを解放します。返却に成功すると呼び出し側が解放を引き継ぎます。途中の return や List フィールドを持つ object の返却には未対応です。
+`Files.openRead` のように、メソッド内で新規作成したローカル object を返せます。`FileReader` は `NativeHandle<IoFile>` を所有し、失敗時に `IoFailure` でエラーを分類します。返却前の例外では生成側がハンドルを解放します。返却に成功すると呼び出し側が解放を引き継ぎます。Native の `test-list-fields.py` では List と子 object を所有する親の早期返却、末尾での返却、初期化失敗時の解放を検証します。
 
 [ADR 0055](../adr/compiler/0055-file-io-and-native-ownership.md) の通常の `extern function` では、同じ FFI ファイルの `@NativeResource` と解放関数を照合します。自己ホスト版の汎用経路は `NativeHandle<T>` と `int` を引数や結果に使い、少なくとも一つがハンドルである関数を扱います。結果は `void` でも構いません。取得した値は object の private フィールドを直接初期化し、同期呼び出しの間だけ貸し出します。移動した後は新しい所有者が解放します。初期化途中の失敗では未取得のフィールドを飛ばします。
 
