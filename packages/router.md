@@ -100,6 +100,50 @@ class AppRoutes {}
 - 初期描画は Client が既定です。Server を指定すると子に継承し、明示した子で上書きできます。固定構造の試作では `check --ssr-source` の出力に `renderPage2` のようなメソッドができます。番号はクライアント専用画面を含む末端の宣言順で 0 から始まります。初期値は末端、親の順に各テンプレートの初出順で渡します。生成物を更新するときは同じ入力でブラウザ用 JS も作り直します。
 - 名前付きの表示位置、`lazy`、`revalidate` はこの段階では指定できません。入口 HTML の自動配置と Native の配信を組み合わせる移行は [#55](https://github.com/naxus-lang/naxus-docs/issues/55) で扱います。
 
+### Guard で遷移を判定する
+
+`pages` では、直接 import したクラスを判定の種類ごとに配列で指定します。例えばプロフィールとセキュリティの両方で、同じ `DraftGuard` に未保存の入力があるかを確認させます。親の `SettingsLayout` は `scope: BoardScope` を持ち、両画面と Guard が同じホストの `Draft` を注入して使います。
+
+```typescript
+// settings-routes.nx の抜粋
+@Routes({ pages: [
+  { path: "", component: Profile, canDeactivate: [DraftGuard] },
+  { path: "security", component: Security,
+    canActivate: [SettingsGuard], canDeactivate: [DraftGuard] }
+] })
+class SettingsRoutes {}
+```
+
+```typescript
+// draft-guard.nx
+import { Scoped } from '@naxus/di/scoped';
+import { RouteSnapshot } from '@naxus/router/route-snapshot';
+import { BoardScope } from './board-scope.nx';
+import { Draft } from './draft.nx';
+
+@Scoped(BoardScope)
+class DraftGuard {
+  constructor(private draft: Draft) {}
+
+  canDeactivate(route: RouteSnapshot): boolean {
+    return this.draft.isSaved();
+  }
+}
+```
+
+各メソッドは共通の `RouteSnapshot` を一つ受け取り、同期的に `boolean` を返します。画面の継承や型引数は不要です。`path` は親を含む登録パターン、`url` はクエリとフラグメントを含む相対 URL です。どちらも文字列です。例えば `/teams/5?tab=members#top` に入るとき、`path` は `/teams/:id`、`url` は `/teams/5?tab=members#top` です。
+
+| メソッド | 渡す情報 | `false` のとき |
+|---|---|---|
+| `canMatch(route: RouteSnapshot)` | 判定中の候補と移動先 URL | [次の候補](#同一パスの候補と-canmatch)を探す |
+| `canDeactivate(route: RouteSnapshot)` | 離れる画面のパターンと現在の URL | 離脱を取り消す |
+| `canActivateChild(route: RouteSnapshot)` | 親の下で新たに入る子と移動先 URL | 子への入場を取り消す |
+| `canActivate(route: RouteSnapshot)` | 新たに入る画面と移動先 URL | 入場を取り消す |
+
+ブラウザは候補を選び、離れる画面を子から親へ、入る画面を親から子へ調べます。各配列は登録順に判定し、最初の `false` で止めます。入場前と候補選択にはアプリ全体で共有するサービスを使います。離脱時は画面と親がまだ存在するので、そのスコープのサービスも使えます。離脱先やコンポーネントの実体は渡しません。
+
+表示先が複数あれば、離脱は表示先ごとに判定します。一つでも拒否すれば全表示先の入力と画面が残り、戻る・進むの操作でも確定済みの URL に戻ります。初回の入場を拒否した場合はその画面の HTML を引き継ぎません。Guard はブラウザ側で動くため、サーバー側でも公開できる内容だけを初期 HTML に含めます。[試験例](https://github.com/naxus-lang/naxus/tree/main/compiler/scripts/bootstrap/fixtures/route-guards)に画面とサービスの実装があります。
+
 ## 初回描画と Platform（M26.2.9 試作）
 
 初回の HTML を Native で用意する画面は、機能側の `@Route` に `render` を指定します。省略時は `RenderMode.Client` です。`@Routes`、コンポーネント、App の `mount` はそのまま使います。

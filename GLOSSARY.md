@@ -399,6 +399,10 @@ Store に保持した状態から画面などで使う値を導出する処理�
 
 [デスクトップの設計](adr/compiler/0088-common-ui-ir.md#phase-5-os-別の接続を分離して複数-os-へ展開する)で、ウィンドウ、入力・IME、フォント、描画面などの OS 固有の処理を引き受ける部分です。共通の UI 処理と OS の間でイベントや位置情報を変換し、取得した OS 資源を管理します。
 
+## Guard と RouteSnapshot
+
+[ブラウザのルーター](packages/router.md#guard-で遷移を判定する)で、候補の選択や画面への入場・離脱を判定するクラスを Guard と呼びます。`RouteSnapshot` は判定対象の登録パターンと相対 URL を保持する構造体です。
+
 ## CSR（Client-Side Rendering）
 
 ブラウザで画面を生成する方式です。[M32 のルート設計](packages/router.md#m32-のルート設計)で初期描画の既定とします。
