@@ -59,6 +59,8 @@ M32.1.2 の開発版では、解決結果をパッケージ単位の `ResolvedDe
 
 [全依存の照合](https://github.com/naxus-lang/naxus-docs/issues/118)を通過した情報を Native と JS の生成側で共有します。検査済みの命令から使用要求を一度だけ抽出する処理と、対象ごとに必要な実装を決める処理は [Native](https://github.com/naxus-lang/naxus-docs/issues/119) と [JS](https://github.com/naxus-lang/naxus-docs/issues/120) で別に扱います。
 
+開発版の [Native の実装選択](../../compiler/self-hosting.md#native-の実装選択)では、コンパイラが生成する単位ごとに `NativeUsage` を確定します。配布記録は参照した依存の修飾名を保持します。同じ実装を別の名前で導入できるため、名前ごとに依存をたどり、最終リンク時に実装の識別子で重複を除きます。外部メソッドの宣言や公開定義の検証だけを理由に実装を選びません。SDK の提供する実装を含む `NativePlan` を実行ファイルの再利用判定とリンカーに渡し、両者が検査済みの命令や配布記録を再解釈することを防ぎます。
+
 ### M32 の公開処理の責務
 
 [M32.1.2 の配布設計](https://github.com/naxus-lang/naxus-docs/issues/103)です。GitHub Actions で指定コミットをビルドし、GitHub Releases に登録する経路は未実装です。公開の単位を、作者の作業ディレクトリに残る出力から、対象コミットを固定した一回のビルドに変更します。
