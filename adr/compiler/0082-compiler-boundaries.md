@@ -39,7 +39,8 @@ Alpha では CLI と LLVM 側が同じ引数列を解釈し、DI、型配置、�
 - 読込中にはオーバーロードが未確定で、間接呼び出しの制限を判定できない。`Loader` は宣言と公開経路、直接利用の対応を保持する。意味解析、公開定義の生成・照合、コード生成に依存しない。
 - 作者、利用者、エディタは [公開経路ごとの利用条件](../../compiler/architecture.md#公開経路ごとの利用条件) を同じ順序で確定する。ソースの照合は必要な本体の検査と利用条件の伝播が完了した後に行う。検査用の命令を出力やリンクの要求に混ぜない。
 - 元の宣言と経路ごとの制限を分ける。Native の署名を再利用しても、最初に読み込んだ経路の制限や定義位置を別経路に適用しない。部分解析で確定できる公開範囲と、アプリ全体の検査の完了を区別する。
-- `compiler/scripts/bootstrap/test-public-condition-structure.py` が依存方向と確定順序、`test-public-condition-probe.py` が出力前の各項目と利用側のみの変異、`test-public-conditions.py` が配布物の読戻し・部分解析・変更後の再検査を確認する。
+- 公開型の保証は、型検査後に確定した依存条件を使って意味解析で検証する。指定漏れや矛盾を出力前に診断する。パッケージマネージャーは公開前にコンパイラへ検査を依頼し、利用条件を独自に推論しない。
+- `compiler/scripts/bootstrap/test-public-guarantees.py` が指定と実装の照合、作者側の拒否と成果物の保護、`test-public-condition-structure.py` が依存方向と確定順序、`test-public-condition-probe.py` が出力前の各項目と利用側のみの変異、`test-public-conditions.py` が配布物の読戻し・部分解析・変更後の再検査を確認する。
 
 ## ネイティブ生成と非同期再開
 
