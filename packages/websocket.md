@@ -3,3 +3,13 @@
 WebSocket は双方向のメッセージを扱い、受信は `for await` で処理します。SSE はサーバーからのイベント配信に使います。[HTTP](http.md) の通常応答に加え、切断時の待機解除とスコープの終了を検証します。
 
 [ADR 0076](../adr/compiler/0076-web-application.md)
+
+## 自己ホスト開発版の配信
+
+`HttpServer` で `@Sse` と `@WebSocket` を利用できます。同期の `Http.serve` には配信用の待機処理がありません。
+
+- SSE では `yield Sse.event("1", "ready", text, 2000);` の順に ID、イベント名、本文、再試行間隔を渡します。送信時は id、event、retry、data の順です。本文の CR、LF、CRLF ごとに data 行を作り、末尾の改行による空行も残します。イベントの最後に空行を送ります。
+- WebSocket はバージョン13で、Origin があるときは Host と照合します。`messages()` と `send` は受信した種類で応答します。`binaryMessages()` と `sendBytes(message.bytes)` の組ではテキスト受信時に1003で閉じます。上限は1メッセージあたり1 MiB です。
+- 通常の完了では購読済みの値を順に読み切れます。待機中の切断では要求を中止し、購読を取り消して保留値を破棄してから記憶域を解放します。配信開始後に通常の HTTP 応答を重ねて送りません。
+
+[購読の寿命](../adr/compiler/0075-reactive-subscriptions.md)と[通信側の処理](../adr/compiler/0076-web-application.md#開発版の経路と配信の責務)を参照してください。

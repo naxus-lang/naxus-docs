@@ -56,6 +56,16 @@ class Labels {
 - `nx_web_acquire(slot, limit, pending, until)` は同時使用数を制限します。サーバー単位で 0〜3 の各番号を独立に使えます。最初の設定で上限と待機数が決まり、上限に達した後は先着順です。異なる設定、満員、期限切れ、取り消しでは NULL を返します。待機中の通信と資源の生成・解放ではロックを保持しません。許可を得たメソッドが終了すると枠が戻ります。
 - [型を固定した外部資源の保管](../adr/compiler/0067-c-abi.md#型を固定した外部資源の保管)を使うと、枠を戻す前に資源を保管できます。取得関数・解放関数とキーが一致する場合だけ再利用します。一つの枠で同時に取り出せる資源は一つです。全ワーカーの終了後にサーバーが残った資源を解放します。[PostgreSQL の標準パッケージ](postgres.md#要求間で接続を再利用する)は番号 0 を使います。
 
+## 経路の優先順位と未一致
+
+自己ホスト開発版の `Http.serve` と `HttpServer` は、どちらも `@naxus/http` の規則で候補を調べます。
+
+1. 同期の `@HttpCompose` はコンストラクター引数の順に、非同期の `@ApiApplication` は直接 import したコントローラーを末尾から調べます。既定ルーターでは HTTP メソッドと固定パスだけを照合します。固定経路の照合中にパス変数やクエリを解析しません。
+2. 同じ巡回で `@UseRouter` のコントローラーに到達したら、独自の `matches` に宣言順で候補を渡します。どれにも一致しなければその場で `fallback` の応答を返します。そのため、後で調べるコントローラーの固定経路には到達しません。
+3. まだ応答が決まっていない場合、既定ルーターが変数を含む経路を調べます。最後まで一致しなければ本文が空の404です。
+
+`HttpRouter` と `UseRouter` は `@naxus/http` から import できます。独自ルーターは標準の `HttpRouter.matches` に固定経路や単一の `int`・`string` 引数の照合を委ねられます。
+
 ## Native アプリケーションの名前付きパス
 
 HttpServer のコントローラーでは @Get・@Post に加え、@Head・@Put・@Delete を使えます。HEAD は経路を明示し、通常応答と同じ長さを返して本文を省きます。HttpRequest を受け取るメソッドでは本文・ヘッダーと同じ要求から Http.param で値を取得します。
@@ -70,11 +80,13 @@ remove(req: HttpRequest) {
 
 既定ルーターは固定経路を先に調べます。パスを / で区切ってから変数を1回だけパーセント復号します。+ はそのままです。%2F は変数内のスラッシュ、%252F は文字列 %2F です。空要素、単独のドット、二連ドット、不正な符号化、NUL、変数名の重複がある経路は一致しません。未定義の名前には空文字を返します。従来の string・int 引数の処理は維持します。
 
-204の応答は本文・Content-Type・Content-Length を送りません。Set-Cookie は独立した行で送れます。
+`HttpServer` は204で本文・Content-Type・Content-Length を、304で本文・Content-Length を省きます。204でも Set-Cookie は独立した行で送れます。同期の `Http.serve` は HEAD・204・304 に従来の送信処理を使います。例えば本文と種類が空の204でも Content-Type は text/plain、Content-Length は0です。
 
 ## Native アプリケーションのクエリ
 
-Http.queryValues(req.query) で要求内だけ有効な QueryValues を取得します。生の & と最初の = で分割し、キー・値ごとに + を空白にしてパーセント復号を1回行います。名前が同じでも出現順に保持します。既存の Http.parseQuery の挙動は変えません。
+Http.queryValues(req.query) で要求内だけ有効な QueryValues を取得します。生の & と最初の = で分割し、キー・値ごとに + を空白にしてパーセント復号を1回行います。名前が同じでも出現順に保持します。空の区切りは読み飛ばします。
+
+`Http.parseQuery(req.query)` は従来どおり、符号化したままのキーと値を Map に入れ、同じキーの最後の値を残します。入力は先頭1023バイトまでで、キーは255バイト、値は511バイトまでです。例えば `key=a+b&key=c%2Bd` は `parseQuery` の `get("key")` で `c%2Bd`、`queryValues` では順に `a b` と `c+d` になります。
 
 ~~~nx
 let q = Http.queryValues(req.query);
@@ -139,7 +151,7 @@ return Http.ok(row.username);
 | 既定の経路に一致しない | 404 | text/plain | 空 |
 | ハンドラーの未処理の失敗 | 500 | text/plain | 空 |
 
-独自ルーターの `fallback` やインターセプターが応答を返した場合は、その内容を使います。標準の `HttpRouter.fallback` を明示的に呼ぶと本文は `Not Found` です。既定の経路に一致しない場合はこのメソッドを呼びません。現行の `@naxus/http` は `HttpRouter` と `UseRouter` を公開していません。独自ルーターの回帰試験では、専用の SDK 複製でこの2つを一時的に公開しています。
+独自ルーターの `fallback` やインターセプターが応答を返した場合は、その内容を使います。標準の `HttpRouter.fallback` を明示的に呼ぶと本文は `Not Found` です。既定の経路に一致しない場合はこのメソッドを呼びません。[経路の優先順位と未一致](#経路の優先順位と未一致)も参照してください。
 
 [応答の決定と送信の境界](../adr/compiler/0076-web-application.md#開発版の応答の決定と送信)
 
@@ -149,13 +161,13 @@ Http.empty() は200と Content-Length が0の応答を返し、Content-Type は�
 
 ## 要求と応答の Cookie
 
-Http.cookie(name) は現在の要求の Cookie から同名の値を取り出します。未指定、空値、同名の重複は空文字です。Cookie、X-Xsrf-Token、Content-Type の各ヘッダー行が複数あるときは、上書き前に400を返します。
+Http.cookie(name) は現在の要求の Cookie から同名の値を取り出します。未指定、空値、同名の重複は空文字です。同じ行の `id=x; id=y` のような重複と、複数行の扱いは区別します。
 
-HttpServer で重複を拒否しない同名の要求ヘッダー行は、受信順にカンマと空白で結合して req.headers に格納します。単一の値を要求するアプリケーションでは、結合後の値全体を検査してください。例えば数値だけの項目に `1, 2` は使えません。
+`HttpServer` は Origin、Cookie、X-Xsrf-Token、Content-Type、Sec-WebSocket- で始まる各項目の同名行が複数あれば、ハンドラーを呼ぶ前に400を返します。受理した同名の一般ヘッダーは受信順にカンマと空白で結合します。`Http.serve` は最後の値を残します。例えば X-Tag が順に a と b なら、`req.headers.get("x-tag")` は非同期で `a, b`、同期で `b` です。単一の値を要求するアプリケーションでは、結合後の値全体を検査してください。例えば数値だけの項目に `1, 2` は使えません。
 
 Http.setCookie(name, value, httpOnly) は現在の応答に Set-Cookie を1行追加します。複数回呼んでも別々に送られます。名前・値はそれぞれ1〜2048バイトで、英数字、ハイフン、下線、ピリオド、チルダを使用できます。無効な値や出力バッファの上限超過では500になり、作成途中の Cookie は送信しません。
 
-従来の boolean 引数では Path=/、SameSite=Lax のセッション Cookie になります。属性を指定するときは @naxus/http/cookie-options の CookieOptions を使います。
+従来の boolean 引数では Path=/、SameSite=Lax のセッション Cookie になります。属性を指定するときは `@naxus/http` から `CookieOptions` を import します。
 
 ~~~nx
 let options = new CookieOptions {
