@@ -52,7 +52,13 @@ submit はブラウザの既定送信を止めます。変換中とグループ�
 - `required` は空文字を拒否し、チェックボックスでは true を要求します。前後の空白は保持します。`minlength` と `maxlength` は空でない文字列の Unicode スカラー数を検査します。ブラウザ自身の入力制限も適用されます。
 - 初期接続時と値の変更時に同期検証します。単独のコントロールとテンプレートの `profile.controls.name` では `error` に最初のエラー名（`required`、`requiredTrue`、`minLength`、`maxLength`）または空文字が入ります。無効な入力も保持します。
 - `valid`、`invalid`、`dirty`、`touched`、`disabled` が参照できます。ユーザーが変更した時に dirty、フォーカスを離れた時に touched になります。同期中の値の反映で dirty は立ちません。
-- `setValue(value)`、`reset()`、`disable()`、`enable()` を使えます。reset は宣言時の値に戻して dirty と touched を解除します。無効化した項目は検証対象から外れます。一つのコントロールには同時に一つの要素を接続します。各行で個別状態が必要な場合は行の子コンポーネントに宣言します。
+- `setValue(value)`、`reset()`、`disable()`、`enable()` を使えます。reset は宣言時の値に戻して dirty と touched を解除します。一つのコントロールには同時に一つの要素を接続します。各行で個別状態が必要な場合は行の子コンポーネントに宣言します。
+
+### 無効化と再接続
+
+親の `FormGroup` または項目自身が無効な場合、項目の `disabled` は true になります。接続中の要素に固定の `disabled` 属性がある場合も同じです。単独の `FormControl` には親の条件がありません。無効な項目は編集と検証の対象から外れ、値は保持されます。無効化の切り替えだけでは `dirty` や `touched` は変わらず、Store に値を送信しません。
+
+`enable()` は呼び出した対象の設定だけを解除します。親を有効に戻すと、その間に変更した項目自身の設定も反映されます。固定属性の効果は要素を外した時点で終わります。例えば `note.disable()` の後で接続先を通常の `textarea`、`<textarea disabled>`、通常の `textarea` の順に切り替えても、`note.enable()` まで編集できません。
 
 ## M32 のフォーム検証とメッセージ
 
