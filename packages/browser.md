@@ -32,9 +32,12 @@ HTML に対応する ID を置き、ブラウザから生成物を直接読み�
 
 ## M32 の静的ファイル配信
 
-[M32.1.1 で決定した設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-配信と多言語化)です。現行 SDK には未実装です。既存の HTML と CSS を配信するだけなら、`main.nx` で Web アプリを宣言して待受を開始します。import は省略しています。
+[M32.4.1 の開発 SDK](https://github.com/naxus-lang/naxus-docs/issues/125) では、Native の Web アプリだけで UTF-8 の HTML と CSS を配信できます。画面登録、ブラウザ用 JS の生成、SSR、API、DB は不要です。[静的サイトの実例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/static-web) は次の `src/main.nx` を使います。
 
 ```typescript
+import { WebApplication } from '@naxus/app';
+import { WebServer } from '@naxus/web';
+
 @WebApplication()
 class App {
     constructor(private web: WebServer) {}
@@ -43,18 +46,29 @@ class App {
 }
 ```
 
-`WebServer` はアプリのパッケージ直下に `public/` があるとき、その中のファイルを相対パスに対応する URL で配信します。`main.nx` でのディレクトリ登録や `naxus.toml` の `[web]` 設定は不要です。静的配信だけなら画面を登録せず、ブラウザ用 JS の生成、SSR、API、DB も不要です。
+例の `naxus.toml` があるディレクトリで、次の順に実行します。
 
-| パッケージ内のファイル | 公開 URL |
-|---|---|
-| `public/index.html` | `/` |
-| `public/css/site.css` | `/css/site.css` |
-| `public/logo.svg` | `/logo.svg` |
-| `public/images/ja/banner.png` | `/images/ja/banner.png` |
+```sh
+naxus check
+naxus build --release
+./out/release/static-web --port 8081
+```
 
-[コンポーネントを表示する Web アプリ](#m32-の-web-画面の配置)でも同じ仕組みで画像などを配信できます。パッケージ直下の `index.html` は外枠を配置するための入力です。`public/index.html` はそのまま配信するファイルです。生成した CSS と JS はコンパイラが管理するので、`public/` へコピーする必要はありません。
+ブラウザで `http://127.0.0.1:8081/` を開き、Ctrl+C で停止できます。`--port` を省くと、この例では `8080` で待ち受けます。現在の `listen` は整数リテラルを受け取ります。起動時には `--port` と 1〜65535 の十進数を指定して、同じ実行ファイルを別ポートで動かせます。
 
-公開ファイルと画面が同じ URL を使う場合、`naxus check` と `naxus build` はファイルとルートの両方の位置を示してコンパイルエラーにします。[言語の接頭辞](router.md#m32-の言語別-url)を含む公開 URL や生成物との重複も検査します。ファイルを追加したために既存の画面に到達できなくなることを防ぎます。
+ビルド時にパッケージ直下の `public/` を探索し、検査したファイルの内容を実行ファイルに組み込みます。入口が `src/main.nx` でも `src/public/` は探索しません。ディレクトリ登録や `naxus.toml` の追加設定は不要です。公開ファイルを追加、変更、削除したときは再ビルドしてください。起動時の作業ディレクトリや要求パスを使ったファイル探索は行いません。
+
+| ファイル | URL | Content-Type |
+|---|---|---|
+| `public/index.html` | `/` | `text/html; charset=utf-8` |
+| `public/about.html` | `/about.html` | `text/html; charset=utf-8` |
+| `public/css/site.css` | `/css/site.css` | `text/css; charset=utf-8` |
+
+`GET` は元のバイト列を返します。`HEAD` は同じステータス、MIME とバイト数の `Content-Length` を返し、本文を送りません。クエリはファイル選択に使いません。`public/` がなくても起動でき、未登録のパスや対象外のメソッドには空の 404 を返します。`/index.html` を `/` の別名にしたり、未知のパスに先頭ページを返したりしません。
+
+公開対象は拡張子が小文字の `.html` と `.css` で、名前には半角英数字、`_`、`-`、`.` を使えます。先頭が `.` の名前、予約パスの `/out` と `/__naxus` 以下、シンボリックリンクと複数のハードリンクを持つファイルは除外します。パッケージ直下の画面用 `index.html` や翻訳辞書も公開されません。
+
+[画面の登録](router.md#画面の登録と分割)を併用した場合、`naxus check` と `naxus build` は公開ファイルと画面が同じ URL を使うと、ファイルと登録位置を示してエラーにします。公開 URL の重複検査には配信対象になる前の拡張子なしのファイルも含めます。
 
 | 公開ファイル | 画面 | 結果 |
 |---|---|---|
@@ -62,7 +76,7 @@ class App {
 | `public/article/help` | `/article/:slug`（`slug: string`） | `help` が有効な値なのでエラー |
 | `public/article/help` | `/article/:id`（`id: int`） | `help` は整数に一致しないため共存可能 |
 
-パッケージ直下の `index.html` は画面の入力です。これと、その画面が生成した SSG・ISR の HTML は、画面自身と競合しません。
+この段階では画面を登録しても、その URL の HTML や JS は生成しません。[M32 の設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-配信と多言語化)にある画像の配信（例 `public/logo.svg` → `/logo.svg`、`public/images/ja/banner.png` → `/images/ja/banner.png`）、生成 CSS・JS と[言語の接頭辞](router.md#m32-の言語別-url)を含む衝突検査は後続の対象です。画面用の入力と、その画面が生成する SSG・ISR の HTML は、画面自身と競合しない設計です。
 
 ## M32 の Web 画面の配置
 
