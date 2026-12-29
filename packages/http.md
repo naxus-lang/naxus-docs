@@ -32,6 +32,27 @@ class App {
 
 検査に失敗すると、待受を開始せずに `1.0` を返します。成功すると、通常の DI で受け取った `HttpOptions` に待受先を設定し、`listen()` の結果を返します。
 
+## 開発版の HTTPS
+
+自己ホスト開発版の [Web の例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/web)で、`http-config.nx` に次の設定を書きます。`@ApiApplication` の `App.run()` は `this.config.configure();` の後で `return this.server.listen(19084);` を実行します。
+
+~~~nx
+import { HttpOptions, HttpsOptions } from '@naxus/http';
+
+class HttpConfig {
+  constructor(private http: HttpOptions, private https: HttpsOptions) {}
+
+  configure(): void {
+    this.http.limits(4, 4096, 512, 30000);
+    this.https.tls("cert-chain.pem", "private-key.pem");
+  }
+}
+~~~
+
+`limits` の直後に `tls` を一度だけ呼びます。引数は順に PEM 形式の証明書チェーンと秘密鍵を指す空でない文字列リテラルです。相対パスはサーバーを起動したディレクトリから解決します。読み込みに失敗した場合や鍵が証明書と一致しない場合、サーバーは待ち受けを開始せずに終了します。
+
+既定のアドレスは `127.0.0.1` です。HTTPS、[SSE と WSS](websocket.md) は同じポートを使用します。`tls` を省くと平文で待ち受けます。[待ち受けと TLS の仕様](../adr/compiler/0076-web-application.md#待ち受けと-tls)も参照してください。
+
 ## 通常メソッドの呼び出し
 
 開発版では、同期 HTTP と非同期 HTTP のハンドラーからコンストラクターで注入したクラスの通常メソッドを呼べます。例えば、次のクラスを別ファイルから import し、コントローラーで `constructor(private labels: Labels) {}` と宣言すると、`return Http.ok(this.labels.format(req.body));` のように呼べます。

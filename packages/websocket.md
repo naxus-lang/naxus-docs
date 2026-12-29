@@ -16,6 +16,8 @@ WebSocket は双方向のメッセージを扱い、受信は `for await` で処
 
 ## Native の依存
 
-自己ホスト開発版の標準 SDK では、SSE だけを使う場合に WebSocket と `libcrypto` は不要です。キュー付きの SSE でも同じです。WebSocket だけを使う場合は SSE を含めず、接続時に使う `libcrypto` をリンクします。ほかの機能が必要とする外部依存は残ります。
+自己ホスト開発版の標準 SDK では、平文の SSE だけを使う場合に WebSocket と `libcrypto` は不要です。キュー付きの SSE でも同じです。WebSocket だけを使う場合は SSE を含めず、接続時に使う `libcrypto` をリンクします。
+
+[TLS を設定したリスナー](http.md#開発版の-https)には `libssl` と `libcrypto` が必要です。TLS 上の SSE だけなら WebSocket の実装は含めません。WSS では TLS と WebSocket が使う `libcrypto` を一度だけリンクします。
 
 [配信の実装を選ぶ仕組み](../adr/compiler/0076-web-application.md#開発版の配信とリンク入力)を参照してください。

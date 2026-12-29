@@ -140,11 +140,10 @@ binaryMessages の要素は WebSocketBinary。bytes は所有権のある List<i
 
 ## 待ち受けと TLS
 
-旧 Rust 版の provideHttp(HttpConfig) の設定例です。自己ホスト開発版へのサーバー TLS 設定の移行は [#147](https://github.com/naxus-lang/naxus-docs/issues/147) で扱います。
+自己ホスト開発版では、[公式パッケージの名前指定](0078-official-packages.md)で両方の設定を読み込みます。旧版の `provideHttp(HttpConfig)` と同じ設定順です。[`@ApiApplication` の起動例](../../packages/http.md#開発版の-https)も参照してください。
 
 ```ts
-import { HttpOptions } from 'packages/naxus-http/http-options';
-import { HttpsOptions } from 'packages/naxus-http/https-options';
+import { HttpOptions, HttpsOptions } from '@naxus/http';
 
 class HttpConfig {
   constructor(private http: HttpOptions, private https: HttpsOptions) {}
@@ -158,6 +157,10 @@ class HttpConfig {
 ```
 
 既定の待ち受けは 127.0.0.1。bind は IPv4 または IPv6 の数値アドレスを受け取り、無効な値では起動に失敗する。TLS を有効にすると HTTPS、WSS、SSE が同じリスナーを使う。最小バージョンは TLS 1.2。OpenSSL の読み書き待ちはワーカーの poll に合流する。証明書チェーンと秘密鍵を起動時に読み、検証に失敗すると起動を中止する。平文への自動切り替えは行わない。プロトコルは HTTP/1.1。
+
+自己ホスト版は `limits` の直後にある `HttpsOptions.tls` の呼び出しを検査し、証明書チェーンと鍵のパスを起動用の命令に記録します。生成器は待ち受け前に `nx_web_tls` を一度呼びます。同じ命令から [Native の実装選択](#開発版の配信とリンク入力)が SDK の `web_tls` を要求します。標準の実装は既存のリスナーと OpenSSL を使います。型を import しただけでは要求しません。
+
+`compiler/scripts/bootstrap/test-http-responses.py` は専用の試験用認証局とループバックを使い、HTTPS、TLS 上の SSE、WSS と併用時の通信、証明書や鍵の読み込み失敗、待機中の終了を Debug・Release で確認します。
 
 ## 配布と制約
 
