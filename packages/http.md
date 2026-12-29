@@ -1,6 +1,6 @@
 # HTTP サーバー
 
-同期の Http.serve と非同期サーバーは生成経路が異なります。非同期サーバーは既定で 4 ワーカーです。接続ごとに同じワーカーで再開し、同一接続の要求は順番に処理します。要求スコープと [DB 接続](postgres.md)の返却を確認します。
+同期の `Http.serve` と非同期の `HttpServer` は別々に待ち受けます。自己ホスト開発版では、どちらも `@naxus/http` でハンドラーの応答を組み立てます。非同期サーバーは既定で 4 ワーカーです。接続ごとに同じワーカーで再開し、同一接続の要求は順番に処理します。要求スコープと [DB 接続](postgres.md)の返却を確認します。
 
 [ADR 0076](../adr/compiler/0076-web-application.md)
 
@@ -126,9 +126,26 @@ if (Json.peekDecodeOk() == false) { return Http.badRequest(Json.peekDecodeError(
 return Http.ok(row.username);
 ~~~
 
+## 開発版の共通応答
+
+ハンドラーが返す `HttpResponse` のフィールドは `status`、`body`、`contentType` です。通常の応答で `contentType` が空の場合は `text/plain` を使います。Content-Length は本文の UTF-8 バイト数です。例えば `Http.ok("日本語")` は200で9バイトです。
+
+| 戻り値または状況 | ステータス | Content-Type | 本文 |
+|---|---|---|---|
+| `Http.ok(text)` | 200 | text/plain | 指定した文字列 |
+| `Http.badRequest(text)` | 400 | text/plain | 指定した文字列 |
+| `Http.json(value)` | 200 | application/json | JSON に変換した値 |
+| `Http.empty()` | 200 | なし | 空 |
+| 既定の経路に一致しない | 404 | text/plain | 空 |
+| ハンドラーの未処理の失敗 | 500 | text/plain | 空 |
+
+独自ルーターの `fallback` やインターセプターが応答を返した場合は、その内容を使います。標準の `HttpRouter.fallback` を明示的に呼ぶと本文は `Not Found` です。既定の経路に一致しない場合はこのメソッドを呼びません。現行の `@naxus/http` は `HttpRouter` と `UseRouter` を公開していません。独自ルーターの回帰試験では、専用の SDK 複製でこの2つを一時的に公開しています。
+
+[応答の決定と送信の境界](../adr/compiler/0076-web-application.md#開発版の応答の決定と送信)
+
 ## 空の200応答
 
-Http.empty() は200と Content-Length が0の応答を返し、Content-Type は送りません。Http.ok("") は従来どおり text/plain の空文字列を返します。204では Content-Length も送りません。いずれも指定した Cookie を送信できます。
+Http.empty() は200と Content-Length が0の応答を返し、Content-Type は送りません。Http.ok("") は従来どおり text/plain の空文字列を返します。`HttpServer` の204では Content-Length も送りません。いずれも指定した Cookie を送信できます。
 
 ## 要求と応答の Cookie
 
