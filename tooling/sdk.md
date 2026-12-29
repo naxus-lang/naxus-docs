@@ -41,16 +41,28 @@ class App {
 - `file` は通常ファイルの全バイト、`text` は文字列の UTF-8 全バイトを対象に、小文字の16進64桁を返します。ファイルの読取失敗、末尾のリンク、通常ファイル以外、ハッシュ取得失敗では空文字列を返します。長さ付きの文字列には埋め込み NUL を含められます。既存の文字列用処理と同じく、入力が 4,294,967,295 バイトを超えると失敗します。
 - [Files.readText](../packages/io.md) は UTF-8 の先頭の BOM を除きます。migrate は承認した SHA-256 とファイルそのもの、読み込んだ SQL の両方を照合します。どちらか一方だけが一致しても拒否します。版、親版、行形式、承認、エラー表示は migrate が扱います。
 
+### ファイル操作と転送
+
+macOS arm64 の開発 SDK では次の標準 API を [CLI とパッケージ管理](cli.md) でも使います。モジュールはコンストラクタで注入します。
+
+- `FileInfo.pointsToFile(path)` は末尾のシンボリックリンクもたどり、通常ファイルに到達した場合に真を返します。`isMissing` は末尾のリンクをたどらず、不在を確認できた場合だけ真です。リンク切れはどちらも偽です。
+- `@naxus/io/file-entries` の `FileEntries.checkTree(base, relative)` は絶対パスの基点から下のディレクトリをたどり、リンクや `..` を拒否します。未作成部分は許容します。`createTree` は不足する部分を作成します。いずれも成功時は真です。`move` は既存の移動先を上書きせず、`exchange` は二つの名前を交換します。`removeWrite` はリンク数が 1 の通常ファイルから書き込み権限を除きます。これらの 3 操作は成功時に 0、失敗時に 1 を返します。
+- `@naxus/io/temporary-directory` の `TemporaryDirectory.create(parent, prefix)` は終了時に片付ける専用ディレクトリを作成し、失敗時には空文字列を返します。空の親には環境変数 `TMPDIR` または `/tmp` を使います。終了時には作成したディレクトリと同一かを確認します。
+- `@naxus/io/line-ending` の `LineEnding.lf()` と `crlf()` はそれぞれ LF と CRLF を返します。
+- `@naxus/io/file-transfer` の `FileTransfer.download(url, file, maximum)` と `upload(url, file, maximum, origin, token, exclusive)` は上限をバイト数で指定します。HTTPS とローカルの `http://127.0.0.1:ポート` を使い、リダイレクトを追いません。受信時は新規ファイルに限り、送信時は許可したオリジンと一致するときだけ Bearer トークンを送ります。`exclusive` は `If-None-Match: *` の指定です。成功時は 0、失敗時は 1 を返します。レジストリの経路、上限と環境変数名は PM が選びます。
+
 ### 専用処理の移行範囲
 
 [標準 API への移行](https://github.com/naxus-lang/naxus-docs/issues/52) は機能ごとに進めます。開発 SDK の `lib/migrate` には CLI の Naxus ソースだけを収めます。通常の I/O、プロセス、パス、種別は host アーカイブの個別メンバーです。SHA-256 は使用時だけ別の標準アーカイブを選びます。移行中の `naxus_bootstrap` オブジェクトは、検査済みの呼び出しに専用処理があるときだけリンク計画に加えます。これにより専用処理だけの変更で一般アプリの実行ファイルを作り直さずに済みます。
+
+CLI のコマンド選択と作業ディレクトリの決定、PM の承認コミットの取得・ビルド・公開は各ツールに残します。[実行引数・子プロセス・環境](../packages/process.md) とファイル操作を共用し、CLI と PM は `Installation.root("NAXUS_SDK")` で SDK の場所を決定します。標準 API の Native 実装は使用要求ごとのアーカイブに分けます。
 
 [残る呼び出しの移行](https://github.com/naxus-lang/naxus-docs/issues/137) では、[Host](https://github.com/naxus-lang/naxus/blob/main/tooling/src/native/host.nx) のほか、直接の `nx_bootstrap_fs` と `nx_bootstrap_info` も確認します。
 
 | 利用元 | 残る操作と撤去の条件 |
 |---|---|
-| `cli/src`、`tooling/src/project`、`tools/pm` | 種別・ハッシュ、SDK 探索、ツリー検査、取得・送信、作業場所の切替とプロセス起動を移します。版や配布物の照合は tooling と PM が担当します。リンク先を調べる `Host.exists` と、末尾のリンクを拒否する種別判定を区別します。 |
-| `compiler/src/driver`、`project`、`source`、`testing`、`template`、`codegen`、`native` | ファイル、時計、子プロセス、バイト列操作を共通化します。`SyntaxImage` の pack・unpack、`MethodOutput` の text、IR と実行ファイルの公開時の照合も対象です。所有者やリンク数の検査、ロック内での公開とハッシュ取得を保ちます。ビルド判断はコンパイラに残し、LLVM 出力とリンクの接続は固有の FFI として分けます。 |
+| `tooling/src/project` | CLI・PM・コンパイラが読み込む共通処理に旧参照が残ります。種別・ハッシュ・改行、SDK 探索、ツリーと権限の検査を、旧 SDK からの自己ビルド経路を確保して切り替えます。版や配布物の照合は tooling と PM が担当します。 |
+| `compiler/src/driver`、`project`、`source`、`testing`、`template`、`codegen`、`native` | ファイル、時計、子プロセス、バイト列操作を共通化します。`SyntaxImage` の pack・unpack、`MethodOutput` の text、IR と実行ファイルの公開時の照合も対象です。所有者やリンク数の検査、ロック内での公開とハッシュ取得を保ちます。リンク引数の選択はコンパイラの Naxus 側で行い、標準 API で子プロセスを起動します。LLVM への接続だけはコンパイラ固有の FFI に残します。 |
 | `compiler/src/cli/package-syntax` | パッケージ構文のバイト列の初期化、コンパイラの照合、出力の仮置きと公開を移します。生成結果と読み込みの一致を確認します。 |
 | `compiler/src/cli/editor`、`daemon` | SDK 探索、要求受信、応答、再利用件数とメモリ上限を扱います。単発と常駐の応答、編集時の再解析、破棄を照合します。 |
 | `tools/dev`、`tools/debug` | 監視・再構築のハッシュ、時刻、待機、入出力、通信、ブラウザ起動を移します。期限、切断、子プロセスの終了と再接続を確認します。 |
