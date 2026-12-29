@@ -103,6 +103,14 @@ class App {
 
 `test-strict-record.py` は[共通入力と期待値](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/fixtures/json-integer/cases.tsv)を引用符も含めて文字列のまま読みます。`int_now`、`int_after_i32`、`i64` を Native と JS の Debug・Release で別々に照合します。`http_safe` は行 API への接続時に使う追加条件です。対象型の検査に成功し、かつ `http_safe` が `yes` の場合だけ整数として扱います。
 
+### Native の構造体リストと整数フィールド
+
+自己ホスト開発 SDK の `Json.decode<List<Item>>` は、文字列を含む平坦な構造体で、整数フィールドごとに上表の判定を使います。`double` は小数を保持します。例えば `n: i64` と `price: double` なら、`[{"name":"日","n":9007199254740993,"price":1.25}]` の両方の数値を保持できます。`n: i32` で同じ入力を読むと、配列全体が失敗します。
+
+コンパイラは[定数最適化](../../compiler/self-hosting.md)で数値原文の区間を渡し、成功した値だけを埋め込みます。最適化できない場合は、実行時に解析木から数値トークンを借りて同じメソッドに渡します。数値は ASCII なので、トークン全体の区間は 0 からバイト長までです。判定結果の文字列はフィールドごとに解放し、成功時にだけ整数値を格納します。途中で失敗すると、追加済みの行と文字列を破棄し、解析木を解放します。呼び出し側は直後の `Json.peekDecodeOk()` で成功を確認してからリストを参照します。
+
+[Native リストの試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-json-list-integers.py)はリテラルとコマンドライン引数を共通の期待値に照合し、生成された LLVM IR で実際に選んだ経路も確認します。
+
 ### 自己ホスト版の JSON 要求
 
 必須の string フィールドだけを持つ平坦な要求は、JS で Json.encodeFields<T>(row)、Native アプリケーションで Json.decodeInput<T>(raw, "") を使います。JS 側は型引数と値の型を照合し、宣言順のフィールド名からオブジェクトを組み立て、送信前に JSON 文字列を確定します。省略可能なフィールドは通常の行に現れないため、宣言に含まれる場合は変換を拒否します。既存の外枠と部分更新に用いる出力処理を共有します。
