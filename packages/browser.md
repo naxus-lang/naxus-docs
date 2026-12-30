@@ -1,6 +1,10 @@
 # ブラウザの DOM とイベント
 
-M26.1.4 の Naxus 製開発 SDK で利用できます。アプリの [マニフェスト](../tooling/package-manager.md) に `target = "js"` を指定します。Native での import は NX2604 になります。
+開発 SDK の Web アプリは [画面の登録](#m32-の-web-画面の配置)からブラウザ用 JS を生成します。アプリの `target` は指定できません。
+
+## M26 の DOM 直接操作の試作
+
+以下は当時の JS 単独出力を使った内部比較用の例です。
 
 ```nx
 import { Browser } from '@naxus/browser/browser';
@@ -76,11 +80,11 @@ naxus build --release
 | `public/article/help` | `/article/:slug`（`slug: string`） | `help` が有効な値なのでエラー |
 | `public/article/help` | `/article/:id`（`id: int`） | `help` は整数に一致しないため共存可能 |
 
-この段階では画面を登録しても、その URL の HTML や JS は生成しません。[M32 の設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-配信と多言語化)にある画像の配信（例 `public/logo.svg` → `/logo.svg`、`public/images/ja/banner.png` → `/images/ja/banner.png`）、生成 CSS・JS と[言語の接頭辞](router.md#m32-の言語別-url)を含む衝突検査は後続の対象です。画面用の入力と、その画面が生成する SSG・ISR の HTML は、画面自身と競合しない設計です。
+画面を登録するとブラウザ用 JS が生成されます。Native の静的配信が返すのは公開ファイルです。画面 URL の初期 HTML の生成と JS の配信は後続の対象です。[M32 の設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-配信と多言語化)にある画像の配信（例 `public/logo.svg` → `/logo.svg`、`public/images/ja/banner.png` → `/images/ja/banner.png`）、生成 CSS・JS と[言語の接頭辞](router.md#m32-の言語別-url)を含む衝突検査は後続の対象です。画面用の入力と、その画面が生成する SSG・ISR の HTML は、画面自身と競合しない設計です。
 
 ## M32 の Web 画面の配置
 
-[M32.1.1 で決定した設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-画面の配置と-css)です。現行 SDK では未実装です。[ルートの登録例](router.md#画面の登録と分割)の外枠を入口 HTML の二か所に配置します。import は省略しています。
+[M32.1.1 で決定した設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-画面の配置と-css)です。[開発 SDK の実例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/web-screens)は、入口 HTML にある二つのカウンターを別々に操作できます。専用 CSS と初期 HTML の組み立ては別工程です。[ルートの登録例](router.md#画面の登録と分割)の外枠を入口 HTML の二か所に配置します。import は省略しています。
 
 ```typescript
 // main.nx
@@ -119,7 +123,7 @@ class AppComponent {}
 
 ## BrowserApplication
 
-M26.2.3 の開発 SDK で `@naxus/browser/browser-application` から import し、`App` のコンストラクターで注入します。
+次の例は M26.2.3 の手動起動方式です。現在の開発 SDK ではこの方式を拒否します。[画面の登録](#m32-の-web-画面の配置)を使ってください。
 
 ```typescript
 import { BrowserApplication } from '@naxus/browser/browser-application';

@@ -1,6 +1,7 @@
 # ブラウザのルーティング
 
-開発 SDK では[外枠を保った子画面の切り替え](#子画面の切り替え)を試せます。最初に単層のルート型を使う既存アプリ、その後に `pages` と `children` を使う例を示します。[M32 のルート設計](#m32-のルート設計)には移行後の起動方法や遅延読み込みも含みます。
+開発 SDK の Web アプリでは、[画面の登録と分割](#画面の登録と分割)で示す `pages` と `children` を使います。先に記載する単層のルート型と手動起動の例は移行前の比較用です。
+
 
 M26.2.8 の Naxus 製開発 SDK で `target = "js"` のアプリに使えます。[動作例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/browser-routing)で `naxus dev` を実行し、表示された URL に `articles/45?from=home` を加えて開くと記事番号と参照元が表示されます。
 
@@ -247,7 +248,7 @@ onInit(): void {
 
 ## M32 のルート設計
 
-以下は [M32.1.1](../ROADMAP.md#m321-アプリとモジュール) で決定した設計です。現在の開発 SDK で使える部分は[子画面の切り替え](#子画面の切り替え)を参照してください。例ではファイルごとの import を省略しています。
+以下は [M32.1.1](../ROADMAP.md#m321-アプリとモジュール) で決定した設計です。開発 SDK では画面登録からブラウザ向けの JS を生成します。初期 HTML の生成と遅延読み込みは後続の作業です。例ではファイルごとの import を省略しています。
 
 ### 画面の登録と分割
 
@@ -311,6 +312,27 @@ class AccountRoutes {}
 - `AppComponent` と子を表示する `SettingsLayout` はそれぞれ固定位置に空の `<router-outlet></router-outlet>` を一つ置きます。`component` のない親は外枠を作りません。`/settings` から `/settings/security` へ移るときは設定メニューを残して本文だけを切り替えます。名前付きの表示先は保留です。
 - リンクとプログラムからの遷移は合成後のパターンで検査します。例えば `SlugParams` が `slug: string` を持つ場合、`this.router.navigate("/articles/:slug", { slug: "intro" })` は `/articles/intro` に移動します。機能ごとにファイルを分けても呼び出しは同じです。
 - Guard はルートに登録します。`canMatch` は候補の選択、`canActivate` は入場、`canActivateChild` は子への入場、`canDeactivate` は離脱を判定します。`canMatch` が false なら次の候補を探します。遷移を取り消した場合は表示中の画面と確定済みの URL を維持します。
+
+### 画面でパラメーターを受け取る
+
+引数の有無にかかわらず、画面のコンストラクターでは `private route: ActivatedRoute` と指定します。`ActivatedRoute` は `@naxus/router/activated-route` から、パス引数の構造体は宣言元から直接 import します。引数の型は登録したページの `params` で決まります。
+
+```typescript
+// ArticleComponent（上記の /articles/:slug）
+constructor(private route: ActivatedRoute) {}
+onInit(): void {
+    this.slug = this.route.params.slug;
+    this.tag = this.route.query("tag");
+}
+
+// HomeComponent（/）
+constructor(private route: ActivatedRoute) {}
+onInit(): void {
+    this.tag = this.route.query("tag");
+}
+```
+
+引数のないページでの `params`、構造体にないフィールド、型引数付きの `ActivatedRoute` はコンパイルエラーです。複数のページや通常の子タグからも生成する画面には注入できません。`query(name)` は先頭の値を文字列で返し、指定がなければ空文字を返します。
 
 ### 同一パスの候補と canMatch
 

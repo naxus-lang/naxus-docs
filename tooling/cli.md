@@ -6,9 +6,7 @@
 
 ## M32 の開発とビルド
 
-**移行後の設計です。** 現行 SDK では[開発サーバー](#ブラウザ開発サーバー)と[ブラウザデバッガー](#ブラウザデバッガー)を別々のコマンドで起動します。以下の統一と通常ビルドでのソースマップの自動生成は未実装です。
-
-Web・API・Desktop・CLI の開発開始コマンドを `naxus debug` に統一します。`main.nx` の宣言に従ってアプリを起動します。Web では、従来の `naxus dev` が担う開発サーバー、変更監視、増分ビルド、[HMR](../GLOSSARY.md#hmrhot-module-replacement) を `debug` から利用できます。`dev` を独立した公開コマンドとして残しません。
+開発 SDK では、`naxus debug` が `main.nx` の宣言に従ってアプリを起動します。画面を登録した Web アプリでは、[開発サーバー](#ブラウザ開発サーバー)が変更を監視し、増分ビルドと [HMR](../GLOSSARY.md#hmrhot-module-replacement) を行います。画面がないときは Native 実行ファイルを起動します。
 
 | 操作 | 用途 | ブラウザ用 JS を生成する場合のソースマップ |
 |---|---|---|
@@ -20,9 +18,9 @@ Web・API・Desktop・CLI の開発開始コマンドを `naxus debug` に統一
 
 ソースマップには元のソースやファイル名が含まれることがあります。Debug の出力は開発用です。Release の配布物には別ファイルのマップ、JS に埋め込んだマップ、開発用マップへの参照を残しません。直前の Debug ビルドで生成したマップも配布対象から除きます。
 
-統一後の `naxus dev` は未対応のコマンドとしてエラーにします。`debug` への自動転送や[移行専用の案内](../adr/compiler/0087-browser-rendering.md#m32-の旧記法と診断)は行いません。
+`naxus dev` は未対応のコマンドとしてエラーにします。`debug` への自動転送や[移行専用の案内](../adr/compiler/0087-browser-rendering.md#m32-の旧記法と診断)は行いません。
 
-現行の `naxus debug` は専用の Chrome と標準入出力を使います。統一後の専用ブラウザの起動方法と既存のツールとの接続手順は未決定です。
+専用の Chrome を使う[ブラウザデバッガー](#ブラウザデバッガー)には、`--headless` や `--stdio` を指定して接続できます。
 
 ## M32 の開発ツールの表示言語
 
@@ -181,21 +179,21 @@ JS アプリで `naxus check --ssr-source` を実行すると、[RenderMode.Serv
 
 ## ブラウザ開発サーバー
 
-M26.1.5 の Naxus 製開発 SDK で、`target = "js"` を指定したアプリのディレクトリに `naxus.toml` と `index.html` を置きます。[ブラウザ API の例](../packages/browser.md)と同じく、HTML は `<script type="module" src="./out/debug/main.mjs"></script>` でアプリを読み込みます。
+[`@WebApplication` で画面を登録](../packages/browser.md#m32-の-web-画面の配置)したアプリのディレクトリに `naxus.toml` と `index.html` を置きます。開発サーバーが、配信用の HTML に `/out/debug/main.mjs` の読み込みを加えます。ソースの HTML は書き換えません。
 
 ```sh
-naxus dev
+naxus debug
 ```
 
-- [ルーティング](../packages/router.md)を使うアプリは、深い URL からも読めるよう `<script type="module" src="/out/debug/main.mjs"></script>` を使います。登録済みパスは 200、未知の画面へのナビゲーションは 404 で同じ入口 HTML を返します。パス照合からクエリを除きます。`/out`、`/__naxus`、ピリオドを含む資産パスに画面の代替応答は適用しません。不明な資産は通常の 404 です。
-- 表示された URL をブラウザで開きます。既定は `http://127.0.0.1:4200/` です。`naxus dev --port 0` で空きポートを選べます。終了は Ctrl+C です。Node.js は不要です。
+- [ルーティング](../packages/router.md)を使う場合、登録済みパスは 200、未知の画面へのナビゲーションは 404 で同じ入口 HTML を返します。パス照合からクエリを除きます。`/out`、`/__naxus`、ピリオドを含む資産パスに画面の代替応答は適用しません。不明な資産は通常の 404 です。
+- 表示された URL をブラウザで開きます。既定は `http://127.0.0.1:4200/` です。`naxus debug --port 0` で空きポートを選べます。終了は Ctrl+C です。Node.js は不要です。
 - 入口、読み込んだソース、関係するマニフェスト、アプリのロック、HTML を監視します。変更時は Debug ビルドを実行します。M26.3.1 から、対応する固定文言の変更は自動で差し替えます。
 - エラーは起動した端末に表示されます。配信中の正常版を保持し、初回に失敗したときは待機画面を表示します。修正して保存すると再試行します。
 - JS 応答の `SourceMap` ヘッダーが開発用マップを指します。マップには対応するソースの内容が含まれます。ローカル開発専用です。配信対象は HTML、Debug の `main.mjs`、マップ、開発用スクリプト、更新番号と文言の差分に限定しています。任意の静的ファイルは配信しません。
 
 ### 固定文言の差し替え
 
-`naxus dev` は [HMR](../GLOSSARY.md#hmrhot-module-replacement) を標準で使用します。専用のオプションや State 登録は不要です。上記のいずれかの module タグをそのまま一つ置きます。
+`naxus debug` は [HMR](../GLOSSARY.md#hmrhot-module-replacement) を標準で使用します。専用のオプションや State 登録は不要です。
 
 | 保存した変更 | 動作 |
 |---|---|
@@ -222,7 +220,7 @@ naxus debug --stdio
 
 ### ブラウザ操作と通信
 
-M26.3.4 の開発 SDK で、`target = "js"` のアプリの `naxus.toml` と `index.html` があるディレクトリから起動します。画面を表示するときは `naxus debug`、表示しないときは `naxus debug --headless` を使います。どちらも標準入出力で操作し、コンポーネントと状態の観測を開始します。通常の `naxus dev` は標準 HMR、デバッガーでは全再読み込みです。
+画面を登録したアプリのディレクトリで `naxus debug --headless` を実行すると、専用の Chrome を画面に表示せずに起動します。標準入出力で操作し、コンポーネントと状態を観測できます。デバッガーは全再読み込みを使います。
 
 `--stdio` を先頭に指定した従来の起動方法も使えます。この場合は従来どおり `--components`、`--trace-state` で観測範囲を選択し、以下の操作、通信制限と履歴は有効になりません。
 
@@ -376,7 +374,7 @@ naxus debug --stdio --components
 
 両コマンドで `generation`、`epoch`、`pauseId` を任意に指定できます。再読み込みは同一ビルドでも `epoch` を更新し、一覧と履歴を初期化します。旧ページの破棄を推測で補いません。古い指定は `stale-generation`、`stale-epoch`、`stale-pause` です。正常版が維持されるビルド失敗では番号を保ちます。接続後の準備中は `not-ready`、観測を有効にしていない場合は `components-disabled` です。切断後の再起動は別セッションです。
 
-通常の `naxus dev` のタブには接続しません。専用サーバーは固定文言を変更した場合も全再読み込みします。入力欄の値、State、行のキー、ソースの絶対パスは両コマンドの応答に含めません。[実装と測定](../adr/compiler/0087-browser-rendering.md#m2632-の実装範囲)
+通常の開発サーバーのタブには接続しません。専用サーバーは固定文言を変更した場合も全再読み込みします。入力欄の値、State、行のキー、ソースの絶対パスは両コマンドの応答に含めません。[実装と測定](../adr/compiler/0087-browser-rendering.md#m2632-の実装範囲)
 
 ### 状態と描画
 
@@ -436,7 +434,7 @@ naxus debug --stdio --trace-state
 
 履歴の `limit` は走査する件数で、既定100、最大1,000です。絞り込みで結果が空でも `next` を次の `after` に使い、`latest` まで進めます。`oldest` より前に失われた件数が `lost` です。各履歴と `componentHistory` は独立しています。`complete:false` なら通知欠落、形式・宣言の不整合、観測上限などを検出しています。ページを再読み込みして観測し直してください。
 
-3コマンドとも任意の `generation`、`epoch`、`pauseId` と、既存の世代・停止エラーを共有します。通常の `dev` は標準 HMR、専用の `debug` は全再読み込みです。ビルド失敗時は正常版と履歴を維持し、手動再読み込みを含む新しいページで実体番号と履歴を初期化します。切断後の再起動は新規セッションです。`--components` 単独や観測オフでは `trace-disabled` です。履歴引数のエラーは `invalid-cursor`、`invalid-limit`、`invalid-filter`、`unknown-action`、`expired-action` です。
+3コマンドとも任意の `generation`、`epoch`、`pauseId` と、既存の世代・停止エラーを共有します。開発サーバーは標準 HMR、専用デバッガーは全再読み込みです。ビルド失敗時は正常版と履歴を維持し、手動再読み込みを含む新しいページで実体番号と履歴を初期化します。切断後の再起動は新規セッションです。`--components` 単独や観測オフでは `trace-disabled` です。履歴引数のエラーは `invalid-cursor`、`invalid-limit`、`invalid-filter`、`unknown-action`、`expired-action` です。
 
 ### 復元できる名前とスコープ
 
