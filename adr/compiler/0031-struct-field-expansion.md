@@ -30,6 +30,12 @@ struct Wrapped<Row> {
 
 列を選んだ結果は、選択順のフィールドからなる匿名 struct の `List`。名前付き struct の `List` 注釈とはフィールド名・順序・型を照合する。テーブルの変数名を型名として解決したり、専用の行型を登録したりしない。
 
+## Native の通常メソッドへの引き渡し
+
+`mapFields` から得た定数とその列を、型引数が確定した通常メソッドの引数としても渡せる。[式の子スコープ](0029-lexical-child-di-boundaries.md) の例では、`from` の引数は `PgTable<string, UserRow>`、`select` の引数は `Column<string, int>` と `Column<string, string>`。定数を値に展開するときに宣言の一致と行の名前・順序・型を検査する。列は引数ごとに宣言と値の型を検査する。
+
+この例では名前の型を明示的に `string` に広げるため、個別の列が同じテーブルから来たことまでは保証しない。戻り値の型は通常のメソッド宣言から決まる。任意の列集合から戻り値を推論する仕組みはこの例に含めない。
+
 ## 初版の範囲
 
 [0030](0030-class-struct-object-namespace.md) の `namespace` は、引数なしの記述子生成と、名前リテラル・フィールド集合を受け取る `return new` と `mapFields` に限定する。`object` は一つの式で完結するクエリビルダーのみ（実行時の `object` は [0033](0033-runtime-object.md)）。任意の関数のコンパイル時実行や汎用の所有権管理は含まない。
