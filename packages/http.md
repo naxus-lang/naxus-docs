@@ -122,7 +122,7 @@ return Http.ok(q.first("term"));
 
 | integerStatus の結果 | 意味 |
 |---|---|
-| integer | 符号付き64ビットで正確に表せる整数 |
+| integer | `int`（開発版では符号付き32ビット）で正確に表せる整数 |
 | invalid | 数値として不正な表記 |
 | subunit、fraction、negativeFraction | 0より大きく1未満の小数、1以上の非整数、負の非整数 |
 | overflow、underflow | 整数の上限超過、下限未満 |

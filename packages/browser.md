@@ -151,7 +151,8 @@ class App {
 | `inputValue(id: string): string` | input 要素の現在の値を取得します。 |
 | `setValue(id: string, value: string): void` | input 要素の値を変更します。変更に伴う input イベントは発行しません。 |
 | `setText(id: string, value: string): void` | textContent を更新します。入力に含まれる HTML は文字列として表示されます。 |
-| `setInt(id: string, value: int): void` | 整数を十進表記で表示します。JS の Number への変換による丸めを避けます。 |
+| `setInt(id: string, value: int): void` | 符号付き 32 ビットの整数を十進表記で表示します。 |
+| `setI64(id: string, value: i64): void` | 符号付き 64 ビットの整数を BigInt で受け取り、丸めずに十進表記で表示します。 |
 | `onInput(id: string, handler: JsHandler): void` | input 要素の input イベントを購読します。 |
 | `onClick(id: string, handler: JsHandler): void` | HTML 要素の click イベントを購読します。 |
 
@@ -191,7 +192,7 @@ class Reader {
 - 引数なしの `done(): void` の実行中だけ結果を参照できます。`status(ticket)` は HTTP コードです。通信失敗と15秒のタイムアウトでは 0 です。`count(ticket)` は成功時のオブジェクト数です。単一オブジェクトは1行、配列は要素数、非成功や不正な形式は -1 です。
 - `body(ticket)` は応答本文の文字列、`contentType(ticket)` は Content-Type からパラメーターを除いて小文字にしたメディア型です。非成功の HTTP 応答でも読み取れます。未受信、通信失敗、完了処理の終了後は空文字列です。
 - `kind(ticket, row, key)` で0始まりの行の項目を検査します。`"string"` は `text(ticket, row, key)`、安全な整数を示す `"int"` は `integer(ticket, row, key)` で読みます。型の違う項目を読むと例外になります。型付き構造体への自動変換は行いません。
-- 開発 SDK では、単一オブジェクトと配列のどちらも、[元の十進表現から判定](../adr/compiler/0023-json-collections-and-db-updates.md#開発-sdk-の-json-整数判定)します。`1`、`1.0`、`1e2` は整数です。`1.25`、`1.00000000000000001`、`1e-400` は `"number"` で、`integer` は型不一致になります。現行の行 API の整数範囲は −9007199254740991 ～ 9007199254740991 です。`Json.decodeStrict` の `int` はこの範囲を超えても符号付き64ビットに収まれば受け取れます。
+- 開発 SDK では、単一オブジェクトと配列のどちらも、[元の十進表現から判定](../adr/compiler/0023-json-collections-and-db-updates.md#開発-sdk-の-json-整数判定)します。`1`、`1.0`、`1e2` は整数です。`1.25`、`1.00000000000000001`、`1e-400` は `"number"` で、`integer` は型不一致になります。開発版の行 API と `Json.decodeStrict` の `int` は −2147483648 ～ 2147483647 を受け取れます。大きな整数は `Json.decodeStrict` で `i64` のフィールドに読み取ります。
 - 行 API で整数を読むには、`JSON.parse` の reviver に数値の原文（`context.source`）を渡すブラウザが必要です。原文を取得できない場合、`kind` は数値に `"number"` を返し、`integer` は型不一致になります。
 - `quote(value)` は JSON の文字列リテラル、`decimal(value)` は整数の十進文字列を返します。
 - `segment(value): string` は URL のパス要素を1つ符号化します。空文字、単独の `.` と `..`、単独サロゲートなど符号化できない入力には空文字を返します。**連結前に戻り値を確認し、空文字なら URL を組み立てず、送信を中止してください。** `%2E` と `%2E%2E` も URL の解決時にそれぞれ現在の階層と親の階層を指すため、置き換えには使えません。`a.b` と `...` はそのまま使えます。`A/B` は `A%2FB` となり、`/articles/` に続けると解決後も `/articles/A%2FB` です。
@@ -214,7 +215,7 @@ this.ticket = this.http.write("POST", "/api/articles", body, this.loaded);
 
 `HttpClient.randomUuid()` はブラウザの crypto.randomUUID が使えるときに UUID を返します。使えない場合は空文字です。
 
-`@naxus/browser/session-storage` の SessionStorage は同じタブの sessionStorage に文字列を保存します。write(key, value, lifetimeMs) はミリ秒単位の正の有効期間を受け取り、期限を表現できない場合や書き込み失敗時に false を返します。read(key) は期限を延ばさず、期限切れの記録を読み取り時に削除します。未登録・期限切れ・読み取り失敗は空文字です。remove(key) で明示的に削除できます。認証情報は格納しないでください。
+`@naxus/browser/session-storage` の SessionStorage は同じタブの sessionStorage に文字列を保存します。`write(key, value, lifetimeMs)` はミリ秒単位の正の有効期間を `i64` で受け取り、期限を表現できない場合や書き込み失敗時に false を返します。read(key) は期限を延ばさず、期限切れの記録を読み取り時に削除します。未登録・期限切れ・読み取り失敗は空文字です。remove(key) で明示的に削除できます。認証情報は格納しないでください。
 
 外枠のない JSON オブジェクトは、必須の string フィールドだけを持つ構造体から送信できます。例えば Registration は username だけを持ちます。
 
@@ -236,7 +237,7 @@ value は文字列そのもの、null は JSON の null、omit は項目の省�
 
 ### 入れ子と整数を持つ応答
 
-HTTP ステータスとメディア型を確認し、`Json.decodeStrict<T>(this.http.body(this.ticket))` を呼びます。直後の `Json.peekDecodeError()` が空文字なら、子構造体や配列を含めて成功しています。JSON の整数は元の表記を使って検査し、符号付き64ビットの範囲で正確に保持します。既存の行 API は JS の数値変換後の値を扱うため、元の表記を検査できません。
+HTTP ステータスとメディア型を確認し、`Json.decodeStrict<T>(this.http.body(this.ticket))` を呼びます。直後の `Json.peekDecodeError()` が空文字なら、子構造体や配列を含めて成功しています。開発版では JSON の整数を元の表記から読み、`int` と `i32` は符号付き 32 ビット、`i64` は符号付き 64 ビットの範囲で検査します。行 API でも数値の原文を使います。
 
 成功用とエラー用の構造体をステータスで選び、形式不明でもステータスを保持します。失敗・取消で前の表示を残す場合は、各要素とアプリケーション固有の制約を確認した後でまとめて表示状態を更新します。型の範囲は[JSON と構造体](../adr/compiler/0023-json-collections-and-db-updates.md)、サーバー側の復号は[HTTP サーバー](http.md)を参照してください。
 

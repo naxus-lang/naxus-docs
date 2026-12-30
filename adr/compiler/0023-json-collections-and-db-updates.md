@@ -60,7 +60,7 @@ JS の `Json.decodeStrict<T>(raw)` はインポートした非再帰の具象 st
 - 対応する型は string、boolean、int、文字列リスト、子構造体、子構造体のリストです。オブジェクトのキー順は自由です。未知キー、復号後に重複するキー、欠落、型違い、単独サロゲートを拒否します。
 - `name?: string` はキーが必須で、値に null を許可します。`name.isNull` で判定し、`name.text` で文字列を読みます。null のとき text は空文字です。旧経路の省略・空文字の正規化は維持します。
 - エラーの補足情報用の `params?: JsonParams` は省略を許可し、明示的な null を拒否します。`params.present` と `params.entries` で検査します。各要素は key、kind（string または number）、value を持ちます。数値の value は元の数値トークンです。文字列の value は復号した内容です。汎用 Map や Native の出力型には使えません。
-- JSON の int は JS の厳密な読み取りと Native HTTP の構造体デコードで、仮数と指数から符号付き64ビットに正確に変換します。1.0 や 1e2 を受理し、文字列、非整数、範囲超過を拒否します。JS は BigInt で保持します。JS の行 API と整数判定を共有します。行 API には安全な整数の範囲も適用します。
+- JS の厳密な読み取りと Native HTTP の構造体デコードでは、仮数と指数から宣言型の整数に正確に変換します。1.0 や 1e2 を受理し、文字列、非整数、範囲超過を拒否します。開発版の JS は `int` と `i32` を Number、`i64` を BigInt で保持します。
 - Native HTTP の単一構造体の `Json.encode` は子構造体とそのリストを再帰的に出力し、nullable な文字列の null と空文字を区別します。JS と Native の[複製・解放の範囲](0042-ownership-plan.md)を限定しています。HTTP の要求については次節の型に限り JS の送信と Native の受信に対応します。通常の Native run() での単一構造体のデコードは対象外です。
 
 compiler ディレクトリで `python3 -B scripts/bootstrap/test-strict-record.py "$SDK"` と `python3 -B scripts/bootstrap/test-json-record.py "$SDK"` を実行します。
@@ -88,8 +88,8 @@ class App {
 
 | 宣言型 | 呼び出し | 受理する範囲 |
 |---|---|---|
-| 現行の `int` と明示的な `i64` | `readI64(text, start, end)` | −2⁶³ ～ 2⁶³−1 |
-| `i32` と[既定幅の移行](0048-fixed-width-numbers.md)後の `int` | `readI32(text, start, end)` | −2³¹ ～ 2³¹−1 |
+| `i64`（移行前の `int` と同じ範囲） | `readI64(text, start, end)` | −2⁶³ ～ 2⁶³−1 |
+| 開発版の `int` と `i32` | `readI32(text, start, end)` | −2³¹ ～ 2³¹−1 |
 
 どちらも `JsonIntegerResult` を値で返します。成功時は `ok` が真、`value` が正確な `i64`、`error` が空文字列です。32 ビットの値は `readI32` の成功後に `i32(result.value)` で取り出せます。失敗時は `ok` が偽、`value` が 0 です。正常な 0 や −0 と区別するため、必ず `ok` を確認します。結果は原文を参照せず、呼び出し元で原文を解放した後や次の呼び出し後も保持できます。
 
@@ -103,13 +103,13 @@ class App {
 
 [HTTP 行](https://github.com/naxus-lang/naxus-docs/issues/35)では成功応答の最初の行参照まで本文を保持し、ブラウザーの `JSON.parse` の reviver で `context.source` から数値の原文を受け取ります。原文を取得できない実行環境では整数として受理しません。重複キーは従来どおり最後の値を読み取ります。
 
-数値を初めて参照したとき、`HttpFields` が原文のスカラー区間を `readI64` に渡し、成功後に絶対値が 2⁵³−1 以下かを検査します。完了処理中だけ行・項目ごとの成否と値を `kind` と `integer` で共有します。
+数値を初めて参照したとき、`HttpFields` が原文のスカラー区間を `readSigned` に渡し、`int` の範囲で検査します。受理する整数はすべて JS の安全な整数範囲に収まります。完了処理中だけ行・項目ごとの成否と値を `kind` と `integer` で共有します。
 
 同一応答の読み取り専用の行は、オブジェクト全体の原文が一致する場合に限り解析結果と整数判定を再利用できます。たとえば `{"version":7}` と `{"version":7.00000000000000001}` は共有しません。原文の異なる行を丸めた値でまとめることはできません。行の境界候補が文字列や子配列の中にあった場合など、個別のオブジェクトとして検証できなければ元の本文全体を解析します。再利用する行の種類数には上限を設け、取り消しまたは完了処理の終了時に参照を解放します。
 
-JS の `Json.decodeStrict` は宣言された `int` の項目に同じ `readI64` を使います。型付き読み取りの項目パスや重複キーの拒否と、行 API の追加範囲は各呼び出し側で扱います。整数判定は両者を併用しても1回だけ生成します。
+JS の `Json.decodeStrict` は同じ `readSigned` に宣言型の幅を渡します。型付き読み取りの項目パスや重複キーの拒否は各呼び出し側で扱います。整数判定は両者を併用しても1回だけ生成します。
 
-`test-strict-record.py` は[共通入力と期待値](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/fixtures/json-integer/cases.tsv)を引用符も含めて文字列のまま読みます。`int_now`、`int_after_i32`、`i64` を Native と JS の Debug・Release で別々に照合します。[行 API の試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-http-integer.py)は同じ入力に `http_safe` を追加条件として使います。対象型の検査に成功し、かつ `http_safe` が `yes` の場合だけ整数として扱います。
+`test-strict-record.py` は[共通入力と期待値](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/fixtures/json-integer/cases.tsv)を引用符も含めて文字列のまま読みます。`int_now` は移行前の比較用です。開発版の `int` と `i32` は `int_after_i32`、`i64` は `i64` 列に対し、Native と JS の Debug・Release で照合します。[行 API の試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-http-integer.py)は同じ入力に `http_safe` を追加条件として使います。対象型の検査に成功し、かつ `http_safe` が `yes` の場合だけ整数として扱います。
 
 ### Native の構造体リストと整数フィールド
 
