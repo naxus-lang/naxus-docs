@@ -84,6 +84,15 @@ macOS arm64 の 9c40341 と a04fad1 で、空のアプリに文字列操作を�
 
 Native では `first(a: string, b: string): int { return a.indexOf(b); }` のように、呼び出し中に引数を読むだけなら、引数を複製せずに借用できます。`contains`、`startsWith`、`endsWith`、`byteLength` も同じ判定を使います。結果が `int` または `boolean` で、メソッドの終わりまでに引数の上書き、アドレスの持ち出し、別メソッドの呼び出しなどがないことを確認します。検索した後で `a = b;` と書き換える場合は `a` に従来の複製と破棄を残します。
 
+`if (a == b)` と `if (a != b)` では、比較の数値結果を条件式が真偽値に変換します。[借用の判定](https://github.com/naxus-lang/naxus/blob/main/compiler/src/codegen/llvm/body-eligibility.nx)ではこの変換元も調べます。たとえば次の `same` は左右の引数を借用できます。`if (a != b) { a = b; }` を先に実行する場合は、呼び出し元の値を保つため複製と破棄が必要です。
+
+```naxus
+same(a: string, b: string): boolean {
+  if (a == b) { return true; }
+  return false;
+}
+```
+
 LP64 の `TextBuffer` は先頭アドレスとバイト長を 1 ワードずつ持ちます。アドレスは標準ライブラリの非公開 ABI に限って `u64` で受け渡します。保持の試験では、文字列本体と連続する領域を 1 回で確保し、見出しの大きさ、項目位置、整列は Naxus の配置照会で求めます。外部から借りる文字列は末尾のゼロも領域の連続性も仮定せず、指定されたバイト数だけ複製します。移動時は既に所有するアドレスを受け取り、元のスロットにゼロを書きます。移動に再確保やバイトの複製は要りません。
 
 この方法で公開構造体にポインタを入れる言語機能を追加する必要はありません。現在のコンパイラでは構造体の `large: Array<u64, 32>` は `unsupported field type` になります。試験版は `sizeOf<u64>()` と要素数から各表の占有バイト数を計算し、同じ領域内に配置します。
