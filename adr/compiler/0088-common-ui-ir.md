@@ -537,6 +537,8 @@ python3 -B scripts/bootstrap/test-desktop-instances.py "$NAXUS_SDK"
 
 [操作試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-desktop-instances.py)は SDK の検査表を照合し、複製に試験用の通信宣言を 1 ファイルだけ追加して再照合します。コンパイラ・ランタイム・ライブラリは変更せず、この同じ複製で Web CSR、Desktop、対向の Naxus サーバーをビルドします。Web はブラウザーの既存クライアントを使います。Desktop は応答の購読先と要求番号を実体に登録します。試験用の接続先は明示したポートの `127.0.0.1` だけです。通信宣言は通常の SDK に含めず、通信を使わない実行ファイルには OS の通信アダプターをリンクしません。Desktop の公開 HTTP API は未決定です。
 
+Desktop の生成器は、試験用パッケージ `@naxus/desktop/http-client` に解決した宣言から対象メソッドを選びます。アプリが独自に定義した同名の `HttpClient` は通常の Native メソッドとして処理します。[構造試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-desktop-structure.py)では、宣言やシンボルの照合を外すと失敗することを確認します。
+
 [共通の操作列と期待値](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/fixtures/component-instances/steps.json)を変えず、Chrome はヘッドレスで、macOS は同じ生成 LLVM と SDK の AppKit アダプターを非表示の窓に接続して検査します。CLI の生成物についてはビルドの成功を確認します。非表示試験は前面での物理キー入力や日本語変換の確認を含みません。
 
 - 通信の対照例では生存中の要求を 1 回だけ処理します。本文の読み込み後に配送を保留し、実体の再生成または明示取消を挟みます。旧応答を先に解放した場合も、新応答を先に解放した場合も、旧処理と別の実体への誤配送は各 0 回、新処理は 1 回です。完了時に同じ要求を再度配送しても表示や通知は変わりません。
