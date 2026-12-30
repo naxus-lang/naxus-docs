@@ -286,8 +286,8 @@ SDK の作成時に、公開入口 `main.nx` を持つ公式パッケージの�
 開発 SDK では `check` と `build` がそれぞれの要求内で確定した `ResolvedDependency` と `ResolvedEdge` を使います。未使用の通常依存も照合し、不一致があれば生成前に止めます。Web で利用できるかどうかは公開経路と利用条件で検査します。Web を許可した定義だけでは JS を生成できません。ソースを含まない Native 専用パッケージからの import は `NX2613` になります。
 
 - [到達性の判定](optimization.md#javascript-の未使用コード除去)後、`JsSelection` は実際に使う宣言が解決済みの依存に属することを照合します。同じ宣言を別名や再公開経由で呼び出す場合も、本体は一度だけ生成します。
-- `JsInputs` は SDK のブラウザ向け実装を読み、`runtime/js/links.txt` の各行に並ぶ要求元と依存先をたどります。例えば `nxHttpWrite` は `nxHttpRequest` を必要とします。どちらも使わない場合は両方を省きます。選んだ実装が欠けていると `NX2603` を報告し、前回の出力を保持します。`JsEmitter` は検査済みの `JsPlan` から出力し、SDK を再読込しません。
-- `python3 -B scripts/bootstrap/test-js-plan.py "$NAXUS_SDK"` で両構成を確認します。常駐コンパイラで構文を再利用する場合も、要求ごとに選択し直します。対象や依存を変えた後の JS、実行結果、エラーと復旧をクリーンビルドと比較します。
+- `JsInputs` は SDK のブラウザ向け実装を読み、`runtime/js/links.txt` の各行に並ぶ要求元と依存先をたどります。例えば HTTP の文字列と数値の読み取りは `nxHttpRow` を共用します。書き込みと読み込みから同じ転送処理に到達する関係はパッケージのメソッド呼び出しで表します。HTTP を使わない場合はこれらの実装を省きます。選んだ実装が欠けていると `NX2603` を報告し、前回の出力を保持します。`JsEmitter` は検査済みの `JsPlan` から出力し、SDK を再読込しません。
+- 本体直下で `python3 -B compiler/scripts/bootstrap/build-comparison.py "$NAXUS_SDK" "$PROBES"` を実行し、`python3 -B compiler/scripts/bootstrap/test-js-plan.py "$PROBES"` で比較用の入口から両構成を確認します。常駐コンパイラで構文を再利用する場合も、要求ごとに選択し直します。対象や依存を変えた後の JS、実行結果、エラーと復旧をクリーンビルドと比較します。
 
 ### 実行ファイルの再利用
 
