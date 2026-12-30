@@ -429,3 +429,24 @@ class AppRoutes {}
 3. 本人の下書きなど、表示に認証が必要な画面は親または個別ルートで Client を指定します。要求ごとの SSR でもサーバーが取得できるのは公開 GET に限ります。認可は API が行います。
 
 同じコンポーネント内で初期描画用の取得とブラウザ再開後の取得をどう区別するかは[実装前の検討事項](../adr/compiler/0087-browser-rendering.md#m32-の初期描画と再開)です。
+
+#### Native で初期データを取得する
+
+開発 SDK の `@naxus/public-get` から `PublicApi`、`PublicPath`、`PublicGet` を読み込みます。起動時に `PublicApi` へ宛先、許可するパス、除外するパスをまとめて一度だけ登録します。登録に失敗した場合は待受を開始しません。DTO や画面の登録から公開範囲を推定しません。
+
+```naxus
+let api = new PublicApi {};
+let paths = new List<PublicPath> {};
+paths.add(new PublicPath { pattern: "/api/articles", queryKeys: "tag limit offset" });
+paths.add(new PublicPath { pattern: "/api/articles/:slug", queryKeys: "" });
+let reserved = new List<string> {};
+reserved.add("/api/articles/feed");
+if (api.loopback(port, paths, reserved) == false) { return 1.0; }
+```
+
+- ローカルの `loopback` は HTTP で `127.0.0.1` の指定ポートにだけ接続します。配備用には `api.https(host, port, paths, reserved)` を使います。ホスト名とポートは起動設定から渡し、HTTPS が失敗しても平文には切り替えません。
+- パスの `:slug` は空でない1区間です。許可と除外は合計128件、登録表は32 KiB までです。除外する固定パスが優先されます。許可に一致しない場合と複数の許可に一致した場合は拒否します。`queryKeys` は空白区切りの任意のキーで、空ならクエリを許しません。重複キー、空の値、未登録のキーも拒否します。
+- 通常メソッド内で `let reads = new PublicGet {};` を作り、`let reply = reads.get("/api/articles?tag=example&limit=1");` のように渡します。対象は先頭が `/` の相対パスとクエリで、合計4096バイトまでです。パスの引数には英数字、`-_.!~*'()`、大文字の16進数でパーセント符号化した空白と UTF-8 の非 ASCII 文字を使えます。ドット区間や英数字の別表記は拒否します。
+- ブラウザから受け取った Host、Cookie、Authorization を渡す引数はありません。通常の API 転送とは別に、5秒、本文4 MiB を上限に GET を1回だけ送ります。リダイレクトを追いません。許可外では送信せず、`reply.status` は 0、`reply.error` は `"denied"` です。成功には状態 200 と JSON のオブジェクトまたは配列が必要です。空のエラーを確認し、`reply.body` の型と公開できる内容を検査してから描画します。
+
+[Native の利用例](https://github.com/naxus-lang/naxus/tree/main/compiler/scripts/bootstrap/fixtures/public-get)ではコントローラーから取得した値をエスケープして初期 HTML に入れます。ここでの取得だけで、配信済みの全画面が自動的に SSR に切り替わることはありません。
