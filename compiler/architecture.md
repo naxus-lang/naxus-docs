@@ -9,7 +9,7 @@ Naxus 版は `cli/` で引数を検査し、`driver/` が `analysis/`、`codegen
 - `source/` はファイルごとに `syntax/` で一度解析します。コンパイル中はトークンと構文木を連続した領域に保持し、意味解析にはファイル内の ID を保ったコピーを渡します。
 - `semantic/` は意味解析のエラーをファイル ID、Unicode スカラー位置、メッセージで記録します。文の先頭が必要な診断では、パーサーが文の並びに記録した先頭トークンを参照します。CLI で行と列を求めて表示します。プログラム全体に関する診断は位置を省略します。読み込み失敗と構文エラーは従来の経路で報告します。
 - `ir/` の `CheckedValue` は算術と比較に `BinaryOp` を使います。LLVM の命令は生成時に決定します。型名や他の操作はまだ文字列です。
-- `native/` は SDK の解決、LLVM 呼び出し、リンク対象の選択を分担します。動的ロードと clang の起動には `runtime/naxus_bootstrap.c` を使用します。
+- `native/` は SDK の解決、LLVM 呼び出し、リンク対象の選択を分担します。`runtime/naxus_llvm.c` で LLVM の共有ライブラリを動的ロードします。`ClangLinker` が引数列を作り、標準の `Jobs` で clang を起動します。
 
 `mise run check-architecture` は Naxus 版からサンプルへの依存、解析器から CLI・生成器への依存と意味解析からの字句・構文解析器の直接 import を検出します。
 

@@ -41,7 +41,7 @@ M25.11 の照合では、両方の入口を `compiler/` からの相対パスで
 | `ownership` | 同じメソッドの最上位での List のローカル変数間の所有権移動、ローカル List と object の返却、受け手および引数の借用、所有する List の object への移動、再帰、例外時の解放。移動後の参照、非公開フィールドへの外部アクセス、ハンドルの持ち出しを拒否します。 |
 | `di` | 通常のクラスのコンストラクタで、アプリ共有から子スコープへの依存と異なる子スコープ間の依存を検査します。App の補助メソッドと注入先のメソッドは、引数の個数と型が一致するものを選びます。末尾の return 式から int・double・boolean・string の戻り型を推論できます。再帰呼び出しや推論が済んでいないメソッドの呼び出しには戻り型の明示が必要です。`@UseInterceptor` は例外型に応じて `Errors.error` を選びます。網羅的な match で `ChunkRead.Data` と `LineRead.Line` の値を取り出せます。値付きバリアントは enum ごとに一つ、型は `ByteChunk` または string に限定しています。 |
 | `llvm` | ループ前の領域確保、分岐、実行時の境界検査、ネイティブ呼び出し、正常・異常終了時の解放。公式 `Files` のテキスト・バイト列の読み書きとディレクトリ操作を扱います。 |
-| `bootstrap` | `NativeBuild` が処理をまとめ、`SdkResolver` が SDK のパスを解決し、`LlvmBackend` が最適化レベルを検査してオブジェクトを生成します。`SdkInputs` が実行時機能に対応する実装を選び、`ClangLinker` が確定した入力を渡します。`runtime/naxus_bootstrap.c` は指定された共有ライブラリの呼び出しと Apple clang の起動を担当します。 |
+| `bootstrap` | `NativeBuild` が処理をまとめ、`SdkResolver` が SDK のパスを解決し、`LlvmBackend` が最適化レベルを検査してオブジェクトを生成します。`SdkInputs` が実行時機能に対応する実装を選び、`ClangLinker` が確定した入力を渡します。`runtime/naxus_llvm.c` は指定した共有ライブラリの版と LLVM の出力関数を確認します。Apple clang の起動には標準の `Jobs` を使います。 |
 
 リストを持たず文字列を含む構造体はローカルへの保存と List への追加・置換時に[値をコピー](../adr/compiler/0043-collection-value-copy.md)し、確保途中の失敗時とリスト破棄時に[所有する領域を解放](../adr/compiler/0032-lexical-ownership-and-cleanup.md)します。この構造体をメソッドから返す際は、呼び出し元が用意した領域に文字列を複製してから呼び出し先のローカル変数を解放します。任意の借用期間を検証する機能は未実装です。
 
@@ -113,7 +113,7 @@ Naxus 版で次の組み合わせを検証しています。言語機能ごと�
 `mise run check-bootstrap-stages` は macOS arm64 で動きます。[世代間の比較](../adr/compiler/0084-compiler-bootstrap.md#世代間の比較)の手順は [naxus-bootstrap](../.agents/skills/naxus-bootstrap/SKILL.md) にまとめています。
 
 1. [公開版から復元した起点](../development/release.md#開発版の起点と導入検査)（Stage 0）から Release の Stage 1 を作ります。入力は一時ディレクトリに複製し、SDK には公式パッケージ、C ランタイム、`lib/libnaxus_llvm.dylib` を配置します。
-2. macOS の sandbox-exec で元のリポジトリと Stage 0 の読み取り、Rust ツールの起動を拒否し、PATH をシステムのディレクトリに限定します。Stage 1 で Stage 2 を、Stage 2 で Stage 3 を作ります。
+2. macOS の sandbox-exec で元のリポジトリ、移行前のコンパイラ、Stage 0 とそのソースの読み取り、Rust ツールの起動を拒否し、PATH をシステムのディレクトリに限定します。Stage 1 で Stage 2 を、Stage 2 で Stage 3 を作ります。
 3. 開発用の `naxus build <入口> <SDK ルート> <新規ディレクトリ> [--release]` は `main.ll`、`main.o`、`naxus` を生成します。[SDK の LLVM](../adr/compiler/0079-sdk-llvm.md) 20.1.8 を検査し、Debug は O0、Release は O2 を指定します。最終リンクには Apple clang と `-Wl,-reproducible` を使います。失敗時は途中の生成物が残る場合があります。
 4. プロファイルごとに 3 種類のファイルを無加工で比較します。両世代で文字列出力、未定義変数の診断、出力先の再使用拒否、バイナリコピー、Kv の更新・取得・削除、JSON 配列の実行、HTTP アプリのリンクも確認します。表示された一時ディレクトリの `report.json` が入力・生成物のハッシュ、ツール、引数、終了状態、出力を保持します。
 
@@ -192,7 +192,7 @@ class App {
 
 ## Kv と文字列の返却
 
-`Kv.set`、`Kv.get`、`Kv.del` を使う場合に `naxus_kv.c` をリンクします。`get` で受け取った文字列はその場で複製するため、同じキーの更新・削除後も取得時の値を参照できます。`App.run()` が文字列を返す場合は、解放前にその値を出力して終了コード 0 を返します。内部リンク関数に Kv 用の引数を追加したため、自己ビルドには同じ版の `runtime/naxus_bootstrap.c` を使います。
+`Kv.set`、`Kv.get`、`Kv.del` を使う場合に `naxus_kv.c` をリンクします。`get` で受け取った文字列はその場で複製するため、同じキーの更新・削除後も取得時の値を参照できます。`App.run()` が文字列を返す場合は、解放前にその値を出力して終了コード 0 を返します。`SdkInputs` が Kv の要求をリンク計画に反映します。
 
 ## Rust 版との互換性調査
 
@@ -822,6 +822,8 @@ LSP は既定で要求ごとに同じ SDK の専用版を起動します。旧�
 未保存の内容は専用の一時ディレクトリに保存し、対応する元のパスとともに渡します。コンパイラは元のパスで依存を解決し、解析に使うテキストだけを差し替えます。LSP は Unicode スカラー位置を UTF-16 に変換します。標準入出力試験では、同時に編集中の 2 ファイル、補助文字を含む診断と定義位置、ドット入力直後の補完、ホバー、引数ヒント、テストと SDK の import を照合します。テストファイルでは CLI のテスト検出とエディタが同じパーサーを使い、`@Mock()` を付けたコンストラクタ引数と元の位置を保持します。引数付きの `@Mock(12)`、別のデコレーター、`Mock` の import 漏れを未保存の編集で検査します。
 
 ### 開発 SDK の常駐解析
+
+常駐解析は Naxus の `Frame` が NX1 の要求番号と版を符号なし 64 ビットの十進表記のまま照合し、`StandardStreams` が要求と引数を読みます。要求ごとに [通常メソッドの Interceptor](../adr/compiler/0056-method-interceptors.md) でエラーから復帰します。自己ホスト版での戻り型は `string` と `int`、対象は `IoError` と `phase: string`、`offset: int` の順に二つのフィールドを持つ例外です。処理が失敗したら診断と終了コードを返し、その世代のキャッシュを破棄します。
 
 macOS arm64 の開発 SDK では、Stage 3 が同じソースから `bin/naxus-daemon` も生成します。導入時に `lib/naxus-daemon-v1` の SHA-256 と照合します。LSP 起動時の `NAXUS_DAEMON=fresh` はプロセスだけを再利用し、`NAXUS_DAEMON=reuse` は構文と、下記の条件を満たす公開メソッドの推論結果も再利用します。未設定時は単発です。
 

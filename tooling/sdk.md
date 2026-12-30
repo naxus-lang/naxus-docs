@@ -64,21 +64,17 @@ macOS arm64 の開発 SDK で、次の標準 API を `@naxus/io` 以下から利
 
 ### 専用処理の移行範囲
 
-[標準 API への移行](https://github.com/naxus-lang/naxus-docs/issues/52) は機能ごとに進めます。開発 SDK の `lib/migrate` には CLI の Naxus ソースだけを収めます。通常の I/O、プロセス、パス、種別は host アーカイブの個別メンバーです。SHA-256 は使用時だけ別の標準アーカイブを選びます。移行中の `naxus_bootstrap` オブジェクトは、検査済みの呼び出しに専用処理があるときだけリンク計画に加えます。これにより専用処理だけの変更で一般アプリの実行ファイルを作り直さずに済みます。
+[標準 API への移行](https://github.com/naxus-lang/naxus-docs/issues/52) では、共通の OS 操作を標準ライブラリから使い、引数の選択、形式の検査、再試行や公開の手順を各ツールの Naxus で実装します。通常の I/O、プロセス、パス、ファイル種別は host アーカイブの個別メンバーです。SHA-256 などの追加機能は使用時だけ標準アーカイブを選びます。一般アプリのリンク計画に LLVM アダプターを含めません。
 
-CLI のコマンド選択と作業ディレクトリの決定、PM の承認コミットの取得・ビルド・公開は各ツールに残します。[実行引数・子プロセス・環境](../packages/process.md) とファイル操作を共用し、CLI と PM は `Installation.root("NAXUS_SDK")` で SDK の場所を決定します。標準 API の Native 実装は使用要求ごとのアーカイブに分けます。
-
-[残る呼び出しの移行](https://github.com/naxus-lang/naxus-docs/issues/137) では、[Host](https://github.com/naxus-lang/naxus/blob/main/tooling/src/native/host.nx) のほか、直接の `nx_bootstrap_fs` と `nx_bootstrap_info` も確認します。
-
-| 利用元 | 残る操作と撤去の条件 |
+| 利用元 | 各ツールが担当する処理 |
 |---|---|
-| `tooling/src/project` | CLI・PM・コンパイラが読み込む共通処理に旧参照が残ります。種別・ハッシュ・改行、SDK 探索、ツリーと権限の検査を、旧 SDK からの自己ビルド経路を確保して切り替えます。版や配布物の照合は tooling と PM が担当します。 |
-| `compiler/src/driver`、`project`、`source`、`testing`、`template`、`codegen`、`native` | ファイル、時計、子プロセス、バイト列操作を共通化します。`SyntaxImage` の pack・unpack、`MethodOutput` の text、IR と実行ファイルの公開時の照合も対象です。所有者やリンク数の検査、ロック内での公開とハッシュ取得を保ちます。リンク引数の選択はコンパイラの Naxus 側で行い、標準 API で子プロセスを起動します。LLVM への接続だけはコンパイラ固有の FFI に残します。 |
-| `compiler/src/cli/package-syntax` | パッケージ構文のバイト列の初期化、コンパイラの照合、出力の仮置きと公開を移します。生成結果と読み込みの一致を確認します。 |
-| `compiler/src/cli/editor`、`daemon` | SDK 探索、要求受信、応答、再利用件数とメモリ上限を扱います。単発と常駐の応答、編集時の再解析、破棄を照合します。 |
-| `tools/dev`、`tools/debug` | 監視・再構築のハッシュ、時刻、待機、入出力、通信、ブラウザ起動を移します。期限、切断、子プロセスの終了と再接続を確認します。 |
+| CLI、PM、`tooling/src/project` | [実行引数・子プロセス・環境](../packages/process.md) を使って SDK の場所と作業ディレクトリを決定します。PM が承認コミットと配布物を照合します。`lib/migrate` にはマイグレーション CLI の Naxus ソースだけを収めます。 |
+| コンパイラ | `SyntaxImage` が構文キャッシュの符号化を決め、`MethodOutput` がメソッドを並べます。`OutputFiles` がハッシュの保存先と一時ファイル名を決めます。リンク引数は `ClangLinker` が作り、LLVM 接続にだけコンパイラ固有の FFI を使います。 |
+| パッケージ構文 | コンパイラの照合、バッファの初期化、出力の仮置きと公開を担当します。 |
+| 単発・常駐解析 | 同じ SDK で所属と入力を決めます。常駐処理は要求、応答、再利用件数、世代の破棄を管理します。 |
+| 開発サーバー・デバッガー | 監視と再構築、ブラウザーの起動と通信、タイムアウト、切断時の処理を担当します。 |
 
-各呼び出しを移してから旧処理と SDK の入力を外し、専用部品なしで旧 SDK から自己ビルドします。両構成の Stage 2・3 の一致と全ツールの回帰試験が撤去の条件です。
+[自己ビルドの起点](../development/release.md#開発版の起点と導入検査) は移行前の SDK から復元できます。移行用のソースと実行ファイルを新しい SDK に同梱しません。[ツールの検査](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/standard_operations.py) で実装、リンク、配置物を照合します。
 
 ## 手元で配布物を検証する
 
