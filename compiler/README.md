@@ -9,6 +9,7 @@
 - [Store の型解決と状態管理](../packages/store.md)
 - [外部テンプレートの構文と型検査（M26.2.2）](../language/templates.md)
 - [コンパイル時 DI](dependency-injection.md)
+- [Decimal の桁と演算](decimal.md)
 - [診断の生成と表示](diagnostics.md)
 - [共有解析器の機能別索引](features.md)
 - [字句解析](lexer.md)
