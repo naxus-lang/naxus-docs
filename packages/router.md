@@ -99,7 +99,7 @@ class AppRoutes {}
 - リンクと `this.router.navigate("/settings/security")`、`this.router.replace("/settings")` は合成したパスで検査します。引数は既存の `params` と同じ構造体を使います。プログラムからは `new Id { id: 5 }` のように型を明記します。
 - `/settings` と `/settings/security` の間では設定メニュー、入力、親のスコープと購読が残ります。同じコンポーネントを異なる兄弟に登録した場合も、兄弟を移ると実体は交代します。同じ親でパスの引数が変わるとその親から作り直します。
 - 初期描画は Client が既定です。Server を指定すると子に継承し、明示した子で上書きできます。固定構造の試作では `check --ssr-source` の出力に `renderPage2` のようなメソッドができます。番号はクライアント専用画面を含む末端の宣言順で 0 から始まります。初期値は末端、親の順に各テンプレートの初出順で渡します。生成物を更新するときは同じ入力でブラウザ用 JS も作り直します。
-- 名前付きの表示位置と `revalidate` はこの段階では指定できません。画面を登録する Web アプリでは [遅延読み込み](#遅延読み込みと初期描画)を指定できます。入口 HTML の自動配置と Native の配信を組み合わせる移行は [#55](https://github.com/naxus-lang/naxus-docs/issues/55) で扱います。
+- 名前付きの表示位置には未対応です。画面を登録する Web アプリでは [遅延読み込み](#遅延読み込みと初期描画)を指定できます。開発 SDK の `check` と `build` は [描画設定の継承](#描画設定の継承)と `revalidate` の指定を検査し、`build` は各ルートの描画方式と再生成間隔を SDK 内部の経路表に記録します。SSG の HTML 生成や ISR のキャッシュ更新は未実装です。入口 HTML の自動配置と Native の配信を組み合わせる移行は [#55](https://github.com/naxus-lang/naxus-docs/issues/55) で扱います。
 
 ### Guard で遷移を判定する
 

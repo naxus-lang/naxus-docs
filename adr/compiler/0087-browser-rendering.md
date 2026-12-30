@@ -74,7 +74,7 @@ M32.1.1 で決定した設計です。現行 SDK には未実装です。[入口
 
 ### M32 の Web 画面の配置と CSS
 
-M32.1.1 で決定した設計です。開発 SDK では [#122](https://github.com/naxus-lang/naxus-docs/issues/122) で画面を登録し、入口 HTML のタグに外枠を配置できます。専用 CSS は別工程です。[Web の外枠](../../packages/browser.md#m32-の-web-画面の配置)と[ルートの子画面](../../packages/router.md#画面の登録と分割)を次の順で決めます。
+M32.1.1 で決定した設計です。開発 SDK では [#122](https://github.com/naxus-lang/naxus-docs/issues/122) で画面を登録し、入口 HTML のタグに外枠を配置できます。開発 SDK はブラウザでの描画前に[専用 CSS](../../language/templates.md#m32-の-web-コンポーネントの-css)を適用します。初期 HTML に必要な CSS の参照は別工程です。[Web の外枠](../../packages/browser.md#m32-の-web-画面の配置)と[ルートの子画面](../../packages/router.md#画面の登録と分割)を次の順で決めます。
 
 1. コンパイラは `main.nx` の `@WebApplication` の `root` から外枠の型をたどり、その `@Component` の `selector` と一致する要素を入口 HTML で特定します。静的ファイルの配信だけならこの処理は不要です。
 2. 一致する独立した配置ごとに外枠のインスタンスを作ります。ルートを使う場合は、各外枠の `router-outlet` に同じ URL に対応する子画面を表示します。SSR・SSG・ISR も同じ配置を使い、Hydration では配置ごとに初期 HTML を再利用します。
