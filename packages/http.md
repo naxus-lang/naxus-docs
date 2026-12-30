@@ -81,6 +81,47 @@ class Labels {
 - `nx_web_acquire(slot, limit, pending, until)` は同時使用数を制限します。サーバー単位で 0〜3 の各番号を独立に使えます。最初の設定で上限と待機数が決まり、上限に達した後は先着順です。異なる設定、満員、期限切れ、取り消しでは NULL を返します。待機中の通信と資源の生成・解放ではロックを保持しません。許可を得たメソッドが終了すると枠が戻ります。
 - [型を固定した外部資源の保管](../adr/compiler/0067-c-abi.md#型を固定した外部資源の保管)を使うと、枠を戻す前に資源を保管できます。取得関数・解放関数とキーが一致する場合だけ再利用します。一つの枠で同時に取り出せる資源は一つです。全ワーカーの終了後にサーバーが残った資源を解放します。[PostgreSQL の標準パッケージ](postgres.md#要求間で接続を再利用する)は番号 0 を使います。
 
+## 認証先への HTTPS 送信
+
+自己ホスト開発版の Native サーバーで、要求の処理中に `@naxus/http/outbound` を使います。認証先のホスト、ポート、パスは API 側の固定設定から選びます。ブラウザの Host、ヘッダー、復帰先 URL や応答の Location を設定に使わないでください。認証情報を送信できる操作は `SignInHttps.postForm` です。
+
+~~~nx
+import { SignInHttps, FormField } from '@naxus/http/outbound';
+
+class Provider {
+  exchange(code: string): string {
+    let token = new SignInHttps { host: "issuer.example", port: 443, path: "/token" };
+    let form = new List<FormField> {};
+    form.add(new FormField { name: "code", value: code });
+    form.add(new FormField { name: "grant_type", value: "authorization_code" });
+    let reply = token.postForm(form);
+    if (reply.error != "") { return ""; }
+    return reply.body;
+  }
+
+  keys(): string {
+    let keys = new SignInHttps { host: "issuer.example", port: 443, path: "/keys" };
+    let reply = keys.getJson();
+    if (reply.error != "") { return ""; }
+    return reply.body;
+  }
+}
+~~~
+
+この例の返り値は API 内部で型を確認するための JSON です。ログやブラウザには渡しません。トークン交換に必要な全項目、鍵の選択や本人確認は呼び出し側で扱います。1要求ごとに独立した接続を使います。自動再送と転送追跡は行いません。特に POST の切断時は、対向が処理を確定したか分かりません。
+
+| 項目 | 制約 |
+|---|---|
+| 宛先 | DNS 名または IPv4、ポート 1〜65535、単一の `/` で始まる ASCII のパスとクエリ（計 8192 バイトまで）。スキーム、資格情報、フラグメントを渡しません。 |
+| TLS | 既存の非同期接続と OpenSSL を使い、証明書チェーンと接続名を検証します。認証先への平文接続や検証の無効化はできません。 |
+| POST | `application/x-www-form-urlencoded`。UTF-8 のバイトごとに符号化し、空白は `+`、値に含まれる `+` は `%2B` にします。1〜64項目、名前は1〜256バイト、符号化後の本文は16 KiBまでです。 |
+| 応答 | HTTP/1.1、200、`application/json` のオブジェクトまたは配列。ヘッダーは32 KiBまで、本文は256 KiBまでです。単一の Content-Length または拡張・トレーラーのない chunked を受け取ります。圧縮や切断だけによる終端は扱いません。 |
+| 期限と取消 | 名前解決から応答まで合計5秒です。要求側の期限や切断でも中止し、接続とバッファを解放します。開始済みの名前解決は完了後に結果を破棄します。 |
+
+`JsonReply` の成功時は `status == 200`、`error == ""` で、`body` に検査済みの UTF-8 文字列が入ります。失敗時の本文は空です。非200の `status` やメディア型の `type`、入力の `invalid`、上限の `size`、期限の `timeout`、取消の `cancelled`、通信の `io`、形式の `protocol` を区別します。応答コードを採用できない場合は `status == 0` です。
+
+公開データの取得には `PublicJson` の `https(host, port, path)`、ローカル検証には `loopback(port, path)` を使います。後者の宛先は平文の `127.0.0.1` に固定しています。どちらも匿名 GET のみで、本文は4 MiBまでです。`valid(host, port)` は接続せずに書式を確認します。宛先と公開パスの許可は呼び出し側で確認します。
+
 ## 経路の優先順位と未一致
 
 自己ホスト開発版の `Http.serve` と `HttpServer` は、どちらも `@naxus/http` の規則で候補を調べます。
