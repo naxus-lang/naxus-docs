@@ -10,7 +10,7 @@ alpha.2 のワークスペースでは、`entry` の指定または `src/main.nx
 
 ## 開発版のアプリケーションとモジュール（M26.1.1）
 
-自己ビルドした開発版で、次の2ファイルを同じディレクトリに置きます。
+次の例は M26.1.1 当時の JS 単独ビルド用です。現行の開発 SDK では、アプリの `type`、`target`、`entry` を削除します。ブラウザ画面は [Web の入口](../packages/browser.md#m32-の-web-画面の配置)から登録します。[旧設定を移行する手順](#m32-のワークスペースと旧設定の診断)も参照してください。
 
 `naxus.toml`
 
@@ -168,7 +168,11 @@ class UpdatesModule {}
 
 ### M32 のワークスペースと旧設定の診断
 
-開発 SDK ではすでにワークスペースの `[members]` とアプリの `target = "native"`、`target = "js"` を拒否します。アプリでは `target` を削除し、Web 画面の入口には `@WebApplication` を指定します。モジュールのターゲット別設定の移行は未完了です。
+開発 SDK はワークスペースの `[members]` とアプリの `type = "application"`、`target = "native"`、`target = "js"`、`entry` をそれぞれ単独でも拒否します。[移行試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-workspace.py)では `check` と `build` の案内と、設定・ソースが書き換わらないことを確認します。
+
+- アプリの種別は入口の宣言で決めます。CLI では `App.run()`、対話画面のある Web では `@WebApplication` の `root` を使います。
+- `entry` が唯一の標準位置を指していれば、その設定を削除します。ほかのファイルを指している場合や、`main.nx` と `src/main.nx` の両方がある場合は、使用中の入口を確認し、標準位置の一方にまとめて相対 import を確認します。
+- `type = "module"` とモジュールの実行先別の設定は移行中です。下表のうち、旧モジュール設定に対する診断は設計段階です。
 
 M32 への切り替え時から、`naxus.workspace.toml` の `[members]` とモジュールの `naxus.toml` の `[target.native]`、`[target.js]`、`[target.native.links]` はエラーになります。互換期間は設けません。ツールは該当箇所と修正例を示し、ファイルを自動で書き換えません。
 
