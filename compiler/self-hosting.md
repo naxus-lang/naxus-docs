@@ -278,7 +278,8 @@ SDK の作成時に、公開入口 `main.nx` を持つ公式パッケージの�
 
 - モジュールでは公開メソッドを起点にします。外部実装を呼ぶ場合は配布記録に `dependency link`、照合だけが必要な直接の通常依存には `dependency check` を記録します。
 - アプリでは入口とリクエストからの到達性を考慮し、呼び出し先の識別に修飾名のスコープと実装の識別子を使います。実装参照だけを推移的にたどり、同一の実装を一度だけ含めます。SDK の実装とその依存を加えた `NativePlan` を直接ビルドとプロジェクトのビルドで共用します。Desktop では共通 UI IR が選んだイベント、ライフサイクル、セレクターも到達性の起点に含め、通常の入力に Desktop 用アーカイブを加えます。[ADR 0088](../adr/compiler/0088-common-ui-ir.md#通常の-native-処理との接続) に値の受け渡しと検証手順を示します。
-- `python3 -B scripts/bootstrap/test-native-plan.py "$NAXUS_SDK" --require-cache --require-desktop` で、両構成の入力、実装欠落、SDK の選択分と非選択分の変更を比較します。開発用 SDK と既定のツール構成で実行します。Desktop を含まない配布用 SDK では `--require-desktop` を外して欠落時の診断を確認します。`test-native-plan-probe.py` では試験用コンパイラだけで宣言命令の表現を変え、抽出回数と照合専用の呼び出しも検査します。
+- `python3 -B scripts/bootstrap/test-native-plan.py "$NAXUS_SDK" --require-cache --require-desktop` で、両構成の入力、実装欠落、SDK の選択分と非選択分の変更を比較します。開発用 SDK と既定のツール構成で実行します。Desktop を含まない配布用 SDK では `--require-desktop` を外して欠落時の診断を確認します。実行ファイルを再利用できる場合も、未使用の通常依存が壊れていればビルドを拒否します。
+- `test-native-plan-probe.py` では試験用コンパイラだけで宣言命令の表現を変え、Native と JS の抽出回数と照合専用の呼び出しを検査します。SSE、WebSocket と CP932 を使う一つのアプリで SDK の実装と依存情報を差し替え、共通の依存を一度だけたどること、別の実装が必要とするライブラリが残ること、探索先の重複がないことを確認します。
 
 ### JS の実装選択
 
