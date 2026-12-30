@@ -14,6 +14,13 @@ Status: Accepted
 Native のサービスが処理ごとに独立した状態を必要とする場合は、`@naxus/di/factory` の `Factory<T>` をコンストラクタに注入する。実行時の生成は `create()` の呼び出しごとに行う。次の例では `Pg` と `PgSession` が同じ取引スコープに属し、`PgQuery` はコンストラクタで `PgSession` を受け取る。
 
 ```nx
+import { Factory } from '@naxus/di/factory';
+import { Scoped } from '@naxus/di/scoped';
+import { PgTable } from '@naxus/orm/pg-table';
+import { Transaction } from './transaction.nx';
+import { UserRow } from './user-row.nx';
+import { PgQuery } from './pg-query.nx';
+
 @Scoped(Transaction)
 class Pg {
   constructor(private query: Factory<PgQuery>) {}
@@ -34,3 +41,5 @@ let typed: List<UserRow> = this.pg.from(users).select(users.id, users.name).many
 - 直接呼び出した `create()` またはその結果に `this` を返す操作を連ねた式だけを、同期メソッドの単一の `return` で呼び出し元へ渡せる。呼び出し元が子の領域を用意するため、例では `from` の復帰後も `select` と `many` が同じ子を参照する。メソッド名は任意であり、オーバーロードは明示引数で解決する。
 - 初期化式、文、条件式、戻り式の評価が終わると、その式で生成した子を生成の逆順に解放する。途中で失敗した場合も購読を解除する。一つの式中に複数の子があれば、最後の呼び出しまで各インスタンスを維持する。親のセッションと所有権を受け取った結果は維持する。子の変数への保存、一般の class 返却、非同期への持ち越しは含めない。
 - この仕組みは取引開始やコミットを行わない。接続の管理と取引の完結は親の責務であり、式の終了時に親のリソースを解放してはならない。
+
+[回帰試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-expression-scope.py) では、取引ごとに独立したカウンタと通知の購読を使って、親の共有と子の破棄を確認する。実際の接続と取引の検証は [ORM の移行](https://github.com/naxus-lang/naxus-docs/issues/37) で別に行う。

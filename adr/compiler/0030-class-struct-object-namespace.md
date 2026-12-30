@@ -52,6 +52,6 @@ DI は各クラスの constructor から依存を集め、基底のスコープ�
 
 列定義の集合 `ColumnDefs<Row>` とテーブル記述子 `PgTable<Name, Row>` はデータだけなので、ジェネリック `struct` で表す。このために型別名 `type` や交差型 `&` は導入しない。
 
-`namespace Schema` が列定義からテーブル記述子を作ります。`class Pg` が接続と取引を管理し、`from<Name, Row>` は呼び出しごとに独立した `object PgQuery<Name, Row>` を返します。`select` の `return this` は同じクエリの連鎖で、所有者を増やしません。クエリが `Pg` 自体を借用する旧案は撤回しました。[ORM の移行](https://github.com/naxus-lang/naxus-docs/issues/37)では `from(...).select(...).many()` の記法と取引を維持します。結果の寿命と解放は [0032](0032-lexical-ownership-and-cleanup.md) に従います。
+`namespace Schema` が列定義からテーブル記述子を作ります。接続の管理は DI 側の責務です。列や SQL のデータだけを扱うビルダーには `object` を使えます。取引のセッションを注入する場合は [式の子スコープ](0029-lexical-child-di-boundaries.md) を使い、`class Pg` に注入した `Factory<PgQuery>` から呼び出しごとに独立した `class PgQuery` を作ります。`select` の `return this` は同じクエリの連鎖で、所有者を増やしません。クエリが `Pg` 自体を借用する旧案は撤回しました。[ORM の移行](https://github.com/naxus-lang/naxus-docs/issues/37)では `from(...).select(...).many()` の記法と取引を維持します。結果の寿命と解放は [0032](0032-lexical-ownership-and-cleanup.md) に従います。
 
 [0025](0025-generics-monomorph-route-a-orm.md)〜[0027](0027-official-stack-third-party-route-a.md) のクエリに必要なジェネリクスは、`object` とメソッドの型引数で表す。コンパイラに ORM 固有の名前判定を追加しない。型の変換構文や借用検査の詳細はこの決定に含めない。具体例は [Postgres ORM 目標 API](../../packages/orm.md) を参照。
