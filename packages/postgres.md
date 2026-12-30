@@ -80,6 +80,10 @@ SQL の送受信、取引、初期化と再利用の判断は Naxus 側で行い
 
 開発版の内部ドライバーは、通常メソッドのローカル変数に取引ごとの `PgData` を作ります。次の例では、値を渡した順に PostgreSQL が型を決定し、戻り列は指定した順に検査します。接続情報は信頼できる設定から取得します。
 
+`PgSync` と `PgAsync` は接続と結果を所有し、共通の `PgProtocol` に[同期呼び出しの間だけ貸し出します](../adr/compiler/0068-record-fields.md#ハンドル引数)。接続設定の確認、バインド、結果の読み出し、取引状態の確認を共有します。HTTP の待機、期限、取消、接続の保管は `PgAsync` が担当します。
+
+取引の開始時だけ、固定した `BEGIN` または `BEGIN READ ONLY` と2つの `SET LOCAL` をまとめて送ります。日付の形式を ISO・年月日順に、タイムゾーンを UTC に揃えます。3件の完了タグと取引状態を照合してから処理を続けます。アプリケーションの SQL は引き続き1文ずつ送信し、複数文を含む入力は拒否します。
+
 ~~~nx
 import { PgData } from '@naxus/orm/pg-data';
 import { PgColumn } from '@naxus/orm/pg-column';
@@ -109,7 +113,8 @@ HTTP の通常メソッドでは `@naxus/orm/async/pg-async` の `PgAsync` を�
 - SQL は標準側で管理する定型文だけを渡します。大文字の SELECT、INSERT、UPDATE、DELETE、WITH と明示的な SAVEPOINT、ROLLBACK TO SAVEPOINT、RELEASE SAVEPOINT に対応します。先頭語の確認は取引の重複開始などを防ぐ補助です。HTTP 入力から SQL や権限の設定を受け付けてはいけません。
 - 第2引数が空文字列なら更新用です。スキーマ名を指定すると READ ONLY で開始し、管理者、スキーマの不在、USAGE 不足、CREATE 権限、指定スキーマ内の表・列への書き込み権限を検査します。参照先はスキーマ修飾し、SELECT は DB 側の権限にも従います。読取と更新は別の接続枠を使い、各枠の接続設定はサーバー内で固定です。
 - 第3引数が true なら最後に ROLLBACK を送り、確認後に `rolled-back` を返します。通常は COMMIT を確認してから行を公開します。途中の失敗では接続を閉じ、未確定の変更を破棄します。確定結果が不明な場合は `unknown` を返し、自動再送しません。
-- 最終文だけが行を返せます。`expect` の列名、OID、NULL 可否を列順に指定します。0行でも列数、名前、順序、OID を照合します。NULL 可否は値ごとに検査します。行・列・配列要素の添字は0始まりです。
+- 行を返す文ごとに、その文の直後で `expect` に列名、OID、NULL 可否を列順に指定します。0行でも列数、名前、順序、OID を照合します。NULL 可否は値ごとに検査します。行・列・配列要素の添字は0始まりです。
+- 1回の実行で複数の SELECT を同じ接続・取引で実行できます。確定後に `rows()` と `cell(row, col)` で最後の結果を読めます。`result(0)` で最初の結果に切り替えます。空の結果も1件と数えます。範囲外の指定は false を返し、選択中の結果を維持します。取消や後続の文の失敗では最初の結果も読めません。
 - `PgCell` の `missing` は SQL NULL を表します。`text` は結果の解放前に複製します。整数は `integer`、真偽値は `flag`、有限の浮動小数は `number` でも取得できます。numeric は十進文字列を保持します。必要に応じて呼び出し側で `decimal` に変換します。日時は ISO、UTC の設定で取得した文字列です。
 - TEXT[] は1次元の標準表記に対応し、`cell(row, col).count` と `element(row, col, index)` で順序、重複、空文字、要素 NULL を取得できます。配列自体の NULL と空配列も区別できます。多次元と明示的な下限を含む表記は拒否します。
 - `sqlState()` と `constraint()` にサーバーが返した SQLSTATE と制約名を保持します。23505 は `duplicate`、23503 は `foreign-key`、40001 と 40P01 は `retryable` です。再試行の判断は呼び出し側に残します。

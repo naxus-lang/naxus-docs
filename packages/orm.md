@@ -16,6 +16,8 @@ console.log(users.sqlIdentifier);
 
 同期の `examples/pg` では `integer` と `text` の投影を確認しています。アプリケーション用の経路では引き続きコンパイラとランタイムが SQL を組み立てて実行する場合があります。
 
+[内部ドライバーの複数の投影](postgres.md#同期と-http-で同じ行を読む)は、同じ取引で読み取った行をまとめて確定します。従来の `from(...).select(...).many()` と `queryBound<T>` の実行経路には以下の制約が残ります。
+
 HTTP の `queryBound<T>` では、結果の列数を検査し、位置で `int` と `string` を読み取ります。**列名や PostgreSQL の型番号（OID）の一致は検査されません。** 列の別名と順序、型を SQL 側でも合わせてください。
 
 | 1列の投影を使った試験 | HTTP 結果と同じ取引内の直前の書き込み |
