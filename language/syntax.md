@@ -39,7 +39,7 @@ class は基底を一つ指定でき、複数の interface を実装できます
 
 ## M32 の構造体の初期化
 
-M32.1.1 で決定した規則です。現行 SDK には[未対応の操作](../issues/active/tooling/0006-application-targets.md#確認した事実と根拠)があります。
+M32.1.1 で決定した規則です。開発 SDK では、次の初期化を Native と JS の両方で使えます。サービスのメソッド引数では、呼び出し側が構造体を直接 import していなくても、引数の宣言から型が一意に決まれば波括弧だけで初期化できます。
 
 ```typescript
 struct SizeOptions {

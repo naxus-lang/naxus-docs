@@ -168,6 +168,8 @@ class UpdatesModule {}
 
 ### M32 のワークスペースと旧設定の診断
 
+開発 SDK ではすでにワークスペースの `[members]` とアプリの `target = "native"`、`target = "js"` を拒否します。アプリでは `target` を削除し、Web 画面の入口には `@WebApplication` を指定します。モジュールのターゲット別設定の移行は未完了です。
+
 M32 への切り替え時から、`naxus.workspace.toml` の `[members]` とモジュールの `naxus.toml` の `[target.native]`、`[target.js]`、`[target.native.links]` はエラーになります。互換期間は設けません。ツールは該当箇所と修正例を示し、ファイルを自動で書き換えません。
 
 ワークスペースでは表名を `[packages]` に変更します。登録名とルートからの相対パスは維持します。`workspace:contracts` などの依存指定や `--package client` などの選択方法は変わりません。
@@ -427,12 +429,12 @@ M32.1.2 の macOS arm64 開発版では、解決した依存を [Native と JS �
 
 ## ワークスペース
 
-以下は現行 SDK の例です。M32 の設計では[登録表を変更します](#m32-のワークスペースと旧設定の診断)。
+以下は開発 SDK の例です。旧 `[members]` はエラーになります。[移行方法](#m32-のワークスペースと旧設定の診断)に従い、登録名と相対パスを保ったまま表名を変更してください。
 
 ルートの `naxus.workspace.toml` に、メンバー名とルート相対ディレクトリを列挙します。分類用ディレクトリにプロジェクトは不要です。各メンバーの `naxus.toml` の `name` は登録名と一致させます。
 
 ```toml
-[members]
+[packages]
 shop = "apps/shop"
 books = "libs/books"
 ```

@@ -1,12 +1,15 @@
 # Desktop の起動とウィンドウ設定
 
-[M32.1.1 で決定した設計](../adr/compiler/0087-browser-rendering.md#m32-の-desktop-の起動)です。現行 SDK には未実装です。
+[M32.1.1 で決定した設計](../adr/compiler/0087-browser-rendering.md#m32-の-desktop-の起動)です。macOS 向け開発 SDK では、次の起動方法を使えます。
 
 ## 最初のウィンドウを開く
 
-`main.nx` の `@DesktopApplication` で最初に表示するコンポーネントを一度だけ登録します。`App.run()` で `DesktopHost.open()` を呼ぶと、そのコンポーネントをウィンドウに表示します。以下の例では import を省略しています。
+`main.nx` の `@DesktopApplication` で最初に表示するコンポーネントを一度だけ登録します。`App.run()` で `DesktopHost.open()` を呼ぶと、そのコンポーネントをウィンドウに表示します。以下の例では画面の import を省略しています。
 
 ```typescript
+import { DesktopApplication } from '@naxus/app';
+import { DesktopHost } from '@naxus/desktop/desktop-host';
+
 @DesktopApplication({ root: AppComponent })
 class App {
     constructor(private desktop: DesktopHost) {}
@@ -35,7 +38,7 @@ class App {
 return this.desktop.open({ title: "ノート" });
 ```
 
-`open` に渡す設定の型は次のとおりです。
+`open` に渡す設定の型は次のとおりです。型名を明記するときは `@naxus/desktop/window-options` から `WindowOptions` を import します。
 
 ```typescript
 struct WindowOptions {
@@ -106,6 +109,8 @@ return this.desktop.open({
 
 全画面表示中は通常の最小・最大サイズを一時的に適用しません。解除すると直前の通常サイズと制約を復元します。最初から全画面で起動した場合は初期サイズに戻ります。この例では 1280 × 720 に戻り、利用者によるサイズ変更はできません。
 
-## 現行 SDK との差
+## macOS 向け開発 SDK
 
-現行の [都市検索の例](https://github.com/naxus-lang/naxus/blob/60fd9b33caf06598590d1425965bd7266b448efb/compiler/examples/store-desktop/main.nx) は `DesktopApplication.mount<SearchComponent>()` を使います。macOS の共通 UI ではタイトルが `Naxus`、初期表示領域が 460 × 460 に固定されています。M32 で使う標準サイズの数値は未決定です。[旧起動 API](../adr/compiler/0087-browser-rendering.md#m32-の旧記法と診断)は切り替え時からコンパイルエラーになります。
+[都市検索の例](https://github.com/naxus-lang/naxus/blob/f93114186cf0880488d4e6b7c1f7b871978f372b/compiler/examples/store-desktop/main.nx)は `DesktopHost.open()` を使います。[旧起動 API](../adr/compiler/0087-browser-rendering.md#m32-の旧記法と診断)はコンパイルエラーになります。寸法の設定が無効な場合、ウィンドウを開く前に `open` が `1` を返します。
+
+macOS の実装は省略した幅と高さに従来の 460 × 460 を使い、軸ごとに上下限を反映します。M32 の標準サイズの数値は未決定です。
