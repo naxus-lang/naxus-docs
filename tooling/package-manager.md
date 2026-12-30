@@ -210,7 +210,7 @@ naxus.toml
 
 [外部ライブラリと配布の設計](../adr/compiler/0087-browser-rendering.md#m32-の外部ライブラリと配布)では、ローカル開発と非公開配布で外部ライブラリを直接利用できます。モジュールの作者が `naxus.toml` の `[libraries]` にリンク入力をまとめます。[旧設定](#native-のリンク設定)では `[target.native.links]` に外部関数の宣言ファイルごとに指定します。M32 ではファイルの分割や移動でリンク設定を書き換える必要がありません。
 
-開発 SDK では、Native のビルド時に外部関数の呼び出し元をたどり、宣言元のモジュールの入力を一度だけ追加します。モジュールの外部関数を一つも呼ばなければ、その入力は追加しません。一方、同じモジュールに複数のライブラリがあり、その一部だけを使う場合も、今の開発 SDK は対象 OS の配列全体を追加します。個別の判定方法は[未決事項](#m32-の配布形式と未決事項)です。現在の SDK の対象は macOS arm64 です。下の例の Windows 用の入力は、配列の選択と COFF ライブラリ形式の検査に使います。Windows での実行と非公開パッケージへの自動同梱は未検証です。
+開発 SDK の Native ビルドは、アプリから呼び出す外部関数とその宣言元を調べます。そのモジュールの外部関数を一つも呼ばなければ、ライブラリを追加しません。macOS arm64 のワークスペースに複数のファイルを指定した場合は、呼び出す関数の名前とファイルが提供するシンボルを照合します。同じ入力を使う処理が複数あっても、リンカーには一度だけ渡します。以下の Windows の例は配列の選択と COFF 形式の検査に使用します。Windows 上の実行は未検証です。
 
 以下は非公開の PostgreSQL アダプターの例です。
 
@@ -298,6 +298,71 @@ SDK から独立して配布する公式パッケージとサードパーティ�
 
 ### M32 の非公開パッケージと自動同梱
 
+開発 SDK の macOS arm64 版では、非公開パッケージをローカルディレクトリに登録できます。作者はパッケージ全体を登録し、アプリのビルド時に実行に必要なファイルを選びます。例えば、次のモジュールは計算と印刷の機能を提供します。
+
+```toml
+# tools/naxus.toml
+name = "tools"
+version = "1.0.0"
+
+[libraries]
+macos = ["vendor/libouter.dylib", "vendor/libreport.dylib"]
+```
+
+```nx
+// tools/src/reader.nx
+import { answer } from './answer-ffi.nx';
+import { report } from './report-ffi.nx';
+
+class Reader {
+  value(): int { return int(answer()); }
+  print(): int { return int(report()); }
+}
+```
+
+`libouter.dylib` が `libbase.dylib` を呼ぶ場合、作者はこの間接依存もコミットに含めます。アプリ側では次のように使います。
+
+```nx
+import { Reader } from 'tools';
+
+class App {
+  constructor(private tools: Reader) {}
+  run() {
+    console.log(this.tools.value());
+    return 0.0;
+  }
+}
+```
+
+| 操作 | 必要なファイル |
+|---|---|
+| 作者が `publish --to` で登録、利用者が `install --registry` で導入 | 計算用、補助処理用、印刷用の3本をすべて照合します。 |
+| 上のアプリをビルド | `libouter.dylib` と `libbase.dylib` の2本を配置します。 |
+| `this.tools.print()` だけに変更してビルド | `libreport.dylib` の1本に入れ替えます。 |
+| どちらも使わなくなる | 以前のビルドで配置した管理下のファイルを取り除きます。 |
+
+ローカルレジストリの配置例です。先頭の4点は既存のコンパイラ出力として照合します。
+
+```text
+tools/1.0.0/
+├── naxus.toml
+├── tools.nxi
+├── tools.nxi.inputs
+├── tools.nxi.o
+└── naxus-native/
+    ├── receipt
+    └── arm64-apple-macos/
+        ├── libouter.dylib
+        ├── libbase.dylib
+        └── libreport.dylib
+```
+
+`receipt` にコミット、実行 ID、名前、版、対象環境、リンク方式、4点と別添各ファイルの SHA-256 を記録します。登録時に同じビルドの出力を照合し、導入時にも全件を再計算します。欠落、余分なファイル、名前や内容の変更、対象違いを検出すると `NX2613` で止めます。初回はローカルレジストリの管理者を信頼する前提です。照合値だけで作者の身元を証明することはできません。
+
+実行ファイルに添えるのは、実行時に必要な共有ライブラリです。実行ファイルと同じ階層の `naxus-libs/` を一緒に移動してください。Web 用の一式でも `.naxus-web/native` の隣に配置し、`public/` には含めません。静的アーカイブと OS のライブラリは実行時の同梱対象から外れます。公開試験の `--trial` とネットワークへの登録はこの別添に対応していません。
+
+各 OS での設計は次のとおりです。
+
 1. **パッケージ作成時**　公開処理が対象環境ごとにビルドします。ツールは使用したライブラリの実名とリンク方式を記録し、ビルドに必要なファイルと、実行時に必要な共有ライブラリを間接依存まで収集します。対象 OS が提供するライブラリは同梱しません。必要なファイルが不足していればパッケージ作成を止めます。
 2. **インストール時**　`naxus install` は対象 OS・CPU・ABI に合う成果物を選び、付属ファイルも照合して `.naxus/packages/` に配置します。ローカルレジストリでも同じです。`workspace:` でソースを直接参照する場合は、そのメンバーのリンク情報を使います。
 3. **アプリのビルド・実行時**　`build` と `run` は実際に必要な共有ライブラリを出力し、配布先で解決できるようにします。同名で同内容なら一つにまとめ、同名で内容が異なれば両方の依存元を示して停止します。
@@ -368,7 +433,7 @@ windows = ["vendor/pg/libpq.lib", "vendor/plugins/custom.dll"]
 
 ### M32 の公式ビルドツール
 
-M32.1.1 で決定した設計です。現行 SDK は未対応です。[`naxus add --tool tailwindcss`](cli.md#m32-の-tailwind-css-の導入) は対象 Web アプリの `naxus.toml` に検証した版を記録します。次の版番号は記法の例です。
+開発 SDK の macOS arm64 版では、[`naxus add --tool tailwindcss`](cli.md#m32-の-tailwind-css-の導入) が対象 Web アプリの `naxus.toml` に次の版を記録します。
 
 ```toml
 [tools]
@@ -383,6 +448,8 @@ tailwindcss = "4.3.5"
 | Tailwind 公式 | [Tailwind CLI の単体実行ファイル](https://tailwindcss.com/docs/installation/tailwind-cli) |
 
 Naxus CLI はビルド機に合う実行ファイルを Tailwind 公式から取得し、チェックサムの一致を確認してキャッシュします。不一致なら取得に失敗し、そのファイルは実行しません。配布物の識別情報を `naxus.lock` に固定し、ワークスペースでは一つのロックを共有します。`naxus install` で復元し、`debug` や `build` の際に版を自動更新しません。Node.js・npm の別途導入や `package.json` は不要です。
+
+開発 SDK は連携処理と許可する版、取得先、対象と SHA-256 を内蔵しています。[公式の v4.3.5](https://github.com/tailwindlabs/tailwindcss/releases/tag/v4.3.5) の `tailwindcss-macos-arm64` をプロジェクトまたはワークスペースの `.naxus/tools/tailwindcss/4.3.5/` に保存し、生成時にもロックと実行ファイルを照合します。別の版・対象や任意 URL の指定はできません。共通 CSS の読み込みは上記ツールの組み込みテーマとユーティリティに限ります。`@config`、`@plugin`、`@reference` や任意の `@source` は使用できません。
 
 Tailwind を使わない Web アプリや API だけをビルドするときは、Tailwind CLI の取得も起動も行いません。Web の配布物には生成した CSS を含め、ビルド用の実行ファイルは含めません。ツールの登録はアプリの [Native リンク設定](#m32-の外部ライブラリの利用)や[公開パッケージの条件](#m32-の公開レジストリへの登録条件)に影響しません。
 
@@ -430,9 +497,9 @@ M32.1.2 の macOS arm64 開発版では、解決した依存を [Native と JS �
 
 **未決事項**
 
-- 旧 `[target.native.links]` で複数の宣言ファイルに別々のライブラリを割り当てた場合に、移行後も未使用の依存をリンクしないための判定方法。
+- Windows と Linux で未使用のリンク入力を除く方法と、実行中に動的に開くライブラリの検査方法。
 - SDK やパッケージに含める第三者ライブラリの再配布条件の確認手順と、各配布物へのライセンス表示の組み込み方。
-- `.nxi` の詳細な文法、対象別のビルド入力の記録形式、ABI の互換性情報の表現。
+- `.nxi` の詳細な文法、ローカル試験以外の対象別ビルド入力の記録形式、ABI の互換性情報の表現。
 - モノレポ内のパッケージ名とリポジトリ・タグの対応規則、同時公開の調停と中断後の再試行、公式ワークフローの更新手順。
 - SDK から独立して配布する公式パッケージの範囲、名前空間と運用。現行の [`@naxus`](../adr/compiler/0085-build-and-packages.md#設定と実行) は SDK 同梱のパッケージ専用です。
 

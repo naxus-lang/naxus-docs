@@ -39,7 +39,7 @@ NAXUS_LANG=en naxus check
 
 ## M32 の Tailwind CSS の導入
 
-M32.1.1 で決定した [M32.4.1.1 の設計](../ROADMAP.md#m324-web-配信と通信)です。現行 SDK には未実装です。Tailwind CSS v4 は Web アプリ単位で任意に導入できます。新規・既存ともに対象アプリのディレクトリで次の操作を一度行います。
+[M32.4.1.1](../ROADMAP.md#m324-web-配信と通信) の開発 SDK は、macOS arm64 で Tailwind CSS v4.3.5 を Web アプリごとに任意で導入できます。新規・既存ともに対象アプリのディレクトリで次の操作を一度行います。
 
 ```sh
 naxus add --tool tailwindcss
@@ -65,6 +65,8 @@ Naxus CLI が[公式ビルドツールの登録と取得](package-manager.md#m32
 @import "tailwindcss/utilities.css" layer(utilities);
 ```
 
+`styles.css` は `naxus.toml` と同じ場所に置きます。静的サイトは `public/index.html`、画面を登録したアプリは `index.html` にリンクを追加します。生成する URL はどちらも `/styles.css` です。`public/styles.css` が既にある場合はそのまま停止します。元のファイルを確認してから、入力用の `styles.css` に移すか別の URL に変更してください。
+
 別の開発者や CI は `naxus install` で固定した版を復元します。テンプレートではそのままクラスを使えます。[コンポーネント専用の CSS](../language/templates.md#m32-の-web-コンポーネントの-css) と併用でき、各コンポーネントに Tailwind を登録する必要はありません。
 
 ```html
@@ -77,7 +79,7 @@ Naxus CLI が[公式ビルドツールの登録と取得](package-manager.md#m32
 
 | 操作 | Tailwind を使う Web アプリでの処理 |
 |---|---|
-| `naxus debug` | クラスの追加・削除とテーマ変更を監視し、CSS を再生成して HMR で差し替える |
+| `naxus debug` | 画面を登録した Web アプリでは、クラスの追加・削除を反映し、共通 CSS のテーマだけを変えると HMR でスタイルを差し替える。テンプレートの構造や属性が変わった場合は再読込する |
 | `naxus build` | 必要な CSS を生成し、Web の公開資産として配置する |
 | `naxus build --release` | 生成した CSS を圧縮して配置する |
 
