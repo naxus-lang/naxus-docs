@@ -65,4 +65,6 @@ NX_CRYPTO_PORT=54141 bash compiler/scripts/bootstrap/test-auth-crypto.sh "$SDK" 
 bash compiler/scripts/bootstrap/fixtures/auth-crypto/linux.sh "$SDK" "$SYSROOT" "$KERNEL"
 ```
 
+`--listen` は [試験用コントローラー](https://github.com/naxus-lang/naxus/blob/5f79db0997baae79fbaa9a188ede285776cc6855/compiler/scripts/bootstrap/fixtures/auth-crypto/api-controller.nx) の `GET /api/probe` を呼び、HTTP 200 と本文 `ok` を確認します。[呼び出し例](https://github.com/naxus-lang/naxus/blob/5f79db0997baae79fbaa9a188ede285776cc6855/compiler/scripts/bootstrap/fixtures/auth-crypto/check.nx)では乱数の復号、HMAC 照合、不正な公開鍵の拒否、SHA-256 の結果だけを判定し、鍵や乱数を応答に含めません。正しい公開鍵による検証と署名の試験は [既知値と異常入力の試験](https://github.com/naxus-lang/naxus/blob/5f79db0997baae79fbaa9a188ede285776cc6855/compiler/scripts/bootstrap/fixtures/auth-crypto/vectors.nx) で確認できます。
+
 既知値は [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231.html#section-4.2)、[RFC 7636](https://www.rfc-editor.org/rfc/rfc7636.html#appendix-B)、[RFC 7515 の公開検証例](https://www.rfc-editor.org/rfc/rfc7515.html#appendix-A.2) に基づきます。署名試験の秘密鍵はプロセス内だけで生成します。試験専用の C コードで乱数失敗を再現し、OpenSSL の終了処理後に残っている割り当ての数を調べます。
