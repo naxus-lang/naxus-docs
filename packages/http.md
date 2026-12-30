@@ -83,10 +83,10 @@ class Labels {
 
 ## 認証先への HTTPS 送信
 
-自己ホスト開発版の Native サーバーで、要求の処理中に `@naxus/http/outbound` を使います。認証先のホスト、ポート、パスは API 側の固定設定から選びます。ブラウザの Host、ヘッダー、復帰先 URL や応答の Location を設定に使わないでください。認証情報を送信できる操作は `SignInHttps.postForm` です。
+自己ホスト開発版の Native サーバーで、要求の処理中に `@naxus/http-client` を使います。認証先のホスト、ポート、パスは API 側の固定設定から選びます。ブラウザの Host、ヘッダー、復帰先 URL や応答の Location を設定に使わないでください。認証情報を送信できる操作は `SignInHttps.postForm` です。
 
 ~~~nx
-import { SignInHttps, FormField } from '@naxus/http/outbound';
+import { SignInHttps, FormField } from '@naxus/http-client';
 
 class Provider {
   exchange(code: string): string {
