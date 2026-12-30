@@ -9,6 +9,7 @@ M26.2.9 の開発版では全22公式パッケージに `type = "module"` を指
 - [ブラウザのルーティング](router.md)
 - [初回描画と Platform の試作](router.md#初回描画と-platformm2629-試作)
 - [HTTP サーバー](http.md)
+- [認証用の乱数・ハッシュ・署名](crypto.md)
 - [ファイルとストリーム](io.md)
 - [実行引数とパス](process.md)
 - [PostgreSQL のクエリと行型](orm.md)
