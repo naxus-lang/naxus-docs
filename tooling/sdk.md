@@ -51,6 +51,17 @@ macOS arm64 の開発 SDK では次の標準 API を [CLI とパッケージ管�
 - `@naxus/io/line-ending` の `LineEnding.lf()` と `crlf()` はそれぞれ LF と CRLF を返します。
 - `@naxus/io/file-transfer` の `FileTransfer.download(url, file, maximum)` と `upload(url, file, maximum, origin, token, exclusive)` は上限をバイト数で指定します。HTTPS とローカルの `http://127.0.0.1:ポート` を使い、リダイレクトを追いません。受信時は新規ファイルに限り、送信時は許可したオリジンと一致するときだけ Bearer トークンを送ります。`exclusive` は `If-None-Match: *` の指定です。成功時は 0、失敗時は 1 を返します。レジストリの経路、上限と環境変数名は PM が選びます。
 
+### 入出力とファイル照合
+
+macOS arm64 の開発 SDK で、次の標準 API を `@naxus/io` 以下から利用できます。[一般アプリの試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/standard_operations.py) はソースとアーカイブの両構成を使います。
+
+- `file-metadata` の `FileMetadata.identity(path, expand)` は実パスとファイルのメタデータから識別値を作り、失敗時は空文字列です。0 以外の `expand` はパターンを展開します。`compare` は末尾のリンクを拒否し、通常ファイルと指定したバイト列の完全一致で 0 を返します。`dropLink` は別名が同じ通常ファイルを指す場合、`removeMatching` は指定した SHA-256 と一致した場合、`removeEmpty` は空ディレクトリの場合に削除します。
+- `verified-file` の `VerifiedFile.exact(path, single)` はリンクを経由しない正規の絶対パスでファイルの SHA-256 を返します。`single` が 0 以外ならリンク数は 1 に限ります。`check(path, receipt)` は両方がない場合と保存したハッシュが一致する場合に 0 です。`publish(path, receipt, source, temporary, backup)` は親ディレクトリをロックして照合後にファイルとハッシュを更新し、成功時にハッシュ、失敗時に空文字列を返します。作業用の名前には同じファイルシステム上で未使用の別々のパスを指定します。`remove` は照合に成功した組だけを消します。
+- `standard-streams` の `StandardStreams.input(delimiter, limit)` は区切りを除く UTF-8 レコードを最大 16 MiB まで読みます。`size()` はバイト数、`status()` は成功 1、終端 0、不完全な入力や上限超過 -1 です。`write(text, channel)` と `flush(channel)` は標準出力に 1、標準エラー出力に 2 を指定します。
+- `loopback-socket` の `LoopbackSocket.listen(port)` は IPv4 のループバックに限って待ち受けます。0 は OS に空きポートの割当てを依頼します。戻り値は実際のポート、失敗時は -1 です。`receive(millis, delimiter)` が 1 を返したら `message()` で読み、`send(first, second)` で応答して接続を閉じます。待ち受けはプロセス内で一つです。
+- `words` の `new Words { first: 35 }` は 60 ビットの非負整数を下位から 6 ビットずつ、連続する 64 種類の ASCII 文字で表します。先頭文字のコードは 32〜63 です。`write` と `append` のバッファはスレッド内で共有し、上限は 64 MiB です。`take()` は結果を返して初期化します。`read(text, offset)` の位置はバイト単位で、不正時は -1 です。
+- `text-batch` の `new TextBatch { workers: 2 }` は `open` で区切りと終端を指定します。`group` と `put` で登録し、`render` で並列に連結します。`next` は登録順に結果を返します。バッチは一度に一つを使い、最後に `clear` で解放します。`text-scratch` の `TextScratch.open()` は文字列処理用の作業領域を有効にします。
+
 ### 専用処理の移行範囲
 
 [標準 API への移行](https://github.com/naxus-lang/naxus-docs/issues/52) は機能ごとに進めます。開発 SDK の `lib/migrate` には CLI の Naxus ソースだけを収めます。通常の I/O、プロセス、パス、種別は host アーカイブの個別メンバーです。SHA-256 は使用時だけ別の標準アーカイブを選びます。移行中の `naxus_bootstrap` オブジェクトは、検査済みの呼び出しに専用処理があるときだけリンク計画に加えます。これにより専用処理だけの変更で一般アプリの実行ファイルを作り直さずに済みます。

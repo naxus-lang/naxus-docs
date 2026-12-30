@@ -39,3 +39,17 @@ class App {
 ```
 
 コンパイラの `mise run check-bootstrap` で、引数なし、日本語と空白を含むパス、シンボリックリンク経由の重複参照を確認します。
+## 子プロセスの待機と通信
+
+macOS arm64 の開発 SDK では、次のクラスを `@naxus/process` 以下の各モジュールから読み込み、コンストラクタで注入できます。
+
+- `monotonic-clock` の `MonotonicClock.now()` は単調時計の値をナノ秒単位の `i64` で返します。0 も有効です。`sleep(millis)` はミリ秒指定で、成功時は 0、負値や失敗時は 1 を返します。
+- `environment` の `Environment.defined(name)` は空文字列を含む定義の有無、`prefix(prefix)` は環境の先頭一致の有無を 1 または 0 で返します。`machine()` と `release()` は OS が報告する機種とリリースです。
+- `jobs` の `Jobs.arguments(args)` は NUL 区切りの引数列を作ります。各引数内の NUL は拒否します。実行ファイルの絶対パスを先頭に、256 要素まで、各 1,024 バイト未満、区切り込みで全体 65,536 バイト未満です。`execute(args, directory)` は終了を待ちます。`output(data)` は成功時に UTF-8 の標準出力を返し、失敗時は空文字列です。
+- `Jobs.start(data, directory, setting, destination, mode)` は正のハンドルを返し、起動失敗時は 0 を返します。空の作業場所、環境の上書き、出力先は各々継承です。`setting` に `名前=値` を一つ指定できます。`mode` の下位ビットは標準エラー出力の合流、次のビットは既存出力の切り詰めを指定します。通常は新規作成です。
+- `poll(handle)` と `wait(handle, millis)` は終了コード、シグナル終了時は 128 とシグナル番号の和、実行中や時間切れは -2、無効なハンドルや待機失敗は -1 です。待機期限は -1 だけが無期限で、0 は即時確認です。`stop(handle)` は実行中の子を終了して回収します。回収済みのハンドルは再使用できません。
+- `captured-lines` の `CapturedLines.run(data)` は子の標準出力を一時ファイルに収め、成功時は 0 を返します。`line()` で改行を除いた各行を順に読みます。終端と空行はいずれも空文字列です。
+- `interrupt` の `Interrupt.watch()` は SIGINT と SIGTERM を監視し、SIGPIPE を無視します。プロセス全体に作用します。
+- `record-pipes` の `RecordPipes.open(channel, data, toChild, fromChild, delimiter)` は 1〜8 のチャネルで子を起動し、子側の記述子と区切りバイトを指定します。入力を渡さない場合は `toChild` を -1 にします。`write(channel, text)` は区切りを追加して送信します。`poll(first, millis)` の `first` が 0 なら標準入力の行も含め、1 なら子だけを待ちます。受信時はチャネル番号に 1 を加えた値、時間切れは 0、割り込みや入力終端は -1、チャネル異常は -2 です。`message()` で直前のレコードを得ます。子とパイプはプロセス終了時に片付けます。
+
+[入出力とファイル照合](../tooling/sdk.md) も参照してください。
