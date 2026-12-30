@@ -114,3 +114,25 @@ return this.desktop.open({
 [都市検索の例](https://github.com/naxus-lang/naxus/blob/f93114186cf0880488d4e6b7c1f7b871978f372b/compiler/examples/store-desktop/main.nx)は `DesktopHost.open()` を使います。[旧起動 API](../adr/compiler/0087-browser-rendering.md#m32-の旧記法と診断)はコンパイルエラーになります。寸法の設定が無効な場合、ウィンドウを開く前に `open` が `1` を返します。
 
 macOS の実装は省略した幅と高さに従来の 460 × 460 を使い、軸ごとに上下限を反映します。M32 の標準サイズの数値は未決定です。
+
+### 複数行の本文を編集する
+
+外部テンプレートの `textarea` に、コンポーネントの文字列を結び付けます。`#left` はこの編集欄を指します。
+
+```html
+<textarea #left [value]="body" (input)="edit(left.value)"></textarea>
+```
+
+コンポーネントに本文と入力時の処理を用意します。
+
+```typescript
+body: string = "";
+
+edit(text: string): void {
+    this.body = text;
+}
+```
+
+読み込んだ文字列を `body` に設定すると、改行を保って表示します。日本語の変換途中の文字は編集中の欄に表示されます。確定した変更を `edit` で受け取り、変換を取り消すと入力前の選択に戻ります。取り消し・やり直しによる本文の変更も同じメソッドで受け取れます。
+
+[開発 SDK の複数行編集の試験例](https://github.com/naxus-lang/naxus/tree/de831bf6affb9cb5791b96fb20e45f7daa6f7522/compiler/scripts/bootstrap/fixtures/desktop-edit)では、アプリの初期化時にテキストを読み込みます。[試験手順](https://github.com/naxus-lang/naxus/blob/de831bf6affb9cb5791b96fb20e45f7daa6f7522/compiler/scripts/bootstrap/test-desktop-edit.py)で設定ファイルと入出力の処理を補い、作業用の文書を用意します。
