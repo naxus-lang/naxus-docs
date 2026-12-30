@@ -76,6 +76,8 @@ macOS arm64 の開発 SDK で、次の標準 API を `@naxus/io` 以下から利
 
 [自己ビルドの起点](../development/release.md#開発版の起点と導入検査) は移行前の SDK から復元できます。移行用のソースと実行ファイルを新しい SDK に同梱しません。[世代間の比較](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-stages.py)では、Stage 2・3 の LLVM IR、オブジェクトと実行ファイルに旧ホスト処理への参照がないことも確認します。
 
+[`check-parser-project`](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/architecture/test-parser.py) は、Rust 版で alpha.2 のコンパイラ本体と当時の試験もビルドします。この比較だけは同じ固定コミットの旧 ABI を一時ディレクトリで復元し、試験後に破棄します。サンプルと現行版のリンクには渡しません。比較対象を旧 ABI が不要な世代に更新した時点で、この復元処理を外せます。
+
 本体リポジトリのルートで `python3 -B compiler/scripts/bootstrap/test-workspace.py "$SDK"` を実行すると、[標準 API の動作](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/standard_operations.py)と[ツールへの依存](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/tooling_boundaries.py)を検査できます。リンク時に使われないアーカイブ内の部品も検査します。
 
 上記の `test-pg-sdk.py` では、最小・引数取得・ファイル読込みの各アプリを Debug と Release でビルドします。SDK の一時コピーでツールの部品を一つずつ変更または除去し、IR と実行ファイルの再利用を調べます。`cache disabled by toolchain` と表示された環境では実行ファイルの再利用は未確認です。リンク入力の記録を有効にすると再リンクされるため、リンクの照合は別のビルドで行います。
