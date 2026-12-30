@@ -124,7 +124,10 @@ Web アプリは Native のビルドから、登録された画面でブラウ�
 [生成処理](https://github.com/naxus-lang/naxus/blob/main/compiler/src/driver/web-output.nx)は Native 実行ファイルと同じプロファイルに `main.mjs` を保存します。Debug の `main.mjs.map` は開発専用です。変更のないファイルは再公開せず、画面登録を外したときは同じプロファイルの管理下にある JS、マップと記録を取り除きます。
 
 - [#85](https://github.com/naxus-lang/naxus-docs/issues/85) は検査済みのページ順、親、画面、描画方式、合成後のパスと型付きパターン、Guard の登録順を使えます。ルート表の SHA-256 は画面内の文言だけを変えても変わりません。
-- [#53](https://github.com/naxus-lang/naxus-docs/issues/53) と [#126](https://github.com/naxus-lang/naxus-docs/issues/126) には、パッケージ別のキャッシュに最後に保存する `web-debug` または `web-release` を渡します。内部形式 `web-v1` はプロファイル、入口 HTML、実行ファイル、JS、マップ、ルート表の SHA-256 と表本体を持ちます。マップがない場合の欄は `-` です。読み手は各ファイルと記録の一致を確認します。記録自体を配布したり、生成 JS から表を復元したりする必要はありません。配布物の組み立てや公開の切り替えは後続工程です。
+- [#126](https://github.com/naxus-lang/naxus-docs/issues/126) の[組み立て処理](https://github.com/naxus-lang/naxus/blob/main/compiler/src/driver/web-assembly.nx)では、生成器が用意した起動処理を含む JS を、そのまま一式に納めます。検査した最初の配置位置にモジュール読み込みタグを挿入して入口 HTML を生成します。型情報は画面から到達する検査済みの JSON 読み取り命令から取得します。型の存在は匿名取得やデータ公開を許可する条件には使いません。
+- パッケージ別キャッシュの `web-debug` または `web-release` と一式の `web-v1` は同じ記録です。プロファイル、入力 HTML、実行ファイル、JS、マップ、ルート表の SHA-256 と表本体を持ちます。マップがない場合の欄は `-` です。
+- SDK はプロファイルの一時ディレクトリで生成 HTML、JS、Native、辞書、対象の公開ファイル、型情報、記録と Debug のマップを照合します。[ファイル一覧と版](https://github.com/naxus-lang/naxus/blob/main/compiler/src/driver/web-inventory.nx)が一致した候補だけを `.naxus-web/` に切り替えます。未変更なら既存の一式を保持します。失敗時に途中の候補を配信用に使いません。画面登録を外した場合や `clean` でも、管理外のファイルや異版を含む一式は削除しません。
+- [RealWorld のビルド手順](https://github.com/naxus-lang/naxus-realworld-example-app/blob/main/README.md#m32-の画面登録とビルド)では、Web と API を別々の Native アプリとしてビルドします。公開用のルートは [`.naxus-web/public/`](../../packages/browser.md#m32-の静的ファイル配信) です。実際の同一オリジン配信は [#127](https://github.com/naxus-lang/naxus-docs/issues/127)、全描画方式と配布時の整合性は [#53](https://github.com/naxus-lang/naxus-docs/issues/53) で検証します。
 
 ### M32 の標準ライブラリと実装選択
 

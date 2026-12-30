@@ -80,7 +80,9 @@ naxus build --release
 | `public/article/help` | `/article/:slug`（`slug: string`） | `help` が有効な値なのでエラー |
 | `public/article/help` | `/article/:id`（`id: int`） | `help` は整数に一致しないため共存可能 |
 
-画面を登録するとブラウザ用 JS が生成されます。Native の静的配信が返すのは公開ファイルです。画面 URL の初期 HTML の生成と JS の配信は後続の対象です。[M32 の設計](../adr/compiler/0087-browser-rendering.md#m32-の-web-配信と多言語化)にある画像の配信（例 `public/logo.svg` → `/logo.svg`、`public/images/ja/banner.png` → `/images/ja/banner.png`）、生成 CSS・JS と[言語の接頭辞](router.md#m32-の言語別-url)を含む衝突検査は後続の対象です。画面用の入力と、その画面が生成する SSG・ISR の HTML は、画面自身と競合しない設計です。
+画面を登録したアプリでは、開発 SDK が[配信用の一式](../adr/compiler/0087-browser-rendering.md#開発-sdk-の画面と資産の受け渡し)を同じプロファイルの `.naxus-web/` に組み立てます。配信用の `public/` には生成した `main.mjs`、上記の HTML・CSS、`.png` と直下の `favicon.ico` が入ります。パッケージの `public/main.mjs` と `public/main.mjs.map` は生成物と衝突するため拒否します。隠しファイル、リンク、対象外の拡張子は取り込みません。パッケージ直下の `i18n/` にある辞書（`.json`）は一式の中で公開ファイルと分けます。
+
+現時点で Native の静的配信が返すのは上記の HTML・CSS です。画面 URL の初期 HTML、生成 JS、画像の配信と[言語の接頭辞](router.md#m32-の言語別-url)を含む衝突検査は後続の対象です。画面用の入力と、その画面が生成する SSG・ISR の HTML は、画面自身と競合しない設計です。
 
 ## M32 の Web 画面の配置
 
