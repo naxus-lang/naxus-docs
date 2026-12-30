@@ -15,5 +15,6 @@
 - [最適化と比較条件](optimization.md)
 - [構文解析](parser.md)
 - [ランタイムの依存境界](runtime.md)
+- [List の内部配置と所有権](list.md)
 - [セルフホスティング](self-hosting.md)
 - [意味解析と検査結果](semantic-analysis.md)
