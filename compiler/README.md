@@ -17,6 +17,7 @@
 - [最適化と比較条件](optimization.md)
 - [構文解析](parser.md)
 - [ランタイムの依存境界](runtime.md)
+- [文字列の借用と UTF-8 操作の移行試験](text.md)
 - [List の内部配置と所有権](list.md)
 - [セルフホスティング](self-hosting.md)
 - [意味解析と検査結果](semantic-analysis.md)
