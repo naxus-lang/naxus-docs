@@ -129,7 +129,7 @@ Web アプリは Native のビルドから、登録された画面でブラウ�
 - [#126](https://github.com/naxus-lang/naxus-docs/issues/126) の[組み立て処理](https://github.com/naxus-lang/naxus/blob/main/compiler/src/driver/web-assembly.nx)では、生成器が用意した起動処理を含む JS を、そのまま一式に納めます。検査した最初の配置位置にモジュール読み込みタグを挿入して入口 HTML を生成します。型情報は画面から到達する検査済みの JSON 読み取り命令から取得します。型の存在は匿名取得やデータ公開を許可する条件には使いません。
 - パッケージ別キャッシュの `web-debug` または `web-release` と一式の `web-v1` は同じ記録です。プロファイル、入力 HTML、実行ファイル、JS、マップ、ルート表の SHA-256 と表本体を持ちます。マップがない場合の欄は `-` です。
 - SDK はプロファイルの一時ディレクトリで生成 HTML、JS、Native、辞書、対象の公開ファイル、型情報、記録と Debug のマップを照合します。[ファイル一覧と版](https://github.com/naxus-lang/naxus/blob/main/compiler/src/driver/web-inventory.nx)が一致した候補だけを `.naxus-web/` に切り替えます。未変更なら既存の一式を保持します。失敗時に途中の候補を配信用に使いません。画面登録を外した場合や `clean` でも、管理外のファイルや異版を含む一式は削除しません。
-- [RealWorld のビルド手順](https://github.com/naxus-lang/naxus-realworld-example-app/blob/main/README.md#m32-の画面登録とビルド)では、Web と API を別々の Native アプリとしてビルドします。公開用のルートは [`.naxus-web/public/`](../../packages/browser.md#m32-の静的ファイル配信) です。実際の同一オリジン配信は [#127](https://github.com/naxus-lang/naxus-docs/issues/127)、全描画方式と配布時の整合性は [#53](https://github.com/naxus-lang/naxus-docs/issues/53) で検証します。
+- [RealWorld のビルド手順](https://github.com/naxus-lang/naxus-realworld-example-app/blob/main/README.md#m32-の画面登録とビルド)では、Web と API を別々の Native アプリとしてビルドします。[分離起動](../../packages/browser.md#画面を登録した-web-と-api-の分離起動)では Web が検査した一式を起動時に読み込み、公開ファイルとクライアント描画の画面だけを返します。`/api` とその下の要求は指定したループバックの API へ送ります。全描画方式と配布時の整合性は [#53](https://github.com/naxus-lang/naxus-docs/issues/53) で検証します。
 
 ### M32 の標準ライブラリと実装選択
 

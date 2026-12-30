@@ -82,7 +82,22 @@ naxus build --release
 
 画面を登録したアプリでは、開発 SDK が[配信用の一式](../adr/compiler/0087-browser-rendering.md#開発-sdk-の画面と資産の受け渡し)を同じプロファイルの `.naxus-web/` に組み立てます。配信用の `public/` には生成した `main.mjs`、上記の HTML・CSS、`.png` と直下の `favicon.ico` が入ります。パッケージの `public/main.mjs` と `public/main.mjs.map` は生成物と衝突するため拒否します。隠しファイル、リンク、対象外の拡張子は取り込みません。パッケージ直下の `i18n/` にある辞書（`.json`）は一式の中で公開ファイルと分けます。
 
-現時点で Native の静的配信が返すのは上記の HTML・CSS です。画面 URL の初期 HTML、生成 JS、画像の配信と[言語の接頭辞](router.md#m32-の言語別-url)を含む衝突検査は後続の対象です。画面用の入力と、その画面が生成する SSG・ISR の HTML は、画面自身と競合しない設計です。
+### 画面を登録した Web と API の分離起動
+
+[分離起動に対応する開発 SDK](https://github.com/naxus-lang/naxus-docs/issues/127) では `.naxus-web/native` を一式の中で起動します。単体の実行ファイルを起動した場合は、従来の HTML・CSS のみを配信します。次は Web をポート 8081 で公開し、別に起動した API に接続する例です。
+
+```sh
+./out/release/.naxus-web/native --port 8081 --api-port 19273
+```
+
+起動時に実行ファイルの位置を基準に、ファイル一覧と `.version`、`web-v1` 内の版と経路表を照合します。一式が壊れていると起動しません。起動後は検査した内容を保持するため、新しい一式への切り替えには Web を再起動します。API の再起動時に Web の再ビルドや再起動は不要です。
+
+- `GET` と `HEAD` では公開対象の HTML・CSS に加え、`/main.mjs` と生成した `/screen-<SHA-256>.mjs` を `text/javascript; charset=utf-8`、PNG を `image/png`、`/favicon.ico` を `image/x-icon` で返します。Debug のマップ、翻訳辞書、型と経路の記録、実行ファイルは配信しません。
+- 登録済みのクライアント描画の URL には生成した入口 HTML を返します。文字列内のピリオドは[ルーターの規則](router.md)に従い `%2E` を使います。欠落資産、未知のパス、対象外のメソッドは空の 404 です。
+- テキストは `Accept-Encoding` に応じて gzip 圧縮し、`Vary: Accept-Encoding` を付けます。公開資産には `nosniff`、`no-store`、`no-referrer` を指定します。HTML にはさらに `X-Robots-Tag: noindex, nofollow` と、外部スクリプトと接続先を同一オリジンに限る CSP を設定します。入口 HTML のインラインスクリプトには、検査済みの内容から計算した SHA-256 を指定します。イベント属性や任意のインラインスクリプトの実行は許可しません。
+- `--api-port` を指定すると、`/api` と `/api/` 以下だけを `127.0.0.1` の指定ポートへ送ります。ポートは 1〜65535 で、Web と別の値を使います。指定を省いた場合は 404 です。`/apiary` は API には届きません。クエリと本文を保持し、応答のステータス、型、長さと本文を引き継ぎます。再送や転送先の追跡は行いません。接続不能や不完全な応答は 502、5 秒の期限切れは 504 です。受け取れる Native API の応答はヘッダー込みで 16 MiB までです。
+
+[言語の接頭辞](router.md#m32-の言語別-url)を含む衝突検査、SSR、SSG、ISR と認証の接続確認は後続の対象です。
 
 ## M32 の Web 画面の配置
 
