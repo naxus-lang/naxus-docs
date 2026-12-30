@@ -12,6 +12,7 @@
 - [診断の生成と表示](diagnostics.md)
 - [共有解析器の機能別索引](features.md)
 - [字句解析](lexer.md)
+- [Map の操作と格納](map.md)
 - [最適化と比較条件](optimization.md)
 - [構文解析](parser.md)
 - [ランタイムの依存境界](runtime.md)
