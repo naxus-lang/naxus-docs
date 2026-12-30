@@ -132,6 +132,8 @@ python3 -B compiler/scripts/bootstrap/test-strings.py "$COMPARISON"
 
 `--development` と `--from-package` の両方で、開発 SDK の末尾比較と検索が C のままであることを確認してから、さらに一時コピーを作ります。ここで末尾比較と検索を別々の Naxus 部品に置き換え、同じ未使用・引数・ループの実行例を再検査します。
 
+同じプログラムで `indexOf`、`contains`、`endsWith` を呼び出す場合も検査します。たとえば `"𐐀日x日"` の `"日"` は最初の出現位置がスカラー位置 1 で、末尾にも一致します。最後の `"日"` を取り除くと最初の位置と `contains` の結果は変わらず、末尾の一致だけが偽になります。どちらの場合も検索と末尾比較の記号を一つずつリンクします。
+
 試験用アーカイブから取り出した部品と、別名でコンパイルした C の参照実装を同じ実行ファイルにリンクします。[比較用の呼び出し元](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/text-search.c)が別々の記号を参照することをリンク前に調べます。補助平面の文字の 4 位置をそれぞれ 256 通りに置き換えた入力、途中で切れた列、埋め込み NUL、空のビューでも結果を照合し、比較中の確保が 0 件であることを検査します。
 
 [オブジェクトの生成](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/llvm_object.py)には、メモリ検査とリンクにも使う Apple Clang を使います。LLVM 20 が比較に付ける `samesign` を Apple Clang が構文エラーとし、同じ比較を指定なしで受理する場合に限り、コンパイル用のコピーからこの指定を外します。比較の種類とオペランドは維持し、コピーを `llvm-as` で検査します。世代間の照合には元の中間コードを使います。
