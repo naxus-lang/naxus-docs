@@ -6,9 +6,11 @@
 
 ## M32 の API アプリの起動
 
-以下は [M32.1.1 の起動設計](../adr/compiler/0087-browser-rendering.md#m32-のアプリ種別と起動処理)です。現行 SDK の `@Application` には [`run()` 直下の `listen` に関する制限](../adr/compiler/0076-web-application.md#アプリケーション構成)が残っています。
+開発用 SDK では [M32.1.1 の起動設計](../adr/compiler/0087-browser-rendering.md#m32-のアプリ種別と起動処理)に従い、`@ApiApplication()` を付けた `App` に `HttpServer` を注入します。`@naxus/http` の `@Controller` を付けたクラスを同じパッケージから集めます。入口から個々のクラスを import する必要はありません。別のパッケージ、テスト用の `.test.nx` と `.spec.nx`、生成先の `out` は検索の対象外です。
 
-M32 では `App.run()` の中でログ出力、設定の読み込み、初期化、条件分岐、早期リターンを通常のメソッドと同じように記述できます。次の例では、アプリ側の `ConfigService` が設定を検査します。import は省略しています。
+同じ HTTP メソッドと最終パスを重複して登録すると、コンパイラは両方の宣言箇所を示します。同じパスで GET と POST を分けることはできます。
+
+`App.run()` の中でログ出力、設定の読み込み、初期化、条件分岐、早期リターンを通常のメソッドと同じように記述できます。次の例では、アプリ側の `ConfigService` が設定を検査します。import は省略しています。
 
 ```nx
 @ApiApplication()
@@ -31,6 +33,8 @@ class App {
 ```
 
 検査に失敗すると、待受を開始せずに `1.0` を返します。成功すると、通常の DI で受け取った `HttpOptions` に待受先を設定し、`listen()` の結果を返します。
+
+この起動経路では、別のメソッドからの待受や実行時に決めたポートも使えます。`HttpsOptions` や `PgPoolSettings` を使う構成には、引き続き個別の設定検査があります。
 
 ## 開発版の HTTPS
 
