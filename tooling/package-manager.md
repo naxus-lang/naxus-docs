@@ -334,12 +334,17 @@ class App {
 }
 ```
 
-| 操作 | 必要なファイル |
-|---|---|
-| 作者が `publish --to` で登録、利用者が `install --registry` で導入 | 計算用、補助処理用、印刷用の3本をすべて照合します。 |
-| 上のアプリをビルド | `libouter.dylib` と `libbase.dylib` の2本を配置します。 |
-| `this.tools.print()` だけに変更してビルド | `libreport.dylib` の1本に入れ替えます。 |
-| どちらも使わなくなる | 以前のビルドで配置した管理下のファイルを取り除きます。 |
+作者が `publish --to` で登録するときも、利用者が `install --registry` で導入するときも、3本すべてを照合します。アプリのビルド時には使う関数に応じて必要なファイルを選びます。
+
+次の例では `libbase.dylib` が返す 31 に `libouter.dylib` が 11 を足し、印刷用の `libreport.dylib` は 7 を返します。
+
+| `console.log` に渡す式 | 表示 | 実行ファイルに添えるライブラリ |
+|---|---:|---|
+| `this.tools.value()` | 42 | `libouter.dylib`、`libbase.dylib` |
+| `this.tools.print()` | 7 | `libreport.dylib` |
+| `this.tools.value() + this.tools.print()` | 49 | 3本すべて |
+
+`Reader` の利用をすべて取り除いて再ビルドすると、前のビルドで配置した管理下のライブラリも取り除きます。
 
 ローカルレジストリの配置例です。先頭の4点は既存のコンパイラ出力として照合します。
 
