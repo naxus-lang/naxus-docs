@@ -87,7 +87,7 @@ Naxus CLI が[公式ビルドツールの登録と取得](package-manager.md#m32
 
 ## M32 のパッケージ公開
 
-以下は M32.1.2 で更新した[パッケージ配布の設計](package-manager.md#m32-のパッケージ配布)です。GitHub への公開と版の自動判定は未実装です。開発 SDK の試験用 [`publish --to <公開先> --commit <SHA> --run <ID>`](package-manager.md#ローカルレジストリ) は、承認済みのコミットから毎回ビルドし、`naxus.toml` に指定した版を使います。以前の `publish --to <公開先>` は引数不足で停止します。
+以下は M32.1.2 の[パッケージ配布の設計](package-manager.md#m32-のパッケージ配布)です。開発 SDK は[隔離した試験](#公開手順のローカル試験)で版を自動判定します。GitHub の権限確認、実行の認証、Actions の起動、タグ作成、Releases への登録と取得は未実装です。従来の [`publish --to <公開先> --commit <SHA> --run <ID>`](package-manager.md#ローカルレジストリ) は引き続き承認コミットを毎回ビルドし、`naxus.toml` の版を使います。
 
 **初回の準備**　Naxus が公式の共通ワークフローを保守します。CLI はパッケージ作成時に、公式ワークフローの参照をコミット SHA で固定した呼び出し用 YAML を `.github/workflows/` に生成します。既存プロジェクトでも同じ設定を導入できます。作者はこのファイルをリポジトリのデフォルトブランチに反映し、GitHub Actions の実行と公開に必要な権限を用意します。
 
@@ -111,6 +111,27 @@ $ naxus publish --minor
 CLI は未コミットの変更がないこと、対象コミットのプッシュと公開権限を確認します。対象パッケージ、コミット、[比較元](package-manager.md#m32-の公開履歴と保守系列)、公開 API の変更と予定版を示し、作者が承認すると GitHub Actions を起動します。公開済みのパッケージで比較元を特定できない場合、区分を明示しても公開できません。
 
 Actions 上で指定コミットをクリーンビルドし、予定版と配布物を再検査します。成功すると対象コミットに Git タグを付け、GitHub Releases に公開します。公開操作は作者の `naxus.toml` や `naxus.lock` を書き換えません。`naxus-package.json` は配布用に自動生成するため、公開後の追加コミットやプッシュは不要です。
+
+### 公開手順のローカル試験
+
+macOS arm64 の開発 SDK と、使い捨ての Git リポジトリ、[試験用の公開履歴](package-manager.md#開発-sdk-の公開試験)を使います。本体で `python3 -B compiler/scripts/bootstrap/test-registry.py "$SDK"` を実行すると一連の操作を再現できます。
+
+単一パッケージの Git リポジトリ直下で `naxus publish --workflow <確認済みのSHA>` を実行すると、手動確認用の `.github/workflows/naxus-package.yml` を生成します。新規・既存で操作は共通です。更新時は `naxus publish --workflow <新SHA> --replace <旧SHA>` と指定します。既存ファイルが旧 SHA の生成結果と一致しない場合は停止します。CLI は小文字の16進40桁を要求します。指定するコミットの内容と由来は利用者が事前に確認します。
+
+呼び出し先の[共通ワークフロー](https://github.com/naxus-lang/naxus/blob/main/.github/workflows/package.yml)は読み取り専用です。対象 `commit`、比較元 `base`、予定版 `version`、照合値 `approval`、指定区分 `bump`（`--auto`、`--minor`、`--major`）と試験資料のリビジョン `fixture` を受け取ります。試験資料は同じリポジトリの別の検証用コミットに置いた `registry/` と `trust` です。ツールチェーンを[ワークフロー自身の SHA](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#job-context)から構築し、公開操作は CLI の `--verify` に限ります。通常の push では起動しません。
+
+`fixture` にも40桁のコミット SHA を指定します。CLI は試験資料のチェックアウト結果と指定値、呼び出し元リポジトリと `trust` の先頭行を照合します。資料を置くブランチ名の指定、別のリポジトリの履歴、ワークフロー内での `--approve` は拒否します。
+
+対象コミットの SHA を保存し、版と差分を確認します。初回の比較元は `-` です。`REGISTRY` と `TRUST` は作者の Git ツリーの外にある専用の試験先と履歴を指します。
+
+```sh
+naxus publish --trial "$REGISTRY" --commit "$SHA" --run plan --trust "$TRUST" --plan
+# 表示された比較元、予定版、照合値を承認時に固定します
+naxus publish --trial "$REGISTRY" --commit "$SHA" --run check --trust "$TRUST" --verify "$BASE" "$VERSION" "$APPROVAL"
+naxus publish --trial "$REGISTRY" --commit "$SHA" --run trial-1 --trust "$TRUST" --approve "$BASE" "$VERSION" "$APPROVAL"
+```
+
+明示した引き上げは各コマンド末尾に同じ `--minor` または `--major` を付けます。毎回新しい隔離領域でビルドし、`--approve` の実行だけが登録します。登録版と独立の履歴を照合できるようにした後、利用側の単独プロジェクトで `naxus add books "^0.1.0" --trial "$REGISTRY" --trust "$TRUST"` を実行します。以降は `install`、`update` に同じ `--trial` と `--trust` を指定できます。
 
 ## PostgreSQL の Migration CLI
 
