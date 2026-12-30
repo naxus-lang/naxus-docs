@@ -38,6 +38,31 @@ struct Row {
 
 規則の正本は **`sem/json.rs` + テスト**。スモーク: [`examples/http/`](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/http)（`CreateUser.tags` / `meta`）、[`examples/json-list/`](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/json-list)、`mise run aot-http`。
 
+## 自己ホスト開発 SDK の API ごとの契約
+
+同じ入力でも、呼び出した API によって結果が変わります。例えば `[{"name":"a","name":"b"}]` を読むと、通常の Native の構造体リストでは `a`、HTTP の行読み取りでは `b` になります。この配列の中のオブジェクトを単体で渡すと、Native の `decodeInput` は `$duplicate`、JS の `decodeStrict` は `name` で失敗します。キーの一致はエスケープを復号して判定します。
+
+| 実行先と API | 対応する構造と値 | 未知キーと重複 | 欠落と明示的な null | 失敗の確認 |
+|---|---|---|---|---|
+| 通常 Native の `decode<List<T>>` | 文字列を含む平坦な行の配列。文字列・整数・double。空配列も可 | 未知は拒否、重複は先頭 | 既定値で欠落を補う。明示的な null は拒否 | `peekDecodeOk`。途中失敗で全行を破棄。失敗値を保持できるが一覧として操作すると TypeError |
+| Native HTTP の `decode<T>` | 単体の文字列・整数・double・boolean・文字列リスト・文字列 Map の各欄 | 未知は拒否、重複は先頭。Map 内は末尾 | nullable の欠落と null は区別せず受け取る。初期値があれば欠落だけを補う | `peekDecodeOk`、`$json` |
+| Native の `decodeInput` | 平坦な文字列、または子の文字列・文字列リスト | 未知は無視、既知の重複を値より先に拒否 | 必須指定を初期値より優先。指定したリストの欠落だけを空配列にできる | `$json`、`$duplicate`、平坦ならキーか `$type.キー`、子ならパス |
+| Native の `decodePatch` と `inputState` | 単一の子の nullable 文字列 | `decodeInput` と同じ | 省略・null・空文字を区別し、初期値を適用しない | 子のパス |
+| Native の `isObjectOrArray` | オブジェクトか配列。UTF-8 と深さ32までの構文を検査 | キー検査なし | ルートの null は偽 | 直前の成否と理由を維持 |
+| JS の `decode<T>` | 文字列リストの各欄。空配列、順序、同じ値の繰り返しを保持 | どちらも拒否 | 既定値で欠落を補う。明示的な null は拒否 | 理由、宣言名、0始まりの添字 |
+| JS の `decodeStrict<T>` | 文字列、nullable 文字列、boolean、整数、文字列リスト、子とそのリスト、`JsonParams` | どちらも拒否 | 初期値がなく省略した nullable 文字列は null。`JsonParams` は省略可、明示的な null は拒否 | 宣言パスと添字、または `$` |
+| HTTP の行読み取り | 成功応答のオブジェクトかその配列。整数には対象型の範囲と安全範囲を適用 | 任意のキー、重複は末尾 | `kind` は欠落で `undefined`、null で `object` | 取得不能時の `count` は -1。型の異なる整数取得は TypeError |
+
+Native の `encode` は単体で子とそのリスト、文字列リスト、nullable 文字列とスカラーを扱います。平坦な行一覧の出力はスカラーに限ります。整数は単体でも一覧でも `int` と `i64` を区別します。JS の `encodeFields`、`encodeEnvelope`、`encodePatch` はそれぞれ平坦な文字列、子の文字列・文字列リスト、部分更新を宣言順に書き出します。部分更新の指定値は `omit`、`null`、`value` です。不正な指定では空文字を返します。
+
+### 変換規則の所在と検証
+
+- [標準ライブラリ](https://github.com/naxus-lang/naxus/tree/main/compiler/packages/%40naxus/json)の `JsonSyntax` は空白、エスケープ、数値の区切りと状態遷移を、`JsonPolicy` は API ごとのキー、欠落、null、型の対応と診断を定義します。整数の確定には `JsonInteger` を使います。
+- コンパイラは宣言と型を解決して順序、スロット、初期値と読み取り方法を確定します。Native の定数最適化は宣言順で簡単な文字列と整数だけを埋め込み、特殊化できないときは実行時の読み取りに戻します。JS では同じフィールド構成の索引をモジュールの初期化時に一度だけ作ります。可変な配列の初期値は結果ごとに生成します。Native HTTP は整数欄がある場合だけ、解析木が所有する十進原文を Naxus の読み取り関数に渡します。
+- [Naxus で書いた生成器](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/json-tables/generate.nx)の出力を `naxus_json_tables.h` と JS の定数に分けます。ホストは Native のバイト列、解析木、要求の寿命、JS の文字列復号やオブジェクトの配置を扱います。JS の厳密な読み取りではフィールドが確定するまで数値を JS の浮動小数点に変換しません。
+- Native HTTP では要求データを扱う部分だけを `libnaxus_application_json` にまとめ、使用時だけリンクします。ソースからのビルドでは同じ `naxus_application_json.c` を選びます。生成コードの `nx_app_decode_checked` は Naxus の整数読み取りを渡さないまま整数に到達すると失敗します。C から直接呼ぶ互換用の `nx_app_decode` は従来の C ABI を保ちます。生成コードからこの互換関数を呼び出しません。
+- `compiler` で `python3 -B scripts/bootstrap/test-json-contract.py "$SDK"` を実行すると、同じ JSON 原文を通常 Native、実際の Native HTTP サーバー、JS の型付き読み取り、行 API に渡して比較します。送受信の往復、途中失敗と次の読み取りも確認します。`test-json-structure.py` は同じ引数で定数表の再生成、未使用時の除去、整数判定や生成結果を片側だけ変えた負例を検査します。標準ライブラリの変更を反映した SDK で `python3 -B scripts/bootstrap/test-json-structure.py "$SDK" --write` を実行すると定数表を更新できます。その後 SDK を作り直して検査します。ブラウザでの行読み取りには `test-http-integer.py` を併用します。
+
 ## 開発 SDK で必須の文字列配列を受け渡す
 
 M27.3 では、JS の読み取りと Native HTTP サービスの書き出しで単一の構造体を扱います。
@@ -48,7 +73,7 @@ struct Labels {
 }
 ~~~
 
-- JS の `Json.decode<Labels>(raw)` は宣言した全フィールドが必須の `List<string>` の場合に使えます。ルートは単一の JSON オブジェクトです。キーは宣言順に依存せず、欠落、未知キー、重複キーを拒否します。値は配列で、各要素が文字列であることを検査します。空配列、空文字、重複、Unicode の表記の違い、要素順を維持します。単独のサロゲートは拒否します。
+- JS の `Json.decode<Labels>(raw)` は宣言した全フィールドが必須の `List<string>` の場合に使えます。ルートは単一の JSON オブジェクトです。キーは宣言順に依存せず、初期値のない項目の欠落、未知キー、重複キーを拒否します。値は配列で、各要素が文字列であることを検査します。空配列、空文字、重複、Unicode の表記の違い、要素順を維持します。単独のサロゲートは拒否します。
 - 変換直後に `Json.peekDecodeOk()` または `Json.peekDecodeError()` の一方を読みます。後者は成功時に空文字列、失敗時に理由を返します。要素位置は0から数えます。診断には宣言名と位置だけを使い、入力値や未知のキー名を含めません。失敗した値のフィールドにはアクセスしないでください。
 - 検査が成功した構造体は独立したリストを所有します。[所有権の規則](0042-ownership-plan.md)に従い、リストを所有する構造体を別のリストに格納する操作は引き続き対象外です。
 - Native HTTP サービスでは `new Labels { names: new List<string> {} }` と書き、`names.add(value)` で追加できます。単一の構造体の `Json.encode` では、従来のスカラーに加え必須の文字列配列を JSON 配列として出力できます。文字列の参照先は要求中に有効です。送信用の本文は[応答の寿命](0045-http-response-lifetime.md)に従います。確保失敗時は途中の本文を返さず、要求終了時に確保済みの領域を解放します。
@@ -57,8 +82,8 @@ struct Labels {
 
 JS の `Json.decodeStrict<T>(raw)` はインポートした非再帰の具象 struct を宣言に沿って読み取ります。直後に `Json.peekDecodeOk()` または `Json.peekDecodeError()` で成功を確認します。診断は宣言上のフィールドと配列の添字で位置を示し、受信値を含めません。ルートの形式違いなど、位置を絞れない場合は `$` を返します。
 
-- 対応する型は string、boolean、int、文字列リスト、子構造体、子構造体のリストです。オブジェクトのキー順は自由です。未知キー、復号後に重複するキー、欠落、型違い、単独サロゲートを拒否します。
-- `name?: string` はキーが必須で、値に null を許可します。`name.isNull` で判定し、`name.text` で文字列を読みます。null のとき text は空文字です。旧経路の省略・空文字の正規化は維持します。
+- 対応する型は string、boolean、int（i32）、i64、文字列リスト、子構造体、子構造体のリストです。オブジェクトのキー順は自由です。未知キー、復号後に重複するキー、初期値のない必須キーの欠落、型違い、単独サロゲートを拒否します。
+- `name?: string` は省略と null を許可します。初期値のないときの省略は null になります。`name.isNull` で判定し、`name.text` で文字列を読みます。null のとき text は空文字です。旧経路の省略・空文字の正規化は維持します。
 - エラーの補足情報用の `params?: JsonParams` は省略を許可し、明示的な null を拒否します。`params.present` と `params.entries` で検査します。各要素は key、kind（string または number）、value を持ちます。数値の value は元の数値トークンです。文字列の value は復号した内容です。汎用 Map や Native の出力型には使えません。
 - JS の厳密な読み取りと Native HTTP の構造体デコードでは、仮数と指数から宣言型の整数に正確に変換します。1.0 や 1e2 を受理し、文字列、非整数、範囲超過を拒否します。開発版の JS は `int` と `i32` を Number、`i64` を BigInt で保持します。
 - Native HTTP の単一構造体の `Json.encode` は子構造体とそのリストを再帰的に出力し、nullable な文字列の null と空文字を区別します。JS と Native の[複製・解放の範囲](0042-ownership-plan.md)を限定しています。HTTP の要求については次節の型に限り JS の送信と Native の受信に対応します。通常の Native run() での単一構造体のデコードは対象外です。
@@ -145,7 +170,7 @@ struct CreateRequest {
 
 Native アプリケーションの Json.isObjectOrArray(raw) は文字列を1つ受け取り、JSON 全体がオブジェクトか配列のときに真を返します。本文の項目を一切使わない操作でも、壊れた JSON を受理しないために使います。型引数はありません。decodeInput と同じバイト列・深さ・構文の検査を行い、解析木をその場で解放します。既知キーや重複の検査は行わず、直前の型付き復号の成否とエラーを維持します。
 
-Native アプリケーションの Json.decodeInput<CreateRequest>(raw, "article.tagList") は子構造体を含む要求を読みます。未知の入力キーは無視し、既知のキーの重複はエスケープの復号後に拒否します。第2引数は空文字か、文字列リストのパスを表すリテラルです。指定箇所だけ欠落と null を空配列にします。ネストの上限は32です。無効な UTF-8、未対応の NUL、制御文字の直接記述、単独のサロゲートを拒否し、有効なサロゲート対を復号します。
+Native アプリケーションの Json.decodeInput<CreateRequest>(raw, "article.tagList") は子構造体を含む要求を読みます。未知の入力キーは無視し、既知のキーの重複はエスケープの復号後に拒否します。第2引数は空文字か、文字列リストのパスを表すリテラルです。指定箇所の欠落だけを空配列にします。明示的な null は拒否します。ネストの上限は32です。無効な UTF-8、未対応の NUL、制御文字の直接記述、単独のサロゲートを拒否し、有効なサロゲート対を復号します。
 
 変換後に[成否と項目パス](../../packages/http.md)を確認します。空文字を許すかどうかと HTTP ステータスはアプリ側で決定します。既存の Json.decode、応答用の Json.decodeStrict、部分更新の規則とは独立です。
 
