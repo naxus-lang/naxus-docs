@@ -161,7 +161,14 @@ let cities: List<CityRow> = this.pg.from(users).select(users.id, users.city).man
 
 この例は試験用の `Pg` で2種類の投影を宣言しています。取引スコープを有効にして `PgSelect.emit` で同じ表の列をそのまま選ぶと、並べ替えの有無にかかわらず、投影ごとに `UserSelection` や `CitySelection` のようなクラスも生成されます。試験用の `Pg` は `select` ごとに該当するクラスを `Factory` から生成し、`check` に列を渡します。ここで列名と0から始まる宣言位置を照合します。`many` で行を取得し、式の終了時に子を解放します。親の取引と返したリストは維持します。結合、別名、集計、絞り込み、ページングは引き続き生成された操作クラスを使います。
 
-この経路の行型は生成時の投影宣言ごとに決まります。呼び出し元の `select` の列から任意の行型を決める機能、HTTP の非同期実行への適用は未完了です。
+利用者側で `Tables` と `Pg` も生成する例が本体の `compiler/scripts/bootstrap/fixtures/pg-queries/declared-generator.nx` にあります。スキーマから列を識別する型と表の定義を作り、6件の投影宣言から `select` の引数型と戻り型を決めます。`declared-operations.nx` では次の2件を同じ取引で実行します。2列がともに文字列でも、列順が違うので行型を取り違えるとコンパイル時に検出できます。
+
+~~~nx
+let forward: List<ForwardRow> = this.pg.from(users).select(users.name, users.city).many();
+let reverse: List<ReverseRow> = this.pg.from(users).select(users.city, users.name).many();
+~~~
+
+この生成例は単一の表を対象にしています。投影宣言に含まれない列の組み合わせの推論、HTTP の非同期実行への適用は未完了です。
 
 ### 同期と HTTP での使い方
 
