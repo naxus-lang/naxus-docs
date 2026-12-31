@@ -194,7 +194,7 @@ let input = Json.decodeInput<CreateRequest>(req.body, "article.tagList");
 let path = Json.peekDecodeError();
 ~~~
 
-[要求の構造体](../adr/compiler/0023-json-collections-and-db-updates.md)に合えば path は空文字です。成功を確認してから input を参照します。上の例では article.tagList の省略・null を空の文字列リストに変換します。既定値が不要なら第2引数は空文字です。構文不備は $json、既知キーの重複は $duplicate、型違い・必須値欠落は最初の該当パスです。
+[要求の構造体](../adr/compiler/0023-json-collections-and-db-updates.md)に合えば path は空文字です。成功を確認してから input を参照します。上の例では article.tagList を省略した場合だけ、空の文字列リストに変換します。明示的な null は型違いになり、path に article.tagList が入ります。既定値が不要なら第2引数は空文字です。構文不備は $json、既知キーの重複は $duplicate、型違い・必須値欠落は最初の該当パスです。
 
 部分更新では、子構造体の全項目を省略可能な文字列として宣言し、Json.decodePatch を使います。成否を確認してから Json.inputState に子構造体と項目名のリテラルを渡します。省略なら omit、明示的な null なら null、空文字を含む文字列なら value が返ります。
 
