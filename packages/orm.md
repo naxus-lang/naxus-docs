@@ -106,6 +106,37 @@ if (this.select.emit("library", columns, keys, "Book", "b", "FindBooks", parts, 
 
 生成器が表・列・関連・比較演算子・別名を照合します。`FindBooks.bind` の第2引数は `string`、`FindBooksRow` のフィールドは `id: int`、`label: string` です。未宣言のフィールドや異なる引数型は利用側のコンパイルで拒否されます。問い合わせ名は表名と同じ規則で付け、生成ファイルの名前が重ならないようにします。
 
+### 同じ取引で生成した問い合わせを実行する
+
+開発 SDK では、生成時に `PgQueries.emit` と `PgSelect.emit` の末尾に `true` を渡して、取引スコープのクラスも出力できます。既存の引数だけで生成するときは、追加のクラスを出力しません。生成先では問い合わせ名に `Operations` を付けた名前も予約してください。
+
+~~~nx
+if (this.queries.emit("library", columns, keys, "generated", true) == false) { return 2.0; }
+if (this.select.emit("library", columns, keys, "Book", "b", "FindBooks", parts, "generated", true) == false) { return 3.0; }
+~~~
+
+次は生成された通常のメソッドを呼ぶ例です。取引を開始した側が `PgSession` の終了処理を行います。
+
+~~~nx
+import { Scoped } from '@naxus/di/scoped';
+import { PgTransaction } from '@naxus/orm/pg-transaction';
+import { FindBooksOperations } from './generated/find-books-operations.nx';
+import { FindBooksRow } from './generated/find-books-row.nx';
+
+@Scoped(PgTransaction)
+class Lookup {
+  constructor(private books: FindBooksOperations) {}
+
+  byTitle(title: string): List<FindBooksRow> {
+    return this.books.many(title);
+  }
+}
+~~~
+
+同じ取引内の別の問い合わせも同じ接続を使います。生成されたクラスは引数をバインドし、問い合わせを実行し、指定した列と順序の行を所有するリストを返します。0件でも列数、名前、型番号、NULL の許可を照合します。表の操作は `BookQueryOperations` に生成され、書き込みには `RETURNING` を付けます。競合を無視したときの返却行は0件です。
+
+この経路の行型は生成時の投影宣言ごとに決まります。呼び出し元の `select` の列から任意の行型を決める機能、HTTP の非同期実行への適用は未完了です。
+
 ### 同期と HTTP での使い方
 
 ~~~nx
@@ -132,7 +163,7 @@ class Lookup {
 
 `bind` は SQL と結果の列定義を登録し、値を含まない SQL を返します。上の例では条件は `"b"."title" = $1::text` です。SQL を確認するだけなら `run` を呼ぶ必要はありません。`schema()` が返す名前空間を使って読取権限を検査します。読取用の生成メソッドは任意の SQL を引数に取りません。接続設定・生成定義・直接 SQL はサーバーで管理してください。
 
-`read(d, i)` は指定行を読み、`next(d)` は現在の行を読んで位置を進めます。行位置は0始まりで、結果ごとにオブジェクトを作ります。HTTP では[通常メソッド](http.md#通常メソッドの呼び出し)内で同じ型をローカルに作り、`PgAsync.run` に接続枠と期限を追加します。HTTP の境界を越える値にはスカラーを使います。
+`read(d, i)` は指定行を読み、`next(d)` は現在の行を読んで位置を進めます。`readAll(d)` は現在の行位置を変えずに、結果の全行を新しいリストに取り出します。行位置は0始まりで、結果ごとにオブジェクトを作ります。HTTP では[通常メソッド](http.md#通常メソッドの呼び出し)内で同じ型をローカルに作り、`PgAsync.run` に接続枠と期限を追加します。HTTP の境界を越える値にはスカラーを使います。
 
 ### 書き込みと競合対象
 
