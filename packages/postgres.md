@@ -119,6 +119,31 @@ HTTP の通常メソッドでは `@naxus/orm/async/pg-async` の `PgAsync` を�
 - TEXT[] は1次元の標準表記に対応し、`cell(row, col).count` と `element(row, col, index)` で順序、重複、空文字、要素 NULL を取得できます。配列自体の NULL と空配列も区別できます。多次元と明示的な下限を含む表記は拒否します。
 - `sqlState()` と `constraint()` にサーバーが返した SQLSTATE と制約名を保持します。23505 は `duplicate`、23503 は `foreign-key`、40001 と 40P01 は `retryable` です。再試行の判断は呼び出し側に残します。
 
+## 同期の取引と式スコープ
+
+開発 SDK の Native 向けに、複数回の問い合わせで同じ接続を使う経路があります。以下は `compiler/scripts/bootstrap/fixtures/pg-lease/reader.nx` の固定2列の例です。
+
+~~~nx
+let users = Tables.users;
+let first = this.pg.from(users).select(users.id, users.name).many();
+let second: List<UserRow> = this.pg.from(users).select(users.id, users.name).many();
+~~~
+
+`Pg` は `Factory<PgQuery>` で子を作ります。`PgQuery` は親と同じ取引の `PgSession` を注入されます。列名、順序、型、NULL を検査して所有する行に変換し、式の終了時に子を破棄します。最初の式で返した行も、取引も、次の式で有効です。例の `Pg` と `PgQuery` は試験用の具象型です。任意の投影を生成する公開 API や HTTP の既存経路の移行は別途扱います。
+
+### 貸出から返却まで
+
+1. アプリケーションの入口で上限を指定したプールを開き、取引の入口で1枠を予約します。プールと予約の所有者はローカル変数です。接続情報と取得・解放関数の組が違う資源は同じプールで再利用できません。上限到達時の同期予約は待たずに失敗します。
+2. 取引スコープの `PgSession` は、接続設定と状態、貸出を識別する値を持ちます。クラスに接続のアドレスや `NativeHandle` を保存しません。取引境界が `begin` と `finish` に予約を一時的に渡します。問い合わせ側には予約もハンドルも渡しません。
+3. 各操作は有効な貸出からだけ接続を取り出し、使用後は同じ貸出に戻します。接続の所有移動には [C ABI の資源保管](../adr/compiler/0067-c-abi.md)を使います。二重使用と返却後の取得を拒否します。貸出中に接続を失った場合は、別の接続を開いて処理を続行しません。
+4. 失敗した操作の後は同じ接続でロールバックを試みます。確定の応答が失われた場合は結果を不明として扱い、書き込みを再送しません。`COMMIT` または `ROLLBACK` とアイドル状態を確認し、`DISCARD ALL` が成功したときだけ再利用します。例外で完了処理に到達しない場合は、予約の解放時に接続を破棄します。
+
+`PgSession.execute` に渡す `PgData` はその操作の結果を保持します。取引内で結果を読めることと、変更の確定を区別します。従来の `PgSync.run` と `PgAsync.run` に渡す一括処理の結果は、従来どおり確定後に読み出せます。
+
+汎用の貸出処理は `compiler/standard/resource` の Naxus で実装します。低水準の接続部分はメモリ、排他制御、乱数、外部関数の呼び出しと ABI 変換を担当します。SQL、行変換、再利用の可否は ORM が決めます。資源の保管先は開発 SDK の独立したアーカイブメンバーであり、使わないアプリにはリンクされません。
+
+`compiler` から `python3 -B scripts/bootstrap/test-resource-pool.py "$sdk"` で資源の移動と失効を、`python3 -B scripts/bootstrap/test-pg-lease.py "$sdk"` で隔離した PostgreSQL 上の取引を検証できます。後者は一時ディレクトリ内の Unix ソケットを使い、TCP で待ち受けません。
+
 ## 準備済み問い合わせ
 
 [共通スキーマから生成した問い合わせ](orm.md#共通スキーマから問い合わせを作る)は `PgData.prepared(sql, values)` を使います。`values` は0〜10個のテキスト値を順番に保持する `List<string>` です。送信前に値を複製します。生成される SQL では型をキャストで明示し、NULL には `NULL::text` などの固定式を使います。直接 SQL の場合は SQL 側で各プレースホルダーの型を確定してください。従来の `pair` などの個数と NULL の扱いは変わりません。
