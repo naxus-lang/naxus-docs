@@ -480,7 +480,7 @@ Naxus Graphics ⇄ 描画資源・表示面への送信・完了通知
 | 対象 | 現行 | 統一後 |
 |---|---|---|
 | 都市検索 | `examples/store-desktop` が `DesktopApplication` に画面を登録し、`ViewPlan` から Native コードを生成します。 | この経路を広げ、同じ画面の標準部品と独自描画を引き続き比較します。 |
-| テキストメモ | `examples/text-editor` は `@naxus/desktop/document` を呼びます。`runtime/document/bridge.m` は既存の delegate を拒み、`window.m` がイベントを取得します。一覧とペインを macOS 側で組み立てます。 | 一覧、編集欄、ペインの配置とイベントの接続を共通 UI IR で表します。アプリが起動・終了とファイル操作を管理し、部品の着脱や別窓への移動でイベントループを作り直しません。文書専用の起動経路を撤去します。 |
+| テキストメモ | M31.20 の `examples/text-editor` は `@naxus/desktop/document` を呼びます。`runtime/document/bridge.m` は既存の delegate を拒み、`window.m` がイベントを取得します。一覧とペインを macOS 側で組み立てます。 | 一覧、編集欄、ペインの配置とイベントの接続を共通 UI IR で表します。アプリが起動・終了とファイル操作を管理し、部品の着脱や別窓への移動でイベントループを作り直しません。文書専用の起動経路を撤去します。 |
 
 ### 通常の Native 処理との接続
 
@@ -539,7 +539,7 @@ python3 -B scripts/bootstrap/test-desktop-instances.py "$NAXUS_SDK"
 
 Desktop の生成器は、試験用パッケージ `@naxus/desktop/http-client` に解決した宣言から対象メソッドを選びます。アプリが独自に定義した同名の `HttpClient` は通常の Native メソッドとして処理します。[構造試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-desktop-structure.py)では、宣言やシンボルの照合を外すと失敗することを確認します。
 
-[共通の操作列と期待値](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/fixtures/component-instances/steps.json)を変えず、Chrome はヘッドレスで、macOS は同じ生成 LLVM と SDK の AppKit アダプターを非表示の窓に接続して検査します。CLI の生成物についてはビルドの成功を確認します。非表示試験は前面での物理キー入力や日本語変換の確認を含みません。
+[共通の操作列と期待値](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/fixtures/component-instances/steps.json)を変えず、Chrome はヘッドレスで、macOS は同じ生成 LLVM と SDK の AppKit アダプターを非表示の窓に接続して検査します。標準部品は AppKit のフィールドエディター、独自描画は入力欄自身へ同じ操作を送り、入力先と選択範囲も照合します。CLI の生成物についてはビルドの成功を確認します。非表示試験は前面での物理キー入力や日本語変換の確認を含みません。
 
 - 通信の対照例では生存中の要求を 1 回だけ処理します。本文の読み込み後に配送を保留し、実体の再生成または明示取消を挟みます。旧応答を先に解放した場合も、新応答を先に解放した場合も、旧処理と別の実体への誤配送は各 0 回、新処理は 1 回です。完了時に同じ要求を再度配送しても表示や通知は変わりません。
 - 共通操作の外でも、POST の送信後、応答を受け取る前に部品を破棄します。OS 側で取消完了を受け、要求・購読・予約が残らず、残った部品は編集を続けられることを確認します。
@@ -547,7 +547,7 @@ Desktop の生成器は、試験用パッケージ `@naxus/desktop/http-client` 
 
 ### M32.3.4 の文書とペイン
 
-[共通 UI の試験例](https://github.com/naxus-lang/naxus/tree/main/compiler/scripts/bootstrap/fixtures/shared-editor)で、[複数行の入力](../../packages/desktop.md#複数行の本文を編集する)、保存と復旧、一覧と分割ペインを順番に検証します。開発 SDK の内部接続を使います。
+[テキストメモ](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/text-editor)で、[複数行の入力](../../packages/desktop.md#複数行の本文を編集する)、保存と復旧、一覧と分割ペインを順番に検証します。開発 SDK の内部接続を使います。
 
 | 所有者 | 保持するもの | 更新と解除 |
 |---|---|---|
@@ -563,7 +563,13 @@ Desktop の生成器は、試験用パッケージ `@naxus/desktop/http-client` 
 
 文書例では変換中に終了を拒否します。未保存なら保存・破棄・取消を確認し、保存先の選択を取り消した場合や書き込みが失敗した場合も現在の本文と履歴を保ちます。分離窓を閉じる操作はペインの再結合として扱います。
 
-[移行の残り](https://github.com/naxus-lang/naxus-docs/issues/23)には、実機での入力と全画面の確認、M32.3.5 の撤去と SDK の検査が含まれます。比較に使う M31.20 のテキストメモは従来の起動経路を維持します。
+### M32.3.5 の文書専用経路の撤去
+
+[都市検索](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/store-desktop)とテキストメモのどちらも、`App.run` から `DesktopHost.open` を呼びます。生成した画面は共通の `ui_run` に入ります。ペインの分離や再結合ではアプリの delegate を差し替えず、同じループで両方の窓を処理します。
+
+M31.20 の文書窓と専用イベント取得、`@naxus/desktop/document`、専用のリンク入力は撤去します。共通の複数行編集、描画と OS 接続は引き続き開発 SDK に含めます。旧版を比較するには [撤去前の例と同じ版の SDK](https://github.com/naxus-lang/naxus/tree/1a20fddd7d77ea5e4e8b6b6482e825f2098be7fa/compiler/examples/text-editor) を使います。現行版に旧経路への切り替えはありません。
+
+[構造検査](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-desktop-structure.py) は macOS のイベント取得と delegate 設定が共通ループの外に増えていないことを確認します。[編集試験](https://github.com/naxus-lang/naxus/blob/main/compiler/scripts/bootstrap/test-desktop-edit.py) は例のコピーと専用の文書を使い、Debug と Release で生成 IR、通常ビルドとの一致、SDK の配布内容と旧シンボルの不在を照合します。[前面での試験](https://github.com/naxus-lang/naxus-benchmarks/tree/main/benchmarks/desktop-sdk) は別に実施します。アプリ内の合成キーを実機の日本語 IME に渡す試験では、物理キーボードの動作は確認できません。
 
 ## 工程表との対応
 
@@ -650,7 +656,7 @@ AppKit のイベントループに接続し、メインスレッドで編集、�
 
 ### M31.20 開発 SDK への統合と完成判定
 
-2026-12-27 に Apple Silicon Mac の開発 SDK で確認しました。対象は次の二例です。各ディレクトリで `naxus build`、`naxus build --release` を使います。追加のオブジェクト指定やホストの準備は不要です。
+2026-12-27 に Apple Silicon Mac の開発 SDK で確認した当時の構成です。テキストメモの移行後の構成は [M32.3.5](#m3235-の文書専用経路の撤去) を参照してください。各ディレクトリで `naxus build`、`naxus build --release` を使います。追加のオブジェクト指定やホストの準備は不要です。
 
 | naxus のプロジェクト | 起動 | アプリと SDK の分担 |
 |---|---|---|
