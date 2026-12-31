@@ -60,7 +60,9 @@ def check(root, siblings=()):
                     continue
                 target = (base / unquote(url.path)).resolve() if url.path else p
                 count += 1
-                if not (target == root or root in target.parents) or '.work' in target.parts or not target.exists():
+                if (not (target == root or root in target.parents)
+                        or '.work' in target.relative_to(root).parts
+                        or not target.exists()):
                     errors.append(f'{p}:{n} missing {link}')
                 elif url.fragment and unquote(url.fragment) not in anchors.get(target, set()):
                     errors.append(f'{p}:{n} unknown heading {link}')

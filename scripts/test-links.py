@@ -40,6 +40,21 @@ class Links(unittest.TestCase):
         self.assertEqual((count, len(errors)), (2, 1))
         self.assertIn('moved.md', errors[0])
 
+    def test_workspace_parent(self):
+        root = self.root / '.work' / 'checkout'
+        root.mkdir(parents=True)
+        (root / '.work').mkdir()
+        (root / '.work/memo.md').write_text('# Internal')
+        (root / 'guide.md').write_text('# Guide')
+        (root / 'README.md').write_text(
+            '[ok](guide.md#guide) [private](.work/memo.md) [outside](../../README.md)')
+        self.entry.write_text('# Outside')
+        count, errors = check(root)
+        self.assertEqual(count, 3)
+        self.assertEqual(len(errors), 2)
+        self.assertIn('.work/memo.md', errors[0])
+        self.assertIn('../../README.md', errors[1])
+
 
 if __name__ == '__main__':
     unittest.main()
