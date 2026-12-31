@@ -135,6 +135,22 @@ class Lookup {
 
 同じ取引内の別の問い合わせも同じ接続を使います。生成されたクラスは引数をバインドし、問い合わせを実行し、指定した列と順序の行を所有するリストを返します。0件でも列数、名前、型番号、NULL の許可を照合します。表の操作は `BookQueryOperations` に生成され、書き込みには `RETURNING` を付けます。競合を無視したときの返却行は0件です。
 
+`PgQueries.emit` で取引スコープの生成を有効にすると、表ごとに列と表の型、定義用の名前空間も生成します。例えば `Book` なら `BookColumn`、`BookTable`、`BookSchema` です。生成先ではこの3つの名前も予約してください。
+
+~~~nx
+import { Schema } from '@naxus/orm/schema';
+import { BookSchema } from './generated/book-schema.nx';
+
+namespace Tables {
+  const books = BookSchema.table("Book", {
+    id: Schema.integer(),
+    title: Schema.text(),
+  });
+}
+~~~
+
+`BookColumn<string, string>` を受け取るメソッドは、同じ位置にある別表の文字列列を型検査で拒否します。同じ表の文字列列を区別するには `key` と `position` を実行前に確認します。`position` は宣言順で0から始まります。
+
 この経路の行型は生成時の投影宣言ごとに決まります。呼び出し元の `select` の列から任意の行型を決める機能、HTTP の非同期実行への適用は未完了です。
 
 ### 同期と HTTP での使い方
