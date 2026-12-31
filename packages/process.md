@@ -41,6 +41,8 @@ class App {
 コンパイラの `mise run check-bootstrap` で、引数なし、日本語と空白を含むパス、シンボリックリンク経由の重複参照を確認します。
 ## 子プロセスの待機と通信
 
+- `@naxus/process/unix-clock` の `UnixClock.seconds()` は Native のシステム時計を Unix 秒の `i64` で返します。失敗時は -1 です。絶対時刻との比較に使い、経過時間や待機の管理には単調時計を使います。
+
 macOS arm64 の開発 SDK では、次のクラスを `@naxus/process` 以下の各モジュールから読み込み、コンストラクタで注入できます。
 
 - `monotonic-clock` の `MonotonicClock.now()` は単調時計の値をナノ秒単位の `i64` で返します。0 も有効です。`sleep(millis)` はミリ秒指定で、成功時は 0、負値や失敗時は 1 を返します。
