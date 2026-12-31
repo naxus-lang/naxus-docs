@@ -153,3 +153,11 @@ edit(text: string): void {
 読み込んだ文字列を `body` に設定すると、改行を保って表示します。日本語の変換途中の文字は編集中の欄に表示されます。確定した変更を `edit` で受け取り、変換を取り消すと入力前の選択に戻ります。取り消し・やり直しによる本文の変更も同じメソッドで受け取れます。
 
 [開発 SDK の複数行編集の試験例](https://github.com/naxus-lang/naxus/tree/de831bf6affb9cb5791b96fb20e45f7daa6f7522/compiler/scripts/bootstrap/fixtures/desktop-edit)では、アプリの初期化時にテキストを読み込みます。[試験手順](https://github.com/naxus-lang/naxus/blob/de831bf6affb9cb5791b96fb20e45f7daa6f7522/compiler/scripts/bootstrap/test-desktop-edit.py)で設定ファイルと入出力の処理を補い、作業用の文書を用意します。
+
+### 文書を二つのペインで編集する
+
+[テキストメモの例](https://github.com/naxus-lang/naxus/tree/main/compiler/examples/text-editor)を作業用にコピーし、そのディレクトリで `naxus build`、`naxus run` を実行します。見本を残すには「別名で保存」を選びます。
+
+検索欄とファイル一覧、左右の編集欄を一つの窓に表示します。両方の編集欄が同じ文書の本文と履歴を共有し、選択とスクロール位置は別々に保ちます。編集欄を選び、編集メニューの「ペインを分離・再結合」で別窓へ移します。分離した窓を閉じると元の位置に戻ります。
+
+テキストメモでは[閉じる前の確認](#閉じる前に確認する)を使い、日本語変換中や、保存を取り消したとき、書き込みに失敗したときに本文と履歴を保ちます。[文書とペインの寿命](../adr/compiler/0088-common-ui-ir.md#m3234-の文書とペイン)を参照してください。
