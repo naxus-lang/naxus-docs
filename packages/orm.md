@@ -135,21 +135,31 @@ class Lookup {
 
 同じ取引内の別の問い合わせも同じ接続を使います。生成されたクラスは引数をバインドし、問い合わせを実行し、指定した列と順序の行を所有するリストを返します。0件でも列数、名前、型番号、NULL の許可を照合します。表の操作は `BookQueryOperations` に生成され、書き込みには `RETURNING` を付けます。競合を無視したときの返却行は0件です。
 
-`PgQueries.emit` で取引スコープの生成を有効にすると、表ごとに列と表の型、定義用の名前空間も生成します。例えば `Book` なら `BookColumn`、`BookTable`、`BookSchema` です。生成先ではこの3つの名前も予約してください。
+`PgQueries.emit` で取引スコープの生成を有効にすると、表ごとの型と、列を識別する型を生成します。`User` 表では `UserColumn`、`UserTable`、`UserFields`、`UserSchema` に加え、`UserIdColumn`、`UserNameColumn`、`UserCityColumn` が生成されます。列数に比例する型だけを作ります。大文字、下線、表の型名と衝突する列名などは表名と列名を下線で区切ります。
+
+表の定義には生成された `field_列名()` を宣言順に並べます。例えば次の表で、`name` と `city` はともに SQL の text です。
 
 ~~~nx
-import { Schema } from '@naxus/orm/schema';
-import { BookSchema } from './generated/book-schema.nx';
+import { UserSchema } from './generated/user-schema.nx';
 
 namespace Tables {
-  const books = BookSchema.table("Book", {
-    id: Schema.integer(),
-    title: Schema.text(),
+  const users = UserSchema.table("User", {
+    id: UserSchema.field_id(),
+    name: UserSchema.field_name(),
+    city: UserSchema.field_city(),
   });
 }
 ~~~
 
-`BookColumn<string, string>` を受け取るメソッドは、同じ位置にある別表の文字列列を型検査で拒否します。同じ表の文字列列を区別するには `key` と `position` を実行前に確認します。`position` は宣言順で0から始まります。
+通常のメソッドでは `users.name` を `UserColumn<string, UserNameColumn>`、`users.city` を `UserColumn<string, UserCityColumn>` として受け取ります。[型引数の宣言](../adr/compiler/0031-struct-field-expansion.md#同じ構造の引数を宣言で区別する場合)が違うため、同じ引数の数でも選ぶメソッドが決まります。取得した `name` と `city` は両方とも `string` です。従来の `Schema.text()` で宣言する `UserColumn<string, string>` も利用できます。その場合は列名と位置を実行前に照合する必要があります。
+
+~~~nx
+let users = Tables.users;
+let names = this.pg.from(users).select(users.id, users.name).many();
+let cities: List<CityRow> = this.pg.from(users).select(users.id, users.city).many();
+~~~
+
+この例は試験用の `Pg` で2種類の投影を宣言しています。取引スコープを有効にして `PgSelect.emit` で同じ表の列をそのまま選ぶと、並べ替えの有無にかかわらず、投影ごとに `UserSelection` や `CitySelection` のようなクラスも生成されます。試験用の `Pg` は `select` ごとに該当するクラスを `Factory` から生成し、`check` に列を渡します。ここで列名と0から始まる宣言位置を照合します。`many` で行を取得し、式の終了時に子を解放します。親の取引と返したリストは維持します。結合、別名、集計、絞り込み、ページングは引き続き生成された操作クラスを使います。
 
 この経路の行型は生成時の投影宣言ごとに決まります。呼び出し元の `select` の列から任意の行型を決める機能、HTTP の非同期実行への適用は未完了です。
 
